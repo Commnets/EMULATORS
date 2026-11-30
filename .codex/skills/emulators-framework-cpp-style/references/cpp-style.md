@@ -306,10 +306,12 @@ Prefer this order when creating a class, preserving the access level of every me
 4. Public lifecycle methods such as `initialize ()`, `simulate ()`, `clock ()`.
 5. `getInfoStructure () const` for `InfoClass` derivatives.
 6. Public static methods, after the public non-static methods.
-7. `protected:` hooks/helpers, then protected debug methods if needed, then protected static methods.
-8. `private:` helpers, then private debug methods, then private static methods.
+7. A method-only `protected:` section for hooks/helpers, then protected debug methods if needed, then protected static methods.
+8. A method-only `private:` section for helpers, then private debug methods, then private static methods.
 9. Defining data members, retaining their intended visibility.
 10. Execution state and derived performance data as the final attribute group, introduced by `// Implementation` and retaining their intended visibility.
+
+Finish both non-public method sections before declaring any protected or private data members. Start attribute-only sections with fresh `protected:` or `private:` labels, even when that repeats the immediately preceding visibility. Put non-public static constants with the attributes. If a nested type is required by a method signature, declare it in a separate type section before its use and reopen the visibility for the methods. Apply the same layout when adding members to an existing class or proposing changes in a snippet.
 
 Use `final` for closed concrete classes. Use `virtual ... override` when overriding. Delete default construction, copy, assignment, or move operations when the existing ownership/lifecycle pattern requires it.
 
@@ -485,6 +487,7 @@ class ClassName
 	private:
 	inline MCHEmul::Address cpuAddressFromVIC (size_t address) const;
 
+	private:
 	unsigned int _screenMemoryVIC;
 };
 

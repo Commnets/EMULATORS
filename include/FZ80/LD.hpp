@@ -30,12 +30,14 @@ namespace FZ80
 			: Instruction (c, mp, cc, cS, t)
 							{ }
 		LD_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructure& mCS)
-			: Instruction (c, mp, cc, t, mCS)
+			const std::string& t, const FZ80::MCyclesStructure& mCS,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCS, opcodeFetchWaitStates)
 							{ }
 		LD_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructures& mCSs)
-			: Instruction (c, mp, cc, t, mCSs)
+			const std::string& t, const FZ80::MCyclesStructures& mCSs,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCSs, opcodeFetchWaitStates)
 							{ }
 
 		protected:

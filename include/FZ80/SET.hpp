@@ -29,12 +29,14 @@ namespace FZ80
 			: Instruction (c, mp, cc, cS, t)
 							{ }
 		SET_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructure& mCS)
-			: Instruction (c, mp, cc, t, mCS)
+			const std::string& t, const FZ80::MCyclesStructure& mCS,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCS, opcodeFetchWaitStates)
 							{ }
 		SET_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructures& mCSs)
-			: Instruction (c, mp, cc, t, mCSs)
+			const std::string& t, const FZ80::MCyclesStructures& mCSs,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCSs, opcodeFetchWaitStates)
 							{ }
 
 		protected:
@@ -93,12 +95,14 @@ namespace FZ80
 			: SET_General (c, mp, cc, cS, t)
 							{ }
 		SET_Index (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructure& mCS)
-			: SET_General (c, mp, cc, t, mCS)
+			const std::string& t, const FZ80::MCyclesStructure& mCS,
+			unsigned int opcodeFetchWaitStates = 0)
+			: SET_General (c, mp, cc, t, mCS, opcodeFetchWaitStates)
 							{ }
 		SET_Index (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructures& mCSs)
-			: SET_General (c, mp, cc, t, mCSs)
+			const std::string& t, const FZ80::MCyclesStructures& mCSs,
+			unsigned int opcodeFetchWaitStates = 0)
+			: SET_General (c, mp, cc, t, mCSs, opcodeFetchWaitStates)
 							{ }
 
 		/** The last part of the code is at the end of the byte codes. */

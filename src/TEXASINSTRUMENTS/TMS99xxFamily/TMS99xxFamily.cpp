@@ -102,6 +102,10 @@ bool TEXASINSTRUMENTS::TMS99xxFamily::simulate (MCHEmul::CPU* cpu)
 			((cpu -> clockCycles  () - _lastCPUCycles) * _clockFactor); 
 		i > 0; i--)
 	{
+		// CPU transfers progress on every VDP clock, including clocks
+		// on which the renderer does not advance one pixel.
+		_TMS99xxFamilyRegisters -> clockVRAMAccess ();
+
 		// Only every 2 cycles the rest of the code is taken,
 		// Otherwise it continues iterating...
 		// This is the way to reach the _clockFactor (usually 3/2) speed drawing pixels against the CPU!
@@ -127,22 +131,8 @@ bool TEXASINSTRUMENTS::TMS99xxFamily::simulate (MCHEmul::CPU* cpu)
 		// If the starting position is reached...
 		if (_raster.vData ().currentPositionAtBase0 () == 0 &&
 			_raster.hData ().currentPositionAtBase0 () == 0)
-		{
-			// Set the bit 5 off in the status register
-			// This register is used to indicate that a fifth register situation has been detected...
-			// The only way this bit is clear is when there is no a fifth sprite detected!
-			_TMS99xxFamilyRegisters -> setFifthSpriteDetected (false);
-			_TMS99xxFamilyRegisters -> setFifthSpriteNotDrawn (0xff);
-	
 			// ...a notification to draw the screen is also generated...
 			MCHEmul::GraphicalChip::notify (MCHEmul::Event (_GRAPHICSREADY));
-
-			// Refresh the information about the sprites
-			// The information won't change until the next frame...
-			for (size_t i = 0; i < 32; i++) // The number of sprites...
-				_spriteInfo [i] = TEXASINSTRUMENTS::TMS99xxFamily::SpriteInfo 
-					(_TMS99xxFamilyRegisters -> readSpriteDefinition ((unsigned char) i));
-		}
 
 		// It may do a specific action at the position where the raster is currently...
 		actionPerRasterLineAndCyle ();
@@ -156,8 +146,7 @@ bool TEXASINSTRUMENTS::TMS99xxFamily::simulate (MCHEmul::CPU* cpu)
 			_TMS99xxFamilyRegisters -> setScreenUpdateHappen ();
 
 		// An interrupt is launched if the system was configured to execute that action...
-		if (_TMS99xxFamilyRegisters -> screenUpdateHappen () &&
-			_TMS99xxFamilyRegisters -> launchScreenUpdateInterrupt ())
+		if (interruptRequestActive (_interruptId))
 			cpu -> requestInterrupt
 				(_interruptId /** Received at construction time. */, i, this, 0 /** The reason is that the screen is complete. */);
 		// The interrupt routine must clear that bit 7 or otherwise...
@@ -167,6 +156,14 @@ bool TEXASINSTRUMENTS::TMS99xxFamily::simulate (MCHEmul::CPU* cpu)
 	_lastCPUCycles = cpu -> clockCycles ();
 
 	return (true);
+}
+
+// ---
+bool TEXASINSTRUMENTS::TMS99xxFamily::interruptRequestActive (int id) const
+{
+	return (id == _interruptId &&
+		_TMS99xxFamilyRegisters -> screenUpdateHappen () &&
+		_TMS99xxFamilyRegisters -> launchScreenUpdateInterrupt ());
 }
 
 // ---
@@ -247,25 +244,48 @@ void TEXASINSTRUMENTS::TMS99xxFamily::actionPerRasterLineAndCyle ()
 		// Lets found the ones that are visible!
 		// A sprite Y position of 0xd0 marks the end of the sprite attribute list.
 		size_t i = 0;
-		unsigned short lB, uB;
-		_raster.firstScreenPosition (lB, uB);
-		for (; i < 32 /** 32 max. */ &&
-			   _spriteInfo [i]._definition._posY != 0xd0 &&
-			   !fF /** or the fifth in the line was found. */; i++)
+		unsigned short uB = _raster.vData ().firstScreenPosition ();
+		for (; i < 32 && !fF; i++)
 		{
-			// If it is not visible, then contunue looking for the next one, if possible!
-			// Otherwise the infomation about which pixel is the first obne visible is update...
-			if (!_spriteInfo [i].actualizeInfoAtVisibleLine (vL, lB, uB))
+			SpriteInfo& sprite = _spriteInfo [i];
+			sprite._definition = _TMS99xxFamilyRegisters -> readSpriteAttributes ((unsigned char) i);
+			if (sprite._definition._posY == 0xd0)
+				break;
+
+			size_t row;
+			sprite._visible = sprite._definition.visibleAtVisibleLine (vL, uB, row);
+			if (!sprite._visible)
 				continue;
 
-			// If it is visible, there can not be more than 4 max visible...
-			// ...and if there were more, the system would stops and it wouldn't continue looking for more...
-			if (n++ < 4) _spriteInfo [i]._visible = true;
+			if (n++ < 4)
+			{
+				MCHEmul::Address address =
+					_TMS99xxFamilyRegisters -> spritePatternAddress (sprite._definition) + row;
+				sprite._bytes [0] = _TMS99xxFamilyRegisters -> videoData (address);
+				sprite._bytes [1] = sprite._definition._16pixels
+					? _TMS99xxFamilyRegisters -> videoData (address + 16)
+					: MCHEmul::UByte::_0;
+			}
 			else 
 			{
-				_spriteInfo [i]._visible = false;
-				_TMS99xxFamilyRegisters -> setFifthSpriteDetected (fF = true); // At this point n has to be less or equal to 4...
-				_TMS99xxFamilyRegisters -> setFifthSpriteNotDrawn ((unsigned char) i); // The sprite that is not drawn...
+				sprite._visible = false;
+				fF = true;
+
+				// M1 disables sprites in text mode and its combinations.
+				bool spritesEnabled =
+					(_TMS99xxFamilyRegisters -> graphicMode () &
+					 TEXASINSTRUMENTS::TMS99xxFamilyRegisters::_TEXTMODE) == 0;
+
+				// Keep the first overflow until the CPU reads the status.
+				if (spritesEnabled &&
+					!_TMS99xxFamilyRegisters -> blankScreen () &&
+					_raster.vData ().isInScreenZone () &&
+					!_TMS99xxFamilyRegisters -> screenUpdateHappen () &&
+					!_TMS99xxFamilyRegisters -> fifthSpriteDetected ())
+				{
+					_TMS99xxFamilyRegisters -> setFifthSpriteNotDrawn ((unsigned char) i);
+					_TMS99xxFamilyRegisters -> setFifthSpriteDetected (true);
+				}
 			}
 		}
 

@@ -54,11 +54,17 @@ namespace MSX
 		VDPPortManager ();
 
 		virtual MCHEmul::UByte value (unsigned short ab, unsigned char id) const override
-							{ return (_vdp -> readRegister (id - 0x98)); }
+		{
+			synchronizeVDP ();
+			return (_vdp -> readRegister (id - 0x98));
+		}
 		virtual MCHEmul::UByte peekValue (unsigned short ab, unsigned char id) const override
 							{ return (_vdp -> peekRegister (id - 0x98)); }
 		virtual void setValue (unsigned short ab, unsigned char id, const MCHEmul::UByte& v) override
-							{ _vdp -> setRegister (id - 0x98, v); }
+		{
+			synchronizeVDP ();
+			_vdp -> setRegister (id - 0x98, v);
+		}
 
 		/** The initialization does nothing. */
 		virtual void initialize () override
@@ -70,6 +76,14 @@ namespace MSX
 							{ _vdp = vdp; }
 
 		private:
+		/** Processes older transfers before a real port access. The CPU delivers
+			the access at the instruction boundary in this timing model. */
+		void synchronizeVDP () const
+		{
+			if (_cpu != nullptr)
+				_vdp -> graphicalChip () -> simulate (_cpu);
+		}
+
 		/** The VDP. */
 		VDP* _vdp;
 	};

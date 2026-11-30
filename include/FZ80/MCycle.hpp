@@ -47,6 +47,9 @@ namespace FZ80
 		MCycle (Type t, std::initializer_list <unsigned int> cS,
 			size_t dC, size_t cC, size_t rC = _NOCYCLE);
 
+		/** Extend the opcode read before its sampling point. */
+		void addOpcodeFetchWaitStates (unsigned int waitStates);
+
 		Type type () const
 								{ return (_type); }
 		const MCHEmul::CycleStructure& tCycles () const

@@ -44,6 +44,7 @@ namespace FZ80
 		static bool testBlockTransferCompare (std::ostream& o);
 		static bool testSimpleIO (std::ostream& o);
 		static bool testBlockIO (std::ostream& o);
+		static bool testOpcodeFetchWaitStates (std::ostream& o);
 		static bool check (bool ok, const char* name, std::ostream& o);
 	};
 }

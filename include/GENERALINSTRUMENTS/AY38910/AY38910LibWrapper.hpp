@@ -91,20 +91,12 @@ namespace GENERALINSTRUMENTS
 							{ return ((nV < 3) ? _voices [nV] -> getInfoStructure () : MCHEmul::InfoStructure ()); }
 
 		private:
-		// To simplify the management of periods ans frequecy 
+		// To simplify the management of periods and frequecy 
 		// when the registers are managed...
 		inline unsigned int tonePeriod (unsigned char fR, unsigned char cR) const;
-		double toneFrequency (unsigned char fR, unsigned char cR) const
-							{ return (double) _chipFrequency / 
-								(16.0 * (double) tonePeriod (fR, cR)); }
 		inline unsigned int envelopePeriod () const;
-		double envelopeFrequency () const
-							{ return (double) _chipFrequency / 
-								(256.0 * (double) envelopePeriod ()); }
 		inline unsigned int noisePeriod () const;
-		double noiseFrequency () const
-							{ return (double) _chipFrequency / 
-								(16.0 * (double) noisePeriod ()); }
+		void clockGenerators ();
 
 		private:
 		unsigned int _chipFrequency;
@@ -137,7 +129,7 @@ namespace GENERALINSTRUMENTS
 
 			friend AY38910SimpleLibWrapper;
 
-			/** The type by default is _TYPE0 and the frequency is 0 by default. */
+			/** Starts in shape 0 at the minimum envelope period. */
 			Envelope (unsigned int cF);
 
 			/** Change the type of envelope drawn. \n
@@ -150,10 +142,11 @@ namespace GENERALINSTRUMENTS
 			void setType (const MCHEmul::UByte& v)
 							{ setType (Type (v.value () & 0x0f)); }
 
-			/** Sets directly the frequency of the envelope. */
+			/** Equivalent frequency of a complete 16-level ramp. */
 			double frequency () const
-							{ return (_frequency); }
-			void setFrequency (double f);
+							{ return ((double) (_chipFrequency) / (16.0 * _cyclesPerEnvelopeStep)); }
+			/** Sets the effective 16-bit period after decoding registers 11 and 12. */
+			void setPeriod (unsigned int period);
 
 			virtual void setStart (bool s) override;
 			virtual void initialize () override;
@@ -175,25 +168,20 @@ namespace GENERALINSTRUMENTS
 			  * LEVEL		= Attribute: Current envelope level from 0 to 15. \n
 			  * DIRECTION	= Attribute: Current level direction, either -1 or 1. \n
 			  * HOLDING		= Attribute: Whether the envelope has reached a held state. \n
-			  * FREQUENCY	= Attribute: Envelope frequency in hertz. \n
+			  * FREQUENCY	= Attribute: Equivalent 16-level ramp frequency in hertz. \n
 			  * CYCLESPERSTEP = Attribute: AY cycles needed for one envelope step.
 			  */
 			virtual MCHEmul::InfoStructure getInfoStructure () const override;
 
 			private:
-			/** To calculate the internal data needed to later "draw" the voice. 
-				Anytme the sampling data is recalculated the internal counter is also adjusted. */
-			void calculateSamplingData ();
-			void decodeType ();
-			void restart ();
-			void advanceLevel ();
+			inline void decodeType ();
+			inline void restart ();
+			inline void advanceLevel ();
 
 			private:
 			// Implementation
 			/** The type of envelope wave. */
 			Type _type;
-			/** The internal frequency of the wave. */
-			double _frequency;
 			/** Shape bits from register 13. */
 			bool _continue;
 			bool _attack;
@@ -208,16 +196,37 @@ namespace GENERALINSTRUMENTS
 			unsigned int _counterCyclesPerEnvelopeStep;
 		};
 
-		/** Every AY voice is made up only of a either single pulse or noise wave. \n 
-			No voice has its own ADSR. It is common to all voices, 
-			but it can be used or not depending on the configuration. 
-			SO here the envelope is nullptr. */
+		/** Square wave driven by the AY tone counter. */
+		class ToneWave final : public MCHEmul::SoundWave
+		{
+			public:
+			ToneWave (unsigned int cF);
+
+			void setPeriod (unsigned int period);
+
+			virtual void initialize () override;
+			virtual void initializeInternalCounters () override;
+			virtual void clock (unsigned int nC = 1) override;
+			virtual double clockValue () const override
+							{ return ((_high ? 0.0 : 0.5) + (double) (_elapsedCycles) / (2.0 * _halfPeriodCycles)); }
+			virtual double data () const override
+							{ return (!_active ? 0.0 : (_high ? 1.0 : -1.0)); }
+			virtual MCHEmul::InfoStructure getInfoStructure () const override;
+
+			private:
+			unsigned int _halfPeriodCycles;
+			unsigned int _elapsedCycles;
+			bool _high;
+		};
+
+		/** An AY tone channel has one square wave. Noise and envelope are shared. */
 		class Voice final : public MCHEmul::SoundVoice
 		{
 			public:
-			friend AY38910SimpleLibWrapper;
-
 			Voice (int id, unsigned int cF);
+
+			void setTonePeriod (unsigned int period)
+							{ static_cast <ToneWave*> (wave (MCHEmul::SoundWave::Type::_SQUARE)) -> setPeriod (period); }
 
 			/** To know the value of the oscilator behind.
 				It is used sometimes for complex effects. \n
@@ -231,35 +240,18 @@ namespace GENERALINSTRUMENTS
 			unsigned char oscillatorValue () const
 							{ return (MCHEmul::normalizedSoundSampleToU8 (wavesData ())); }
 
-			/** To get the current normalized AY voice output between -1.0 and 1.0. */
-			virtual double data () const override;
-
 			/**
 			  *	The name of the fields are: \n
 			  * The attributes and infostructures of the parent class, plus: \n
-			  * WAVEACTIVE		= Attribute: Active waveform, 0 for square and 1 for noise. \n
+			  * WAVEACTIVE		= Attribute: Tone waveform index, always 0 for square. \n
 			  * WAVESCLOCKVALUE	= Attribute: Current waveform clock value from 0 to 255. \n
 			  * OSCILLATORVALUE	= Attribute: Current normalized oscillator value from 0 to 255.
 			  */
 			virtual MCHEmul::InfoStructure getInfoStructure () const override;
 
-			private:
-			/** Be careful because there is no boundaries verification, 
-				The entry value (parameter) can be either 0 or 1, no more. */
-			void setWavesActive (unsigned char wA)
-							{ _wavesActive = wA; }
-
-			private:
-			// Implementation
-			// Waves active..to speed up the calculus later
-			unsigned char _wavesActive;
 		};
 
-		/** The different voices used by AY38910. \n
-			They will be three defined at construction time. \n
-			There are 3 square voices and a noise one. \n
-			The noise one can be mixed with the voices attending the value of register 7. \n 
-			The envelope is common for all voices, so there is no envelope assigned to te individual voices. */
+		/** Three tone channels. Register 7 gates the shared noise generator into each channel. */
 		MCHEmul::SoundVoices _voices;
 		Envelope _envelope; // The envelope affects, all voices at the same time...
 		bool _useEnvelope [3]; // To determine whether the envelope has to be used or not...
@@ -271,10 +263,26 @@ namespace GENERALINSTRUMENTS
 		std::vector <MCHEmul::UByte> _registers;
 
 		// Implementation
+		/** Tone and noise counters share a chip-clock divider. */
+		static constexpr unsigned int _GENERATORCLOCKDIVIDER = 8;
+		unsigned int _generatorClockCount;
+		/** Effective period from R6. */
+		unsigned int _noiseDividerPeriod;
+		/** State of the programmable noise period counter. */
+		unsigned int _noisePeriodCount;
+		/** The LFSR advances once every two terminal counts. */
+		bool _noiseHalfPeriod;
+		/** The shared 17-bit shift register. Bit 0 feeds the mixer. */
+		unsigned int _noiseLFSR;
 		/** The number of cycles that a sample takes in the sound. */
 		double _cyclesPerSample;
 		/** Counter from 0 to _cyclesPerSample. */
 		double _counterCyclesPerSample;
+		/** Pole coefficient of the DC blocker at the output sample rate. */
+		double _dcBlockCoefficient;
+		/** Previous input and output samples of the DC blocker. */
+		double _previousMix;
+		double _previousOutput;
 	};
 
 	// ---
@@ -288,6 +296,8 @@ namespace GENERALINSTRUMENTS
 	}
 
 	// ---
+	// Like openMSX, treat R12:R11 = 0 as period 1 for the divider (16 PSG cycles per AY level).
+	// The equivalence was measured on a YM2149 and is assumed here for the AY-3-8910.
 	inline unsigned int AY38910SimpleLibWrapper::envelopePeriod () const
 	{
 		unsigned int period =
@@ -303,6 +313,62 @@ namespace GENERALINSTRUMENTS
 		unsigned int period = (unsigned int) (_registers [0x06].value () & 0x1f);
 		// Noise period 0 must not become a zero divider.
 		return (period == 0) ? 1 : period;
+	}
+
+	// ---
+	inline void AY38910SimpleLibWrapper::Envelope::decodeType ()
+	{
+		unsigned char t = (unsigned char) _type;
+
+		_continue = ((t & 0x08) != 0);
+		_attack = ((t & 0x04) != 0);
+		_alternate = ((t & 0x02) != 0);
+		_hold = ((t & 0x01) != 0);
+	}
+
+	// ---
+	inline void AY38910SimpleLibWrapper::Envelope::restart ()
+	{
+		_direction = _attack ? 1 : -1;
+		_level = _attack ? 0 : 15;
+		_holding = false;
+	}
+
+	// ---
+	inline void AY38910SimpleLibWrapper::Envelope::advanceLevel ()
+	{
+		if ((_direction < 0 && _level > 0) ||
+			(_direction > 0 && _level < 15))
+		{
+			_level = (unsigned char) ((int) _level + _direction);
+
+			return;
+		}
+
+		// If Continue is not set, the AY forces the envelope output to 0
+		// after the first ramp, whatever Attack/Alternate/Hold were.
+		if (!_continue)
+		{
+			_level = 0;
+			_holding = true;
+
+			return;
+		}
+
+		if (_hold)
+		{
+			if (_alternate)
+				_level = (_direction < 0) ? 15 : 0;
+
+			_holding = true;
+
+			return;
+		}
+
+		if (_alternate)
+			_direction = -_direction;
+		else
+			_level = _attack ? 0 : 15;
 	}
 }
 

@@ -43,12 +43,12 @@ UsedUserAreasWarning=no
 [Files]
 Source: "..\Commons\LICENSE.rtf"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\Commons\vc_redist.x86.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\Commons\SDL3.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\Commons\SDL3_gfx.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\Commons\SDL3_image.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\Commons\SDL3_mixer.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\Commons\SDL3_ttf.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\Commons\RakNet_VS2008_DLL_Release_Win32.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\SDL3.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\SDL3_gfx.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\SDL3_image.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\SDL3_mixer.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\SDL3_ttf.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\RakNet_VS2008_DLL_Release_Win32.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 
 [Tasks]

@@ -8,8 +8,8 @@ MSX::MSXComputer::MSXComputer (
 		MSX::MSXModel* m, unsigned int cfg, 
 		const std::string& lang)
 	: MCHEmul::Computer 
-		(new FZ80::CZ80 (0, 
-			{ }), // Some other ports (the ones related with chips) are added later...
+		(new FZ80::CZ80 (0,
+			{ }, FZ80::CZ80::_DEFAULTATTRIBUTES, 1), // Chip ports are added later.
 		 // "m" must be something, 
 		 // however this is not checked until later, so the initilization is a bit complicated...
 		 (m == nullptr) ? MCHEmul::Chips () : m -> chips (),

@@ -15,9 +15,28 @@ FZ80::Instruction::Instruction (unsigned int c, unsigned int mp, unsigned int cc
 
 // ---
 FZ80::Instruction::Instruction (unsigned int c, unsigned int mp, unsigned int cc,
-	const std::string& t, const FZ80::MCyclesStructure& mCS)
-	: MCHEmul::InstructionDefined (c, mp, cc, toCycleStructure (mCS), t, false),
-	  _mCyclesStructures (1, mCS),
+	const std::string& t, const FZ80::MCyclesStructure& mCS,
+	unsigned int opcodeFetchWaitStates)
+	: Instruction (c, mp, t, prepareTiming (cc, { mCS }, opcodeFetchWaitStates))
+{
+	// Nothing else.
+}
+
+// ---
+FZ80::Instruction::Instruction (unsigned int c, unsigned int mp, unsigned int cc,
+	const std::string& t, const FZ80::MCyclesStructures& mCSs,
+	unsigned int opcodeFetchWaitStates)
+	: Instruction (c, mp, t, prepareTiming (cc, mCSs, opcodeFetchWaitStates))
+{
+	// Nothing else.
+}
+
+// ---
+FZ80::Instruction::Instruction (unsigned int c, unsigned int mp, const std::string& t,
+	PreparedTiming timing)
+	: MCHEmul::InstructionDefined (c, mp, timing._clockCycles,
+		toCycleStructures (timing._structures), t, false),
+	  _mCyclesStructures (std::move (timing._structures)),
 	  _mCyclesDatas (precalculateMCycles (_mCyclesStructures)),
 	  _executedMCyclesStructure (_NOMCYCLESSTRUCTURE),
 	  _IOAccessClockCycle (0),
@@ -27,17 +46,23 @@ FZ80::Instruction::Instruction (unsigned int c, unsigned int mp, unsigned int cc
 }
 
 // ---
-FZ80::Instruction::Instruction (unsigned int c, unsigned int mp, unsigned int cc,
-	const std::string& t, const FZ80::MCyclesStructures& mCSs)
-	: MCHEmul::InstructionDefined (c, mp, cc, toCycleStructures (mCSs), t, false),
-	  _mCyclesStructures (mCSs),
-	  _mCyclesDatas (precalculateMCycles (_mCyclesStructures)),
-	  _executedMCyclesStructure (_NOMCYCLESSTRUCTURE),
-	  _IOAccessClockCycle (0),
-	  _IOContentionClockCycles (0)
+FZ80::Instruction::PreparedTiming FZ80::Instruction::prepareTiming
+	(unsigned int clockCycles, FZ80::MCyclesStructures structures,
+	 unsigned int opcodeFetchWaitStates)
 {
-	// Nothing else.
+	if (opcodeFetchWaitStates != 0)
+		for (size_t i = 0; i < structures.size (); i++)
+			for (auto& cycle : structures [i])
+				if (cycle.type () == FZ80::MCycle::Type::_OPCODEFETCH)
+				{
+					cycle.addOpcodeFetchWaitStates (opcodeFetchWaitStates);
+					if (i == 0)
+						clockCycles += opcodeFetchWaitStates;
+				}
+
+	return (PreparedTiming { std::move (structures), clockCycles });
 }
+
 
 // ---
 void FZ80::Instruction::completePortRead

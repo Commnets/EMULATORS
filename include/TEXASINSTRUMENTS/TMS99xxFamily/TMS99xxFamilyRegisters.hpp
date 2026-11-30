@@ -140,6 +140,9 @@ namespace TEXASINSTRUMENTS
 		void setVideoData (const MCHEmul::Address& pos, const MCHEmul::UByte& v)
 							{ _videoMemory [(size_t) pos.value ()] = v; }
 
+		/** Advances the pending CPU transfer by one internal VDP cycle. */
+		inline void clockVRAMAccess ();
+
 		virtual void initialize () override;
 
 		/**
@@ -262,7 +265,7 @@ namespace TEXASINSTRUMENTS
 							{ _fifthSpriteDetected = fD;  }
 		void setFifthSpriteNotDrawn (unsigned char sN)
 							{ _fifthSpriteNotDrawn = sN; }
-		bool screenUpdateHappen ()
+		bool screenUpdateHappen () const
 							{ return (_screenUpdateHappen); }
 		void setScreenUpdateHappen ()
 							{ _screenUpdateHappen = true; }
@@ -270,6 +273,8 @@ namespace TEXASINSTRUMENTS
 		// Mamaging the info of the sprites...
 		/** Read the information of the sprite received as parameter. 
 			The number of the sprite is from 0 to 31. */
+		inline SpriteDefinition readSpriteAttributes (unsigned char nS) const;
+		inline MCHEmul::Address spritePatternAddress (const SpriteDefinition& sprite) const;
 		inline SpriteDefinition readSpriteDefinition (unsigned char nS) const;
 
 		protected:
@@ -289,6 +294,12 @@ namespace TEXASINSTRUMENTS
 			In this mode, R3 is not just a table base: bit 7 selects the 8K half of VRAM,
 			and bits 0 to 6 work as masks over the logical color-table offset. */
 		inline MCHEmul::Address graphicIIColorAddress (unsigned char pN, unsigned short y) const;
+
+		// Implememtation...
+		/** To control which is the status of the access to the VRAM. */
+		enum class VRAMAccess { _NONE, _READ, _WRITE };
+		inline void requestVRAMAccess (VRAMAccess access) const;
+		inline void completePendingVRAMAccess ();
 
 		protected:
 		/** The Video RAM is stored inside of the TMS99xxFamily. \n
@@ -348,9 +359,17 @@ namespace TEXASINSTRUMENTS
 		MCHEmul::UByte _99firstAccessValue;
 		/** The address where the next read/write operation will be executed over. */
 		mutable MCHEmul::Address _readWriteAddress;
-		/** The value read from the previous address when the read operation is selected.
-			This value won't be returned until it was requested throught out thr right port. */
+		/** Data visible at the CPU data port. A write loads it immediately.
+			A read from VRAM replaces it when the prefetch completes. */
 		mutable MCHEmul::UByte _readAheadBuffer;
+	
+		// Controlling the access to the data...
+		/** Preparation delay of about 2 us at 10.74 MHz (TI data manual, section 2.1.5).
+			Mode- and raster-dependent VRAM access windows are not included yet. */
+		static constexpr unsigned int _VRAMPREPARATIONCYCLES = 22;
+		mutable VRAMAccess _pendingVRAMAccess;
+		mutable unsigned int _pendingVRAMCycles;
+		MCHEmul::UByte _pendingVRAMWriteValue;
 		/** The last value read. */
 		mutable MCHEmul::UByte _lastValueRead;
 
@@ -424,6 +443,13 @@ namespace TEXASINSTRUMENTS
 	}
 
 	// ---
+	inline void TMS99xxFamilyRegisters::clockVRAMAccess ()
+	{
+		if (_pendingVRAMAccess != VRAMAccess::_NONE && --_pendingVRAMCycles == 0)
+			completePendingVRAMAccess ();
+	}
+
+	// ---
 	inline void TMS99xxFamilyRegisters::incrementReadWriteAddress () const
 	{
 		_readWriteAddress += 1;
@@ -432,25 +458,39 @@ namespace TEXASINSTRUMENTS
 	}
 
 	// ---
-	inline TMS99xxFamilyRegisters::SpriteDefinition TMS99xxFamilyRegisters::readSpriteDefinition (unsigned char nS) const
+	inline TMS99xxFamilyRegisters::SpriteDefinition
+		TMS99xxFamilyRegisters::readSpriteAttributes (unsigned char nS) const
 	{
-		TMS99xxFamilyRegisters::SpriteDefinition result =
-			TMS99xxFamilyRegisters::SpriteDefinition (nS);
+		SpriteDefinition result (nS);
+		MCHEmul::Address address = _spriteAttrsAddress + (size_t) (nS << 2);
 
-		std::vector <MCHEmul::UByte> dt = 
-			videoData (_spriteAttrsAddress + (size_t) (nS << 2 /** 4 bytes each. */), 4);
-		result._posY		= dt [0].value ();
-		result._posX		= dt [1].value ();
-		result._pattern		= dt [2].value ();
-		result._color		= dt [3].value () & 0x0f;
-		result._16pixels	= _sprites16pixels; // Common to all sprites...(stored here to speed up the acceses)
-		result._enlarged	= _spritesEnlarged; // Common to all sprites...(stored here to speed up the acceses)
-		// Bit 4 to 6 should be 0, but they are ignored in the reality...
-		// so they are not taken into account here...
-		result._earlyClock	= dt [3].bit (7);
-		result._data = (_sprites16pixels)
-			? videoData (_spriteGenAddress + (size_t) ((result._pattern & 0xfc) << 3), 32) // 32 bytes (16 * 2)
-			: videoData (_spriteGenAddress + (size_t) (result._pattern << 3), 8); // 8 bytes
+		result._posY = videoData (address).value ();
+		result._posX = videoData (address + 1).value ();
+		result._pattern = videoData (address + 2).value ();
+		MCHEmul::UByte colorAndEarlyClock = videoData (address + 3);
+		result._color = colorAndEarlyClock.value () & 0x0f;
+		result._earlyClock = colorAndEarlyClock.bit (7);
+		result._16pixels = _sprites16pixels;
+		result._enlarged = _spritesEnlarged;
+
+		return (result);
+	}
+
+	// ---
+	inline MCHEmul::Address TMS99xxFamilyRegisters::spritePatternAddress
+		(const SpriteDefinition& sprite) const
+	{
+		// A 16x16 sprite starts at a group of four consecutive patterns.
+		return (_spriteGenAddress + (size_t)
+			((sprite._16pixels ? (sprite._pattern & 0xfc) : sprite._pattern) << 3));
+	}
+
+	// ---
+	inline TMS99xxFamilyRegisters::SpriteDefinition
+		TMS99xxFamilyRegisters::readSpriteDefinition (unsigned char nS) const
+	{
+		SpriteDefinition result = readSpriteAttributes (nS);
+		result._data = videoData (spritePatternAddress (result), result._16pixels ? 32 : 8);
 
 		return (result);
 	}
@@ -518,6 +558,29 @@ namespace TEXASINSTRUMENTS
 		const unsigned int m = ((r3 & 0x7f) << 6) | 0x003f;
 
 		return (MCHEmul::Address (2, b | (o & m)));
+	}
+
+	// ---
+	inline void TMS99xxFamilyRegisters::requestVRAMAccess (VRAMAccess access) const
+	{
+		// The chip has one pending request. A replacement keeps the countdown
+		// of the request already waiting for VRAM.
+		if (_pendingVRAMAccess == VRAMAccess::_NONE)
+			_pendingVRAMCycles = _VRAMPREPARATIONCYCLES;
+		_pendingVRAMAccess = access;
+	}
+
+	// ---
+	inline void TMS99xxFamilyRegisters::completePendingVRAMAccess ()
+	{
+		// Use the current 14-bit address and increment once per completed transfer.
+		if (_pendingVRAMAccess == VRAMAccess::_READ)
+			_readAheadBuffer = videoData (_readWriteAddress);
+		else
+			setVideoData (_readWriteAddress, _pendingVRAMWriteValue);
+
+		incrementReadWriteAddress ();
+		_pendingVRAMAccess = VRAMAccess::_NONE;
 	}
 }
 

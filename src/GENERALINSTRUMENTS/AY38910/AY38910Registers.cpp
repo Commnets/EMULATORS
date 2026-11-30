@@ -84,11 +84,11 @@ bool GENERALINSTRUMENTS::AY38910Registers::ioPortIsOutput (
 {
 	assert (_AY38910Wrapper != nullptr);
 
-	return (_AY38910Wrapper -> readValue (0x07).bit (6 + (size_t) p));
+	return (_AY38910Wrapper -> peekValue (0x07).bit (6 + (size_t) p));
 }
 
 // ---
-MCHEmul::UByte GENERALINSTRUMENTS::AY38910Registers::ioPortValue (
+const MCHEmul::UByte& GENERALINSTRUMENTS::AY38910Registers::ioPortValue (
 	GENERALINSTRUMENTS::AY38910Registers::IOPort p) const
 {
 	return (ioPortIsOutput (p)
@@ -192,6 +192,20 @@ const MCHEmul::UByte& GENERALINSTRUMENTS::AY38910Registers::readValue (size_t p)
 	}
 
 	return (_lastValueRead = result);
+}
+
+// ---
+const MCHEmul::UByte& GENERALINSTRUMENTS::AY38910Registers::peekValue (size_t p) const
+{
+	if (p != 0x02)
+		return (MCHEmul::PhysicalStorage::_DEFAULTVALUE);
+
+	assert (_AY38910Wrapper != nullptr);
+
+	if (_selectedControlRegister >= 0x0e)
+		return (ioPortValue (static_cast <IOPort> (_selectedControlRegister - 0x0e)));
+
+	return (_AY38910Wrapper -> peekValue (_selectedControlRegister));
 }
 
 // ---

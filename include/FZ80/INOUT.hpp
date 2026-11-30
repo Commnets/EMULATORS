@@ -30,12 +30,14 @@ namespace FZ80
 			: Instruction (c, mp, cc, cS, t)
 							{ }
 		IN_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructure& mCS)
-			: Instruction (c, mp, cc, t, mCS)
+			const std::string& t, const FZ80::MCyclesStructure& mCS,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCS, opcodeFetchWaitStates)
 							{ }
 		IN_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructures& mCSs)
-			: Instruction (c, mp, cc, t, mCSs)
+			const std::string& t, const FZ80::MCyclesStructures& mCSs,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCSs, opcodeFetchWaitStates)
 							{ }
 
 		/** Installs the input byte and applies the selected flag behavior. \n
@@ -189,14 +191,16 @@ namespace FZ80
 			  _b0 (false)
 							{ }
 		INBlock_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructure& mCS)
-			: Instruction (c, mp, cc, t, mCS),
+			const std::string& t, const FZ80::MCyclesStructure& mCS,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCS, opcodeFetchWaitStates),
 			  _inExecution (false),
 			  _b0 (false)
 							{ }
 		INBlock_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructures& mCSs)
-			: Instruction (c, mp, cc, t, mCSs),
+			const std::string& t, const FZ80::MCyclesStructures& mCSs,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCSs, opcodeFetchWaitStates),
 			  _inExecution (false),
 			  _b0 (false)
 							{ }
@@ -252,12 +256,14 @@ namespace FZ80
 			: Instruction (c, mp, cc, cS, t)
 							{ }
 		OUT_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructure& mCS)
-			: Instruction (c, mp, cc, t, mCS)
+			const std::string& t, const FZ80::MCyclesStructure& mCS,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCS, opcodeFetchWaitStates)
 							{ }
 		OUT_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructures& mCSs)
-			: Instruction (c, mp, cc, t, mCSs)
+			const std::string& t, const FZ80::MCyclesStructures& mCSs,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCSs, opcodeFetchWaitStates)
 							{ }
 
 		protected:
@@ -381,14 +387,16 @@ namespace FZ80
 			  _b0 (false)
 							{ }
 		OUTBlock_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructure& mCS)
-			: Instruction (c, mp, cc, t, mCS),
+			const std::string& t, const FZ80::MCyclesStructure& mCS,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCS, opcodeFetchWaitStates),
 			  _inExecution (false),
 			  _b0 (false)
 							{ }
 		OUTBlock_General (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructures& mCSs)
-			: Instruction (c, mp, cc, t, mCSs),
+			const std::string& t, const FZ80::MCyclesStructures& mCSs,
+			unsigned int opcodeFetchWaitStates = 0)
+			: Instruction (c, mp, cc, t, mCSs, opcodeFetchWaitStates),
 			  _inExecution (false),
 			  _b0 (false)
 							{ }

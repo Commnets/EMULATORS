@@ -1,5 +1,6 @@
 #include <FZ80/INTInterrupt.hpp>
 #include <FZ80/CZ80.hpp>
+#include <CORE/Chip.hpp>
 
 // ---
 FZ80::INTInterrupt::INTInterrupt ()
@@ -48,6 +49,20 @@ MCHEmul::InfoStructure FZ80::INTInterrupt::getInfoStructure () const
 
 	result.add ("MODE", _INTMode);
 	result.add ("DATABUS", _dataBusValue);
+
+	return (result);
+}
+
+// ---
+unsigned int FZ80::INTInterrupt::canBeExecutedOver
+	(MCHEmul::CPU* c, const MCHEmul::CPUInterruptRequest& request)
+{
+	unsigned int result = FZ80::Interrupt::canBeExecutedOver (c, request);
+	const MCHEmul::Chip* source = request.from ();
+	// A completed I/O access can release INT after its source enqueues the request.
+	if (result == MCHEmul::CPUInterrupt::_EXECUTIONALLOWED &&
+		source != nullptr && !source -> interruptRequestActive (request.type ()))
+		return (MCHEmul::CPUInterrupt::_EXECUTIONNOTALLOWED);
 
 	return (result);
 }

@@ -22,6 +22,7 @@
 #include <FZ80/CALL.hpp>
 #include <FZ80/EX.hpp>
 #include <FZ80/INOUT.hpp>
+#include <FZ80/TestElements.hpp>
 
 namespace FZ80
 {
@@ -165,6 +166,7 @@ bool FZ80::MCycleTests::run (std::ostream& o)
 	ok &= testBlockTransferCompare (o);
 	ok &= testSimpleIO (o);
 	ok &= testBlockIO (o);
+	ok &= testOpcodeFetchWaitStates (o);
 	return (ok);
 }
 
@@ -1585,6 +1587,95 @@ bool FZ80::MCycleTests::testBlockIO (std::ostream& o)
 	}
 	ok &= check (inputsOK, "INI/IND/INIR/INDR preserve port read at 12 before memory write at 15", o);
 	ok &= check (outputsOK, "OUTI/OUTD/OTIR/OTDR preserve memory read at 11 before port write at 15", o);
+	return (ok);
+}
+
+// ---
+bool FZ80::MCycleTests::testOpcodeFetchWaitStates (std::ostream& o)
+{
+	const FZ80::NOP nop (1);
+	const FZ80::MCycle& fetch = nop.mCyclesStructure ().front ();
+	bool ok = check (fetch.numberTCycles () == 5 && fetch.dataCycle () == 3 &&
+		fetch.refreshCycle () == 3 && fetch.contentionCycle () == 0,
+		"M1 wait delays opcode sampling and refresh within the original machine cycle", o);
+
+	class TimingPort final : public FZ80::Z80Port
+	{
+		public:
+		TimingPort () : Z80Port (0x98, "M1 timing test")
+							{ }
+		virtual MCHEmul::UByte value (unsigned short, unsigned char) const override
+							{ return (MCHEmul::UByte::_0); }
+		virtual void setValue (unsigned short, unsigned char, const MCHEmul::UByte&) override
+							{ }
+		virtual void initialize () override
+							{ }
+	};
+
+	struct Case
+	{
+		MCHEmul::UBytes _code;
+		unsigned int _nominal, _fetches;
+		unsigned char _b;
+	};
+
+	const std::vector <Case> cases =
+		{ { MCHEmul::UBytes ({ 0x00 }), 4, 1, 0 },
+		  { MCHEmul::UBytes ({ 0xcb, 0x47 }), 8, 2, 0 },
+		  { MCHEmul::UBytes ({ 0xdd, 0xcb, 0x00, 0x3e }), 23, 2, 0 },
+		  { MCHEmul::UBytes ({ 0xd3, 0x98 }), 11, 1, 0 },
+		  { MCHEmul::UBytes ({ 0xed, 0xb3 }), 16, 2, 1 },
+		  { MCHEmul::UBytes ({ 0xed, 0xb3 }), 21, 2, 2 } };
+
+	for (unsigned int waits : { 0U, 1U })
+		for (bool perCycle : { false, true })
+		{
+			FZ80::PlainMemoryTest memory;
+			MCHEmul::TicksCounterDelayed ticks (1);
+			FZ80::CZ80 cpu (0, { }, FZ80::CZ80::_DEFAULTATTRIBUTES, waits);
+			cpu.setMemoryRef (&memory);
+			cpu.addPorts ({ { 0x98, new TimingPort } });
+			if (!check (memory.initialize () && cpu.initialize (), "M1 wait fixture initialized", o))
+				return (false);
+
+			MCHEmul::Memory::configuration ().setBufferMemorySetCommands (false);
+			if (perCycle)
+				cpu.assignTicksCounter (ticks);
+
+			for (const auto& test : cases)
+			{
+				MCHEmul::Address start (2, 0x4000);
+				memory.put (start, test._code);
+				cpu.programCounter ().setAddress (start);
+				cpu.bRegister ().set ({ test._b });
+				cpu.cRegister ().set ({ 0x98 });
+				cpu.hRegister ().set ({ 0x60 });
+				cpu.lRegister ().set ({ 0x00 });
+				cpu.ixhRegister ().set ({ 0x60 });
+				cpu.ixlRegister ().set ({ 0x00 });
+
+				unsigned int before = cpu.clockCycles ();
+				for (size_t i = 0; i < 64; i++)
+				{
+					if (perCycle)
+						ticks.count (1);
+					if (!cpu.executeNextCycle ())
+						return (check (false, "M1 timed instruction executes", o));
+					if (cpu.currentInstruction () == nullptr)
+						break;
+				}
+
+				ok &= check (cpu.currentInstruction () == nullptr &&
+					cpu.clockCycles () - before == test._nominal + waits * test._fetches,
+					"M1 waits agree with instruction clocks", o);
+				if (test._code [0].value () == 0xd3)
+					ok &= check (cpu.hasPendingPortAccess () &&
+						cpu.pendingPortAccess ()._clockCycle == before + 10 + waits,
+						"M1 wait moves immediate OUT to its adjusted I/O cycle", o);
+				cpu.executeBufferedCommands (true);
+			}
+		}
+
 	return (ok);
 }
 

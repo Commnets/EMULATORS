@@ -27,6 +27,7 @@ namespace MCHEmul
 	class Computer;
 	class Memory;
 	class CPUInterrupt;
+	class CPUInterruptRequest;
 
 	/** Context shared by the CPU when notifying an accepted interrupt. \n
 		The CPU creates one instance and reuses it for every interrupt. \n
@@ -134,7 +135,7 @@ namespace MCHEmul
 			that is invoked from this one. \n
 			The method receives a reference to the CPU where it has to be executed, 
 			and the CPU cycles when the interrupt happened. */
-		inline unsigned int canBeExecutedOver (CPU* c, unsigned int cC);
+		virtual unsigned int canBeExecutedOver (CPU* c, const CPUInterruptRequest& request);
 		/** Receive the CPU the interrupts works for,
 			and the number of cycles when the execution takes place. */
 		bool executeOver (CPU* c, unsigned int cC);
@@ -231,14 +232,6 @@ namespace MCHEmul
 		static bool _debugOffWhenFinishes;
 
 	};
-
-	// ---
-	inline unsigned int CPUInterrupt::canBeExecutedOver (CPU* c, unsigned int cC)
-	{ 
-		assert (c != nullptr);
-						
-		return (!active () ? MCHEmul::CPUInterrupt::_EXECUTIONNOTALLOWED : isTime (c, cC)); 
-	}
 
 	/** A map of interrupts. */
 	using CPUInterrupts = std::map <int, CPUInterrupt*>;

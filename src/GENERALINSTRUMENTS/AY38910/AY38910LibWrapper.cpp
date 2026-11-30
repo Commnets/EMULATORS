@@ -1,4 +1,5 @@
 #include <GENERALINSTRUMENTS/AY38910/AY38910LibWrapper.hpp>
+#include <cmath>
 
 // ---
 MCHEmul::InfoStructure GENERALINSTRUMENTS::AY38910LibWrapper::getInfoStructure () const
@@ -51,44 +52,48 @@ GENERALINSTRUMENTS::AY38910SimpleLibWrapper::AY38910SimpleLibWrapper (unsigned i
 			{ "Year", "2025" }
 		}),
 	  _chipFrequency (cF), _samplingFrequency (sF),
-	  // There are only 3 voices available in the AY38910,
-	  // but the 4th is just used to be mixed with the rest...
 	  _voices (
 		{ new GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice (0, cF), 
 		  new GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice (1, cF), 
-		  new GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice (2, cF),
-		  new GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice (3, cF), }),
+		  new GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice (2, cF) }),
 	  _envelope (cF),
 	  _useEnvelope { false, false, false },
 	  _toneDisabled { false, false, false },
 	  _noiseDisabled { false, false, false },
 	  _volumen { 0.0f, 0.0f, 0.0f },
 	  _registers (std::vector <MCHEmul::UByte> (0x20, MCHEmul::UByte::_0)),
+	  _generatorClockCount (0),
+	  _noiseDividerPeriod (1),
+	  _noisePeriodCount (0),
+	  _noiseHalfPeriod (false),
+	  _noiseLFSR (1),
 	  _cyclesPerSample ((double) cF / (double (sF))), // It doesn't change ever...
-	  _counterCyclesPerSample (0.0f)
+	  _counterCyclesPerSample (0.0f),
+	  _dcBlockCoefficient (std::exp (-6.283185307179586 * 20.0 / (double) (sF))), // exp(-2*pi*20Hz/sampleRate)
+	  _previousMix (0.0),
+	  _previousOutput (0.0)
 { 
-	// In each of the different voices the selected wave is the first one,
-	// ...except the 4th voice that the noise is selected by default.
-	// That is because the 4th voice is used to mix the rest of the voices,
-	// The waves are inactive by default...
+	// The tone oscillators run even when the mixer gates their output off.
 	_voices [0] -> wave (MCHEmul::SoundWave::Type::_SQUARE) -> setActive (true);
 	_voices [1] -> wave (MCHEmul::SoundWave::Type::_SQUARE) -> setActive (true);
 	_voices [2] -> wave (MCHEmul::SoundWave::Type::_SQUARE) -> setActive (true);
-	// Voices are not active by default, but noise is always...
-	auto* noiseVoice =
-	    static_cast <GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice*> (_voices [3]);
-	noiseVoice -> setWavesActive (1);
-	noiseVoice -> wave (MCHEmul::SoundWave::Type::_NOISE) -> setActive (true);
-	noiseVoice -> setActive (true);
 	// The envelope is always active. It control depends on other internal variable (_useEnvelope)
 	_envelope.setActive (true);
 }
 
 // ---
-void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::setValue (size_t p, const MCHEmul::UByte& v)
+void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::setValue
+	(size_t p, const MCHEmul::UByte& rawValue)
 {
-	size_t pp = p % 0x10; // Max 16...
+	// Unimplemented bits read back as zero on the AY-3-8910.
+	static constexpr unsigned char registerMasks [0x10] =
+	{
+		0xff, 0x0f, 0xff, 0x0f, 0xff, 0x0f, 0x1f, 0xff,
+		0x1f, 0x1f, 0x1f, 0xff, 0xff, 0x0f, 0xff, 0xff
+	};
 
+	size_t pp = p % 0x10;
+	const MCHEmul::UByte v (rawValue.value () & registerMasks [pp]);
 	_registers [pp] = v;
 
 	switch (pp)
@@ -97,7 +102,7 @@ void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::setValue (size_t p, const MCHE
 		case 0x00:
 		case 0x01:
 			{
-				_voices [0] -> setFrequency (toneFrequency (0x00, 0x01));
+				static_cast <Voice*> (_voices [0]) -> setTonePeriod (tonePeriod (0x00, 0x01));
 			}
 
 			break;
@@ -106,7 +111,7 @@ void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::setValue (size_t p, const MCHE
 		case 0x02:
 		case 0x03:
 			{
-				_voices [1] -> setFrequency (toneFrequency (0x02, 0x03));
+				static_cast <Voice*> (_voices [1]) -> setTonePeriod (tonePeriod (0x02, 0x03));
 			}
 
 			break;
@@ -115,7 +120,7 @@ void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::setValue (size_t p, const MCHE
 		case 0x04:
 		case 0x05:
 			{
-				_voices [2] -> setFrequency (toneFrequency (0x04, 0x05));
+				static_cast <Voice*> (_voices [2]) -> setTonePeriod (tonePeriod (0x04, 0x05));
 			}
 
 			break;
@@ -123,7 +128,8 @@ void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::setValue (size_t p, const MCHE
 		// Noise Generator Control Register
 		case 0x06:
 			{
-				_voices [3] -> setFrequency (noiseFrequency ());
+				// R6 changes the threshold, preserving both counters and the LFSR.
+				_noiseDividerPeriod = noisePeriod ();
 			}
 
 			break;
@@ -182,7 +188,7 @@ void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::setValue (size_t p, const MCHE
 		case 0x0b:
 		case 0x0c:
 			{
-				_envelope.setFrequency (envelopeFrequency ());
+				_envelope.setPeriod (envelopePeriod ());
 			}
 
 			break;
@@ -248,23 +254,26 @@ void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::initialize ()
 	AY38910LibWrapper::initialize ();
 
 	_counterCyclesPerSample = 0.0f;
+	_previousMix = 0.0;
+	_previousOutput = 0.0;
 
-	// All voices are active in this emulation...
+	// Reset the tone oscillators to their minimum period.
 	for (auto i : _voices)
 		i -> initialize ();
 
-	// Activate the right wave per voice...
+	// SoundVoice::initialize() deactivates the waves.
 	_voices [0] -> wave (MCHEmul::SoundWave::Type::_SQUARE) -> setActive (true);
 	_voices [1] -> wave (MCHEmul::SoundWave::Type::_SQUARE) -> setActive (true);
 	_voices [2] -> wave (MCHEmul::SoundWave::Type::_SQUARE) -> setActive (true);
-	auto* noiseVoice =
-	    static_cast <GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice*> (_voices [3]);
-	noiseVoice -> setWavesActive (1);
-	noiseVoice -> wave (MCHEmul::SoundWave::Type::_NOISE) -> setActive (true);
-	noiseVoice -> setActive (true);
 
 	// All registers are 0 by default...
 	_registers = std::vector <MCHEmul::UByte> (0x20, MCHEmul::UByte::_0); 
+	_generatorClockCount = 0;
+	_noiseDividerPeriod = noisePeriod ();
+	_noisePeriodCount = 0;
+	_noiseHalfPeriod = false;
+	_noiseLFSR = 1;
+
 	for (size_t i = 0; i < 3; i++) 
 	{
 		_useEnvelope [i] = false;
@@ -274,7 +283,7 @@ void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::initialize ()
 	}
 
 	_envelope.initialize ();
-	_envelope.setFrequency (envelopeFrequency ());
+	_envelope.setPeriod (envelopePeriod ());
 }
 
 // ---
@@ -282,9 +291,8 @@ bool GENERALINSTRUMENTS::AY38910SimpleLibWrapper::getData (MCHEmul::CPU *cpu, MC
 {
 	bool result = false;
 
-	for (auto i : _voices)
-		i -> clock (); // just one...
 	_envelope.clock (); // just one...
+	clockGenerators ();
 
 	_counterCyclesPerSample += 1.0;
 	if ((result = 
@@ -294,50 +302,59 @@ bool GENERALINSTRUMENTS::AY38910SimpleLibWrapper::getData (MCHEmul::CPU *cpu, MC
 		_counterCyclesPerSample = 
 			std::fmod (_counterCyclesPerSample, _cyclesPerSample);
 
-		// The AY mixer combines the tone and noise generators as digital gates.
-		// Convert their bipolar audio outputs back into logical levels first.
-		const bool noiseHigh = (_voices [3] -> data () >= 0.0f);
-
-		double sample = 0.0f;
-		size_t activeChannels = 0;
+		const bool noiseHigh = (_noiseLFSR & 1u) != 0;
+		double mix = 0.0;
 		for (size_t i = 0; i < 3; i++)
 		{
-			// With both generators disabled there is no varying audio signal.
-			if (_toneDisabled [i] && _noiseDisabled [i])
-				continue;
-
-			const bool toneHigh =
-				_toneDisabled [i] ||
-				(_voices [i] -> wave (
-					MCHEmul::SoundWave::Type::_SQUARE) -> data () >= 0.0f);
-			const bool channelHigh =
-				toneHigh &&
-				(_noiseDisabled [i] || noiseHigh);
-			const double channelSample = channelHigh ? 1.0f : -1.0f;
-			const double gain =
-				_volumen [i] *
-				(_useEnvelope [i] ? _envelope.envelopeData () : 1.0f);
-
-			sample += channelSample * gain;
-			activeChannels++;
+			// A disabled generator supplies a high level to the mixer gate.
+			const bool toneHigh = _toneDisabled [i] ||
+				(_voices [i] -> wave (MCHEmul::SoundWave::Type::_SQUARE) -> data () >= 0.0);
+			if (toneHigh && (_noiseDisabled [i] || noiseHigh))
+				mix += _volumen [i] * (_useEnvelope [i] ? _envelope.envelopeData () : 1.0);
 		}
 
-		// Normalize the sample to the range [-1.0, 1.0] based on the number of active channels.
-		if (activeChannels > 0)
-			sample /= activeChannels;
+		// A fixed gain keeps one channel's level independent of the others' R7 bits.
+		mix /= 3.0;
 
-		dt = MCHEmul::UBytes ({
-			MCHEmul::normalizedSoundSampleToU8 (sample)	});
+		// Remove steady DC with a 20 Hz output high-pass. Volume and envelope
+		// changes still reach the output when both generators are disabled.
+		const double sample = mix - _previousMix + _dcBlockCoefficient * _previousOutput;
+		_previousMix = mix;
+		_previousOutput = sample;
+
+		dt = MCHEmul::UBytes ({ MCHEmul::normalizedSoundSampleToU8 (sample) });
 	}
 
 	return (result);
 }
 
 // ---
+void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::clockGenerators ()
+{
+	if (++_generatorClockCount < _GENERATORCLOCKDIVIDER)
+		return;
+
+	_generatorClockCount = 0;
+	for (auto* voice : _voices)
+		voice -> clock (_GENERATORCLOCKDIVIDER);
+
+	if (++_noisePeriodCount < _noiseDividerPeriod)
+		return;
+
+	_noisePeriodCount = 0;
+	_noiseHalfPeriod = !_noiseHalfPeriod;
+	if (_noiseHalfPeriod)
+		return;
+
+	// Bits 0 and 3 feed back into bit 16. Bit 0 is the mixer output.
+	const unsigned int feedback = (_noiseLFSR ^ (_noiseLFSR >> 3)) & 1u;
+	_noiseLFSR = (_noiseLFSR >> 1) | (feedback << 16);
+}
+
+// ---
 GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::Envelope (unsigned int cF)
 	: MCHEmul::SoundEnvelope (cF),
 	  _type (GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::Type::_TYPE0),
-	  _frequency (0.0f),
 	  _continue (false),
 	  _attack (false),
 	  _alternate (false),
@@ -345,17 +362,19 @@ GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::Envelope (unsigned int cF
 	  _level (15),
 	  _direction (-1),
 	  _holding (false),
-	  _cyclesPerEnvelopeStep (0),
+	  _cyclesPerEnvelopeStep (16),
 	  _counterCyclesPerEnvelopeStep (0)
 {
 	setClassName ("AY38910Envelope"); 
 
 	decodeType ();
 	restart ();
-	calculateSamplingData ();
 }
 
 // ---
+// Every R13 write restarts the shape and cancels Hold, even if the value is unchanged.
+// Keep the divider phase as openMSX does, based on YM2149 measurements.
+// This AY model advances 16 levels directly. openMSX uses two internal steps per AY level.
 void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::setType (
 	GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::Type t)
 {
@@ -366,18 +385,26 @@ void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::setType (
 }
 
 // ---
-void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::setFrequency (double f)
+void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::setPeriod
+	(unsigned int period)
 {
-	_frequency = (f > 0.0f) ? f : 0.0f;
+	// Each AY level takes 16 PSG cycles per period unit. The factor of 256
+	// applies to the entire 16-level ramp.
+	_cyclesPerEnvelopeStep = 16 * period;
 
-	calculateSamplingData ();
+	// A shorter period can bring the next step forward without replaying steps.
+	if (_counterCyclesPerEnvelopeStep >= _cyclesPerEnvelopeStep)
+		_counterCyclesPerEnvelopeStep = _cyclesPerEnvelopeStep - 1;
 }
 
 // ---
 void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::setStart (bool s)
 {
 	if (s)
+	{
+		initializeInternalCounters ();
 		restart ();
+	}
 	else
 		_holding = true;
 }
@@ -386,24 +413,30 @@ void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::setStart (bool s)
 void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::initialize ()
 {
 	_type = GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::Type::_TYPE0;
-	_frequency = 0.0f;
+	_cyclesPerEnvelopeStep = 16;
 
 	decodeType ();
-	calculateSamplingData ();
+	initializeInternalCounters ();
 	restart ();
 }
 
 // ---
 void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::clock (unsigned int nC)
 {
-	if (nC == 0 || !_active || _holding || _cyclesPerEnvelopeStep == 0)
+	if (nC == 0 || !_active)
 		return;
 
 	_counterCyclesPerEnvelopeStep += nC;
-	while (_counterCyclesPerEnvelopeStep >= _cyclesPerEnvelopeStep && !_holding)
+	while (_counterCyclesPerEnvelopeStep >= _cyclesPerEnvelopeStep)
 	{
-		_counterCyclesPerEnvelopeStep -= _cyclesPerEnvelopeStep;
+		// Holding freezes the level, but the divider keeps its phase for R13.
+		if (_holding)
+		{
+			_counterCyclesPerEnvelopeStep %= _cyclesPerEnvelopeStep;
+			return;
+		}
 
+		_counterCyclesPerEnvelopeStep -= _cyclesPerEnvelopeStep;
 		advanceLevel ();
 	}
 }
@@ -421,120 +454,90 @@ MCHEmul::InfoStructure GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::ge
 	result.add ("LEVEL", (int) _level);
 	result.add ("DIRECTION", _direction);
 	result.add ("HOLDING", _holding);
-	result.add ("FREQUENCY", _frequency);
+	result.add ("FREQUENCY", frequency ());
 	result.add ("CYCLESPERSTEP", _cyclesPerEnvelopeStep);
 
 	return (result);
 }
 
 // ---
-void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::calculateSamplingData ()
+GENERALINSTRUMENTS::AY38910SimpleLibWrapper::ToneWave::ToneWave (unsigned int cF)
+	: MCHEmul::SoundWave (Type::_SQUARE, cF),
+	  _halfPeriodCycles (_GENERATORCLOCKDIVIDER),
+	  _elapsedCycles (0),
+	  _high (false)
 {
-	_cyclesPerEnvelopeStep = (_frequency == 0.0f)
-		? 0
-		: (unsigned int) (((double) _chipFrequency / _frequency) + 0.5f);
+	setClassName ("SoundSquareWave");
 
-	if (_cyclesPerEnvelopeStep == 0 ||
-		_counterCyclesPerEnvelopeStep >= _cyclesPerEnvelopeStep)
-		initializeInternalCounters ();
+	setPeriod (1);
 }
 
 // ---
-void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::decodeType ()
+void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::ToneWave::setPeriod
+	(unsigned int period)
 {
-	unsigned char t = (unsigned char) _type;
+	_halfPeriodCycles = _GENERATORCLOCKDIVIDER * period;
+	_frequency = (double) (_chipFrequency) / (2.0 * _halfPeriodCycles);
 
-	_continue = ((t & 0x08) != 0);
-	_attack = ((t & 0x04) != 0);
-	_alternate = ((t & 0x02) != 0);
-	_hold = ((t & 0x01) != 0);
+	// Keep elapsed time. If it exceeds the new period, toggle once
+	// at the next divider tick, preserving the divider phase.
+	if (_elapsedCycles >= _halfPeriodCycles)
+		_elapsedCycles = _halfPeriodCycles - _GENERATORCLOCKDIVIDER +
+			(_elapsedCycles % _GENERATORCLOCKDIVIDER);
 }
 
 // ---
-void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::restart ()
+void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::ToneWave::initialize ()
 {
-	_direction = _attack ? 1 : -1;
-	_level = _attack ? 0 : 15;
-	_holding = false;
-
+	MCHEmul::SoundWave::initialize ();
 	initializeInternalCounters ();
+	setPeriod (1);
 }
 
 // ---
-void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Envelope::advanceLevel ()
+void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::ToneWave::initializeInternalCounters ()
 {
-	if ((_direction < 0 && _level > 0) ||
-		(_direction > 0 && _level < 15))
+	_elapsedCycles = 0;
+	_high = false;
+	_clockRestarted = false;
+}
+
+// ---
+void GENERALINSTRUMENTS::AY38910SimpleLibWrapper::ToneWave::clock (unsigned int nC)
+{
+	unsigned int cyclesToToggle = _halfPeriodCycles - _elapsedCycles;
+	if (nC < cyclesToToggle)
 	{
-		_level = (unsigned char) ((int) _level + _direction);
+		_elapsedCycles += nC;
 
 		return;
 	}
 
-	// If Continue is not set, the AY forces the envelope output to 0
-	// after the first ramp, whatever Attack/Alternate/Hold were.
-	if (!_continue)
-	{
-		_level = 0;
-		_holding = true;
+	unsigned int remainingCycles = nC - cyclesToToggle;
+	if (!_high || remainingCycles >= _halfPeriodCycles)
+		_clockRestarted = true;
 
-		return;
-	}
+	if (((remainingCycles / _halfPeriodCycles) & 1u) == 0)
+		_high = !_high;
 
-	if (_hold)
-	{
-		if (_alternate)
-			_level = (_direction < 0) ? 15 : 0;
+	_elapsedCycles = remainingCycles % _halfPeriodCycles;
+}
 
-		_holding = true;
+// ---
+MCHEmul::InfoStructure GENERALINSTRUMENTS::AY38910SimpleLibWrapper::ToneWave::getInfoStructure () const
+{
+	MCHEmul::InfoStructure result = MCHEmul::SoundWave::getInfoStructure ();
+	result.add ("PULSEUP", 0.5);
 
-		return;
-	}
-
-	if (_alternate)
-		_direction = -_direction;
-	else
-		_level = _attack ? 0 : 15;
+	return (result);
 }
 
 // ---
 GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice::Voice (int id, unsigned int cF)
 	: MCHEmul::SoundVoice (id, cF,
-		{
-			new MCHEmul::SquareSoundWave (cF),
-			new MCHEmul::NoiseSoundWave (cF) // This is just like a fourth wave to be mixed with the rest...
-		}, nullptr, { }), // The voices has no "individual" envelope neither filters, 
-						  // but one that is common to all voices..no filter!
-	  _wavesActive (0)
-{ 
-	setClassName ("AY38910Voice"); 
-}
-
-// ---
-double GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice::data () const
-{ 
-	if (!active ())
-		return (0.0f);
-
-	double result = 0.0f;
-
-	switch (_wavesActive)
-	{
-		case 0:
-			result = wave (MCHEmul::SoundWave::Type::_SQUARE) -> data ();
-			break;
-
-		case 1:
-			result = wave (MCHEmul::SoundWave::Type::_NOISE) -> data ();
-			break;
-
-		default:
-			break;
-	}
-
-	if (result < -1.0f)	result = -1.0f;
-	else if (result > 1.0f)	result = 1.0f;
-	return (result);
+		{ new ToneWave (cF) }, nullptr, { })
+{
+	setClassName ("AY38910Voice");
 }
 
 // ---
@@ -543,7 +546,7 @@ MCHEmul::InfoStructure GENERALINSTRUMENTS::AY38910SimpleLibWrapper::Voice::getIn
 	MCHEmul::InfoStructure result = 
 		std::move (MCHEmul::SoundVoice::getInfoStructure ());
 		
-	result.add ("WAVEACTIVE",		(int) _wavesActive);
+	result.add ("WAVEACTIVE",		std::to_string (0));
 	result.add ("WAVESCLOCKVALUE",	(int) wavesClockValue ());
 	result.add ("OSCILLATORVALUE",	(int) oscillatorValue ());
 		

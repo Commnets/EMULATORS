@@ -168,6 +168,8 @@ namespace FZ80
 	class CZ80 : public MCHEmul::CPU
 	{
 		public:
+		static const MCHEmul::Attributes _DEFAULTATTRIBUTES;
+
 		/** To identify the number and name of the registers. */
 		static const size_t _AREGISTER	 = 0;
 		// The F Register is the status...
@@ -240,13 +242,16 @@ namespace FZ80
 		/** NOTE: \n
 			Take care with the ports map. \n
 			The same port behaviour with different id are allowed,
-			and also many ports under the same id are allowed. */
-		CZ80 (int id, const Z80PortsMap& pts = { },	// Can be assigned later, so they are not mandatory at this point...
-			const MCHEmul::Attributes& attrs = // By default...
-				{  { "Code", "Z80" },
-				   { "Manufacturer", "Zilog"},
-				   { "Year", "1976" },
-				   { "Speed Range", "2.5 - 10 MHz" } });
+			and also many ports under the same id are allowed. \n
+			Some boards stretch M1 because the Z80 samples the opcode earlier
+			than it samples data in an ordinary memory read. \n
+			MSX1, MSX2 and ColecoVision hardware use one fixed wait state per M1. \n
+			Zero selects nominal Z80 timing. Address- and raster-dependent
+			contention is handled at runtime. \n
+			@param opcodeFetchWaitStates Fixed T-states inserted before opcode sampling in each M1 fetch. */
+		CZ80 (int id, const Z80PortsMap& pts = { },
+			const MCHEmul::Attributes& attrs = _DEFAULTATTRIBUTES,
+			unsigned int opcodeFetchWaitStates = 0);
 
 		virtual ~CZ80 ()
 						{ deletePorts (); }
@@ -467,7 +472,7 @@ namespace FZ80
 			it is not possible to launch a INT. \n
 			So it is needed to control that situation. */
 		void setEIExecuted ()
-							{ _instAfterEIToLaunchINT = 3; } // the EI counts as 1...
+							{ _instAfterEIToLaunchINT = 2; } // EI and the following instruction each consume one count.
 		void setInstructionExecuted ()
 							{ if (_instAfterEIToLaunchINT > 0) _instAfterEIToLaunchINT--; }
 		unsigned char instAfterEIToLaunchINT () const
@@ -614,7 +619,7 @@ namespace FZ80
 		static MCHEmul::CPUArchitecture createArchitecture ();
 		static MCHEmul::Registers createInternalRegisters ();
 		static MCHEmul::StatusRegister createStatusRegister ();
-		static MCHEmul::Instructions createInstructions ();
+		static MCHEmul::Instructions createInstructions (unsigned int opcodeFetchWaitStates);
 	};
 
 	// ---

@@ -57,9 +57,9 @@ namespace FZ80
 	class _I final : public _J \
 	{ \
 		public: \
-		_I () \
+		_I (unsigned int opcodeFetchWaitStates = 0) \
 			: _J (_C, _M, _CC, _T, \
-				FZ80::MCyclesStructure { __VA_ARGS__ }) { } \
+				FZ80::MCyclesStructure { __VA_ARGS__ }, opcodeFetchWaitStates) { } \
 		protected: \
 		virtual bool executeImpl (bool& _FINISH) override; \
 	};
@@ -81,9 +81,9 @@ namespace FZ80
 	class _I final : public _J \
 	{ \
 		public: \
-		_I () \
+		_I (unsigned int opcodeFetchWaitStates = 0) \
 			: _J (_C, _M, _CC, _T, \
-				FZ80::MCyclesStructures { __VA_ARGS__ }) { } \
+				FZ80::MCyclesStructures { __VA_ARGS__ }, opcodeFetchWaitStates) { } \
 		protected: \
 		virtual bool executeImpl (bool& _FINISH) override; \
 	};
@@ -101,11 +101,13 @@ namespace FZ80
 			const MCHEmul::InstructionDefined::CycleStructure& cS, const std::string& t);
 		/** The sequence must be complete, nonempty and have nominal duration cc. */
 		Instruction (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructure& mCS);
+			const std::string& t, const FZ80::MCyclesStructure& mCS,
+			unsigned int opcodeFetchWaitStates = 0);
 		/** Alternative zero is nominal and must have duration cc. \n
 			All alternatives must be complete and nonempty. */
 		Instruction (unsigned int c, unsigned int mp, unsigned int cc,
-			const std::string& t, const FZ80::MCyclesStructures& mCSs);
+			const std::string& t, const FZ80::MCyclesStructures& mCSs,
+			unsigned int opcodeFetchWaitStates = 0);
 
 		bool hasMCycles () const
 							{ return (!_mCyclesStructures.empty ()); }
@@ -372,6 +374,16 @@ namespace FZ80
 		unsigned int instructionClockCycleAt (unsigned int c) const;
 
 		/** Build one independent timing descriptor per owned alternative. */
+		struct PreparedTiming
+		{
+			FZ80::MCyclesStructures _structures;
+			unsigned int _clockCycles;
+		};
+
+		Instruction (unsigned int c, unsigned int mp, const std::string& t,
+			PreparedTiming timing);
+		static PreparedTiming prepareTiming (unsigned int clockCycles,
+			FZ80::MCyclesStructures structures, unsigned int opcodeFetchWaitStates);
 		static FZ80::MCyclesDatas precalculateMCycles (const FZ80::MCyclesStructures& mCSs);
 
 		private:
@@ -434,8 +446,10 @@ namespace FZ80
 	class Byte2InstructionCode final : public InstructionUndefined
 	{
 		public:
-		Byte2InstructionCode (unsigned int c, const MCHEmul::Instructions& inst)
-			: InstructionUndefined (c, inst)
+		Byte2InstructionCode (unsigned int c, const MCHEmul::Instructions& inst,
+			unsigned int opcodeFetchWaitStates = 0)
+			: InstructionUndefined (c, inst),
+			  _secondFetchOffset (4 + opcodeFetchWaitStates)
 							{ }
 
 		/** This type of instructions increments the Register R in one cycle more. */
@@ -454,8 +468,7 @@ namespace FZ80
 							  return (_rawInstructions
 								[(size_t) m -> value (addr.next (1)).value ()]); }
 		/** The byte following this prefix is read in a second Z80 M1 cycle. \n
-			Its nominal start is four T-states after the instruction start. \n
-			This offset does not include additional WAIT states. \n
+			Its start includes the machine's fixed wait states in the first M1. \n
 			In PerCycle mode this read occurs during final semantic execution,
 			although its timestamp identifies the earlier nominal M1. \n
 			Prediction uses the inspection selector, so memory that transforms
@@ -466,7 +479,9 @@ namespace FZ80
 			 const MCHEmul::Address& addr) const override
 							{ return (_rawInstructions
 								[(size_t) c -> fetchInstructionCodeAt
-									(m, addr.next (1), 4)]); }
+									(m, addr.next (1), _secondFetchOffset)]); }
+
+		const unsigned int _secondFetchOffset;
 	};
 
 	/** Instruction code in the fourth byte in memory next to program counter location. 

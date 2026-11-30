@@ -413,7 +413,7 @@ bool MCHEmul::CPU::executeNextInterruptRequest_PerCycle (unsigned int& e)
 		else
 		{
 			CPUInterrupt* interr = getInterruptForRequest (iR);
-			switch (interr -> canBeExecutedOver (this, iR.cycles ()))
+			switch (interr -> canBeExecutedOver (this, iR))
 			{
 				case CPUInterrupt::_EXECUTIONNOTALLOWED:
 					{
@@ -523,7 +523,7 @@ bool MCHEmul::CPU::executeNextInterruptRequest_Full (unsigned int& e)
 	// A rejected or waiting request must not leave _currentInterrupt set:
 	// buffered commands use that pointer to detect an unfinished transaction.
 	CPUInterrupt* interr = getInterruptForRequest (iR);
-	switch (interr -> canBeExecutedOver (this, iR.cycles ()))
+	switch (interr -> canBeExecutedOver (this, iR))
 	{
 		// The interrupt can not be executed...
 		case CPUInterrupt::_EXECUTIONNOTALLOWED:

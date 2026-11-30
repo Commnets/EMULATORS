@@ -30,6 +30,21 @@ FZ80::MCycle::MCycle (Type t, std::initializer_list <unsigned int> cS,
 }
 
 // ---
+void FZ80::MCycle::addOpcodeFetchWaitStates (unsigned int waitStates)
+{
+	assert (_type == Type::_OPCODEFETCH);
+
+	size_t insertion = _dataCycle;
+	_tCycles.insert (_tCycles.begin () + insertion, waitStates, MCHEmul::CPUCycle::_READ);
+	_dataCycle += waitStates;
+
+	if (_refreshCycle != _NOCYCLE && _refreshCycle >= insertion)
+		_refreshCycle += waitStates;
+	if (_contentionCycle != _NOCYCLE && _contentionCycle >= insertion)
+		_contentionCycle += waitStates;
+}
+
+// ---
 FZ80::MCycleData::MCycleData (const MCycle& mC, size_t fC)
 	: _type (mC.type ()),
 	  _firstCycle (fC),

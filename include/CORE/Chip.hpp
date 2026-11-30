@@ -78,6 +78,9 @@ namespace MCHEmul
 			The last error could be recovered from the variable _error in that case. \n
 			The clock cyclees is added. */
 		virtual bool simulate (CPU*) = 0;
+		/** Check whether a queued interrupt request from this chip is still valid. */
+		virtual bool interruptRequestActive (int) const
+							{ return (true); }
 
 		/** To get the last error happend (after initialize or simulate methods). */
 		unsigned int error () const

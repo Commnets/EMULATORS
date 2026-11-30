@@ -107,6 +107,8 @@ namespace TEXASINSTRUMENTS
 
 		virtual bool simulate (MCHEmul::CPU* cpu) override;
 
+		virtual bool interruptRequestActive (int id) const override;
+
 		/**
 		  *	The name of the fields are: \n
 		  * The ones from the parent company plus:
@@ -229,11 +231,7 @@ namespace TEXASINSTRUMENTS
 			variable is set and must be deleted. */
 		TMS99xxFamilyRegisters* _internalRegisters;
 
-		// The information needed to paint the sprites
-		// The only information that I have found, is that the sprite information is read at the beginning of every frame.
-		// That information is "copied" into the internal registers, sno no matter whether it is changed during the visualization cycles
-		// because it would affect what is have been read until the next frame!
-		// I haven't found detailed information about the internals of the chip.
+		// Attributes and pattern bytes used to draw a sprite on the current raster line.
 		struct SpriteInfo
 		{
 			public:
@@ -247,16 +245,6 @@ namespace TEXASINSTRUMENTS
 			// The info of the sprite.
 			TMS99xxFamilyRegisters::SpriteDefinition _definition;
 
-			/** Load the information about the sprite. \n
-				The info (bytes) that will be displayed if there were visible. \n
-				It will return true if the sprite were visible in the line. \n 
-				This method is invoked at the beginning oif every raster line. \n 
-				The method receives also the size of the borders. */
-			inline bool actualizeInfoAtVisibleLine
-				(unsigned short y, unsigned short uB, unsigned short lB);
-
-			// Implementation
-			// This info is actualized with the previous method...
 			/** To describe whether the sprite is or not visible. \n
 				This attribute gets update at the beginning of every raster line within the visible zone. */
 			bool _visible;
@@ -270,29 +258,9 @@ namespace TEXASINSTRUMENTS
 			The raster moves forward one pixel very 2 cycles. */
 		bool _2CYCLE;
 		// Related with the sprites
-		/** This information is calculated at the beginning of every frame 
-			and updated at beginning of every raster line. */
+		/** Sprite information selected at the beginning of each visible raster line. */
 		std::vector <SpriteInfo> _spriteInfo;
 	};
-
-	// ---
-	inline bool TMS99xxFamily::SpriteInfo::actualizeInfoAtVisibleLine 
-		(unsigned short vL, unsigned short lB, unsigned short uB)
-	{
-		size_t bV;
-		if ((_visible = _definition.visibleAtVisibleLine (vL, uB, bV)))
-		{
-			assert (!_definition._data.empty ()); // Just in case...
-
-			_bytes [0] = _definition._data [bV];
-			_bytes [1] = _definition._16pixels 
-				? _definition._data [bV + 16] : MCHEmul::UByte::_0;
-		}
-		else
-			_bytes [0] = _bytes [1] = MCHEmul::UByte::_0; // Not visible, so no data to show...
-
-		return (_visible);
-	}
 
 	/** The version of the TMS99xxFamily for PAL systems. */
 	class TMS9929A final : public TMS99xxFamily

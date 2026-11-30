@@ -7,6 +7,7 @@
 #include <ZX81/DatasettePort.hpp>
 #include <ZX81/CZ80.hpp>
 #include <FZ80/INTInterrupt.hpp>
+#include <FZ80/Instruction.hpp>
 
 // ---
 ZX81::SinclairZX81::SinclairZX81 (
@@ -167,17 +168,35 @@ void ZX81::SinclairZX81::specificComputerCycle ()
 	if (!instructionCompleted)
 		return;
 
-	_A6.set ((z80 -> lastINOUTAddress ().value () & 0b01000000) != 0);
+	bool a6High = (z80 -> lastINOUTAddress ().value () & 0x40) != 0;
+	const auto* instruction =
+		dynamic_cast <const FZ80::Instruction*> (z80 -> lastInstruction ());
+
+	if (instruction != nullptr && instruction -> hasExecutedMCyclesStructure ())
+	{
+		const auto& cycles =
+			instruction -> mCyclesStructure (instruction -> executedMCyclesStructure ());
+
+		// For a single M1, A6 comes from refresh. An indirect jump can
+		// record its destination even though it performs no data access.
+		if (cycles.size () == 1 && cycles [0].type () == FZ80::MCycle::Type::_OPCODEFETCH)
+			a6High = (z80 -> rRegister ().values () [0].value () & 0x40) != 0;
+	}
+
+	_A6.set (a6High);
 
 	unsigned int cC = z80 -> clockCycles ();
 
 	// INT is active low: continued assertion does not require another falling edge.
 	// The CPU checks eligibility again before accepting the queued request.
-	if (!_A6.value () &&
-		z80 -> interrupt (FZ80::INTInterrupt::_ID) ->
-			canBeExecutedOver (z80, cC) == MCHEmul::CPUInterrupt::_EXECUTIONALLOWED)
-		z80 -> requestInterrupt
+	if (!_A6.value ())
+	{
+		const MCHEmul::CPUInterruptRequest request
 			(FZ80::INTInterrupt::_ID, cC, nullptr, 2);
+		if (z80 -> interrupt (FZ80::INTInterrupt::_ID) ->
+			canBeExecutedOver (z80, request) == MCHEmul::CPUInterrupt::_EXECUTIONALLOWED)
+			z80 -> requestInterrupt (request);
+	}
 }
 
 // ---

@@ -118,6 +118,17 @@ void MCHEmul::CPUInterrupt::setInExecution (bool i)
 }
 
 // ---
+unsigned int MCHEmul::CPUInterrupt::canBeExecutedOver
+	(MCHEmul::CPU* c, const MCHEmul::CPUInterruptRequest& request)
+{
+	assert (c != nullptr);
+
+	return (!active ()
+		? MCHEmul::CPUInterrupt::_EXECUTIONNOTALLOWED
+		: isTime (c, request.cycles ()));
+}
+
+// ---
 bool MCHEmul::CPUInterrupt::executeOver (MCHEmul::CPU* c, unsigned int cC)
 {
 	assert (c != nullptr);

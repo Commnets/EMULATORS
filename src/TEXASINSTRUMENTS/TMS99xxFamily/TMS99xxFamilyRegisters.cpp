@@ -213,56 +213,39 @@ void TEXASINSTRUMENTS::TMS99xxFamilyRegisters::setValue (size_t p, const MCHEmul
 	{
 		case 0x00:
 			{
-				// The value written is also stored in the buffer ahead....
-				// The time to set / read a data to / from the VRAM will depend on whether 
-				// the Chip is or not in a "CPU window", that is a moment where it is not reading info from the VRAM
-				// The size of that window will depend on two things: where the raster line is and the type of graphics more.
-				// That time can vary between 2us and 8us (in the visual screen and in the graphics mode I or II and with the sprites on)
-				// 8us are 14 clock cycles in a MSX1, what is a Z80 instruction later...
-				// Note that this delay is not emulated!
-				setVideoData (_readWriteAddress, _readAheadBuffer = v);
-				// ...and then the position is incremented...
-				incrementReadWriteAddress ();
+				// The data port latches the byte before the delayed VRAM write.
+				_readAheadBuffer = v;
+				_pendingVRAMWriteValue = v;
+				requestVRAMAccess (VRAMAccess::_WRITE);
+				_99setOnce = false; // A data-port access ends a partial control command.
 			}
 
 			break;
 
 		case 0x01:
 			{
-				// Has the port 0x99 already been accessed once before?
 				if (_99setOnce)
 				{
-					// Accessing to a register...
+					// The second byte supplies A13-A8 even for a register write.
+					_readWriteAddress = MCHEmul::Address (2,
+						((unsigned int) (v.value () & 0x3f) << 8) |
+						(_readWriteAddress.value () & 0x00ff));
+
 					if (v.bit (7))
-						setControlRegister 
-							(v.value () & 0x07 /** From 0 to 7: Only matters bits 0, 1 & 2. */, _99firstAccessValue);
-					// or accessing to the video memory RAM...
-					else
-					{
-						_readWriteAddress = MCHEmul::Address (2, 
-							((unsigned int) (v.value () & 0x3f) << 8) | 
-								(unsigned int) _99firstAccessValue.value ());
+						setControlRegister (v.value () & 0x07, _99firstAccessValue);
+					else if (!v.bit (6))
+						requestVRAMAccess (VRAMAccess::_READ); // Prepare the first byte for IN #98.
 
-						// Winting to set or to read the Video RRAM?
-						if (!v.bit (6)) // ...reading
-						{
-							// The info is put a internal buffer that is read through the register 0...
-							_readAheadBuffer = videoData (_readWriteAddress);
-							// ...and just after reading the position is incremented...
-							incrementReadWriteAddress ();
-						}
-					}
-
-					_99setOnce = false; // Starts back...
+					_99setOnce = false;
 				}
-				// os is it the first time?
 				else
 				{
-					_99setOnce = true;
-
-					// ...keep the value because the real instruction...
-					// ...will be mandated in the second access...
+					// The first byte reaches A7-A0 before the command is complete.
+					_readWriteAddress = MCHEmul::Address (2,
+						(_readWriteAddress.value () & 0x3f00) |
+						(unsigned int) v.value ());
 					_99firstAccessValue = v;
+					_99setOnce = true;
 				}
 			}
 
@@ -292,14 +275,10 @@ const MCHEmul::UByte& TEXASINSTRUMENTS::TMS99xxFamilyRegisters::readValue (size_
 	{
 		case 0x00:
 			{
-				// Return the value in the buffer...
+				// Return the current buffer before requesting the next prefetch.
 				result = _readAheadBuffer;
-				// ...read a new value (the position eill have been incremented when st for reading...
-				// Read the value from the VRAM has delay too...
-				// Read the detailed information written for the setValue method!
-				_readAheadBuffer = videoData (_readWriteAddress);
-				// ...and then increment looking for a bew position...
-				incrementReadWriteAddress ();
+				requestVRAMAccess (VRAMAccess::_READ);
+				_99setOnce = false; // A data-port access ends a partial control command.
 			}
 
 			break;
@@ -398,6 +377,9 @@ void TEXASINSTRUMENTS::TMS99xxFamilyRegisters::initializeInternalValues ()
 	_99firstAccessValue						= MCHEmul::UByte::_0;
 	_readWriteAddress						= { };
 	_readAheadBuffer						= MCHEmul::UByte::_0;
+	_pendingVRAMAccess						= VRAMAccess::_NONE;
+	_pendingVRAMCycles						= 0;
+	_pendingVRAMWriteValue					= MCHEmul::UByte::_0;
 
 	// Iniatialize the video memory...
 	for (size_t i = 0; i < _videoMemory.size (); 
@@ -649,6 +631,7 @@ std::tuple <MCHEmul::UByte, MCHEmul::UByte, MCHEmul::UByte>
 					_lastPatterNameValueRead = 
 					_lastPatternGeneratorValueRead =
 					_lastColorValueRead = MCHEmul::UByte::_0;
+					_dataRead = false; // The next text cell must fetch its pattern.
 				}
 				else
 				{
@@ -695,25 +678,17 @@ std::tuple <MCHEmul::UByte, MCHEmul::UByte, MCHEmul::UByte>
 				// If the position to read is "new" or nothing was read before, read the data...
 				if (pT != _lastPatternNameTablePositionRead || !_dataRead)
 				{
-					unsigned char row = (unsigned char) (y >> 3); // From 0 to 23...
-					_lastPatterNameValueRead = 
+					_lastPatterNameValueRead =
 						videoData (_lastPatternNameTablePositionRead = pT);
-					// The pattern name is used to get the color pattern that is stored in the pattern generation table.
-					// Every color pattern is made up of 8 bytes and there is 2 colors defined in each byte
+					// The low three bits of the four-line group select a byte
+					// within the pattern. Its two nibbles supply both colors.
 					_lastPatternGeneratorValueRead =
 						videoData (_lastPatterGeneratorTablePositionRead =
-							// The base...
 							_patternAddress +
-							// 8 bytes per pattern (name selects the color pattern)...
-							(size_t) (_lastPatterNameValueRead.value () << 3)); // Total 2048 bytes...
-					// But the specific byte to select will depend on, the row where the pattern name was initially read (768 positions)
-					// So if the row were 0, the byte selected would be 0 & 1, row 1 -> bytes 2 & 3, row 2 -> bytes 4 & 5, row 3 -> bytes 6 & 7...
-					// So the byte to select is (row AND 3) << 1 & ((row AND 3) << 1) + 1
-					// The 1 added at the end will depend of the raster row: 0 - 3 = +0, 4 - 7 = +1, 8 - 11 = +0, 12 - 15 = +1,...
-					// So (rasterRow >> 2) % 2 is what is has to be added...
-					_lastColorTablePositionRead = { }; // Is wasn't used...
-					_lastColorValueRead = 
-						_lastPatternGeneratorValueRead [((row & 0x03) << 1) + ((y >> 2) % 2) /** Even = +0, Odd = +1. */];
+							(size_t) (_lastPatterNameValueRead.value () << 3) +
+							(size_t) ((y >> 2) & 0x07));
+					_lastColorTablePositionRead = { };
+					_lastColorValueRead = _lastPatternGeneratorValueRead;
 				}
 
 				_dataRead = true;
@@ -764,6 +739,7 @@ std::tuple <MCHEmul::UByte, MCHEmul::UByte, MCHEmul::UByte>
 					_lastPatterNameValueRead = 
 					_lastPatternGeneratorValueRead =
 					_lastColorValueRead = MCHEmul::UByte::_0;
+					_dataRead = false; // The next text cell must fetch its pattern.
 				}
 				else
 				{
