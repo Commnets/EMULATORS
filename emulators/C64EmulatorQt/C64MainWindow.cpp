@@ -5,19 +5,24 @@
 #include <EMULATORS/Emulator.hpp>
 #include <QAction>
 #include <QtCore/QEvent>
-#include <QtCore/QMargins>
 #include <QtCore/QScopedValueRollback>
 #include <QtCore/QSize>
+#include <QtCore/QTimer>
 #include <QtCore/QtGlobal>
+#include <QtCore/qt_windows.h>
 #include <QtGui/QKeyEvent>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QScreen>
 #include <QtGui/QWindow>
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QLayout>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QMenuBar>
+#include <QtWidgets/QStatusBar>
 #include <cassert>
 #include <chrono>
 #include <map>
+#include <numeric>
 
 thread_local bool C64::C64MainWindow::_pushingPanelInput = false;
 
@@ -25,6 +30,7 @@ thread_local bool C64::C64MainWindow::_pushingPanelInput = false;
 C64::C64MainWindow::C64MainWindow ()
 	: QMainWindow (),
 	  _screenPanel (new QWidget (this)),
+	  _performanceLabel (new QLabel (tr ("-- FPS | CPU -- %"))),
 	  _runAction (nullptr),
 	  _stopAction (nullptr),
 	  _controlComputer (nullptr),
@@ -34,6 +40,8 @@ C64::C64MainWindow::C64MainWindow ()
 	  _leftButtonPressed (false)
 {
 	setWindowTitle (tr ("Commodore 64"));
+
+	// The central widget is where the smulation really happens...
 	setCentralWidget (_screenPanel);
 	_screenPanel -> setAttribute (Qt::WA_NoSystemBackground);
 	_screenPanel -> setAttribute (Qt::WA_OpaquePaintEvent);
@@ -42,6 +50,17 @@ C64::C64MainWindow::C64MainWindow ()
 	_screenPanel -> installEventFilter (this);
 
 	createMenus ();
+
+	QStatusBar* bar = statusBar ();
+	bar -> setStyleSheet (QStringLiteral ("QStatusBar::item { border: none; }"));
+	bar -> addPermanentWidget (_performanceLabel);
+
+	// Refresh the display at the same scale as the core's speed measurements.
+	QTimer* performanceTimer = new QTimer (this);
+	performanceTimer -> setTimerType (Qt::CoarseTimer);
+	connect (performanceTimer, &QTimer::timeout,
+		this, &C64MainWindow::updatePerformanceStatus);
+	performanceTimer -> start (1000);
 }
 
 // ---
@@ -53,34 +72,60 @@ void* C64::C64MainWindow::screenWindow ()
 // ---
 void C64::C64MainWindow::sizeForScreen (const MCHEmul::Screen& screen)
 {
-	ensurePolished ();
+	layout () -> activate ();
 
+	const int columns = (int) screen.screenColumns (), rows = (int) screen.screenRows ();
 	const QSize preferred (
-		qRound (screen.screenColumns () * screen.visibilityFactorX ()),
-		qRound (screen.screenRows () * screen.visibilityFactorY ()));
+		qRound (columns * screen.visibilityFactorX ()),
+		qRound (rows * screen.visibilityFactorY ()));
 
+	// Measure the bars and the native frame after Windows has shown the window.
+	const QSize bars = size () - _screenPanel -> size ();
+	const QSize frame = frameGeometry ().size () - size ();
 	const QWindow* host = windowHandle ();
-	const QMargins frame = host -> frameMargins ();
-	const int menuHeight = menuBar () -> heightForWidth (preferred.width ());
-
-	// The panel must fit inside the monitor's work area after reserving the window decorations.
-	const QSize available = host -> screen () -> availableGeometry ().size () -
-		QSize (frame.left () + frame.right (), frame.top () + frame.bottom () + menuHeight);
+	const QSize available = host -> screen () -> availableGeometry ().size () - bars - frame;
 	if (available.isEmpty ())
 		return;
 
-	const QSize panel = preferred.scaled (preferred.boundedTo (available), Qt::KeepAspectRatio);
+	const QSize limit = preferred.boundedTo (available);
+	const qreal ratio = host -> devicePixelRatio ();
+	const int divisor = std::gcd (columns, rows);
+	const int widthUnit = columns / divisor, heightUnit = rows / divisor;
+	const int maximumScale = qMin (qRound (limit.width () * ratio) / widthUnit,
+		qRound (limit.height () * ratio) / heightUnit);
+	const HWND panelWindow = reinterpret_cast <HWND> (_screenPanel -> winId ());
 
-	// QWidget::resize includes the menu bar and excludes the native frame.
-	resize (panel.width (), panel.height () + menuHeight);
+	// Qt sizes widgets in logical units. Verify the resulting native client area
+	// because rounding under fractional DPI can affect the two axes differently.
+	for (int scale = maximumScale; scale > 0; --scale)
+	{
+		const int width = scale * widthUnit, height = scale * heightUnit;
+		const QSize panel (qRound (width / ratio), qRound (height / ratio));
+		if (panel.isEmpty () || panel.width () > limit.width () || panel.height () > limit.height ())
+			continue;
+
+		resize (panel + bars);
+		layout () -> activate ();
+
+		RECT client = { };
+		if (!GetClientRect (panelWindow, &client))
+			break;
+
+		if (client.right - client.left == width && client.bottom - client.top == height)
+			return;
+	}
+
+	// Keep the full image if the work area or window constraints rule out an exact fit.
+	resize (preferred.scaled (limit, Qt::KeepAspectRatio) + bars);
 }
 
 // ---
 bool C64::C64MainWindow::runEmulationSlice (MCHEmul::Emulator& emulator)
 {
 	MCHEmul::Computer* computer = emulator.computer ();
-	const auto deadline = std::chrono::steady_clock::now () + std::chrono::milliseconds (2);
 
+	const auto deadline = 
+		std::chrono::steady_clock::now () + std::chrono::milliseconds (2);
 	do
 	{
 		// Check the host clock between batches to avoid measuring time on every cycle.
@@ -112,6 +157,7 @@ void C64::C64MainWindow::setInput
 	if (_input != nullptr)
 	{
 		SDL_SetEventFilter (&C64MainWindow::filterNativeInput, nullptr);
+
 		_screenPanel -> setFocus (Qt::OtherFocusReason);
 	}
 }
@@ -120,6 +166,7 @@ void C64::C64MainWindow::setInput
 void C64::C64MainWindow::setControlComputer (MCHEmul::Computer* computer)
 {
 	_controlComputer = computer;
+
 	updateControlActions ();
 }
 
@@ -256,6 +303,33 @@ void C64::C64MainWindow::updateControlActions ()
 
 	_runAction -> setEnabled (connected && !running);
 	_stopAction -> setEnabled (running);
+}
+
+// ---
+void C64::C64MainWindow::updatePerformanceStatus ()
+{
+	QString text = tr ("-- FPS | CPU -- %");
+
+	if (_controlComputer != nullptr)
+	{
+		if (!_controlComputer -> isRunning ())
+			text = tr ("Paused");
+		else
+		{
+			const MCHEmul::Screen* screen = _controlComputer -> screen ();
+			const unsigned int cycles = _controlComputer -> realCyclesPerSecond ();
+
+			if (screen != nullptr && cycles != 0)
+			{
+				const double speed = 100.0 * cycles / _controlComputer -> cyclesPerSecond ();
+				text = tr ("%1 FPS | CPU %2 %")
+					.arg (screen -> realHertzs ()).arg (speed, 0, 'f', 0);
+			}
+		}
+	}
+
+	if (_performanceLabel -> text () != text)
+		_performanceLabel -> setText (text);
 }
 
 // ---

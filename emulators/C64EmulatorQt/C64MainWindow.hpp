@@ -20,6 +20,7 @@
 
 class QAction;
 class QKeyEvent;
+class QLabel;
 class QMenu;
 class QMouseEvent;
 
@@ -61,6 +62,7 @@ namespace C64
 		void runEmulation ();
 		void stopEmulation ();
 		void updateControlActions ();
+		void updatePerformanceStatus ();
 
 		bool routeKey (const QKeyEvent& evnt);
 		bool routeMouse (const QMouseEvent& evnt);
@@ -121,6 +123,7 @@ namespace C64
 
 		private:
 		QWidget* _screenPanel; // Owned by QMainWindow.
+		QLabel* _performanceLabel; // Owned by the status bar.
 		QAction* _runAction; // Owned by the Control menu.
 		QAction* _stopAction;
 		MCHEmul::Computer* _controlComputer;
