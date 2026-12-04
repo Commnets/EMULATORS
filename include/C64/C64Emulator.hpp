@@ -38,10 +38,10 @@ namespace C64
 		  * /w[OWN|SID]		: To indicate the libary to be used in the simulation of the sound. SID = RESID, OWN = Mine. \n
 		  *	/b[COLOR]		: To draw a black box around the writable part of the screen. The color is optional. \n
 		  * @param cS		: A reference to the communication system. It can be nullptr if no required.
+		  * @param nativeWindow: Optional borrowed Windows HWND for SDL2 or SDL3 presentation.
 		  */
-		C64Emulator (const MCHEmul::CommandLineArguments& args, MCHEmul::CommunicationSystem* cS = nullptr)
-			: COMMODORE::Emulator (args, cS)
-							{ }
+		C64Emulator (const MCHEmul::CommandLineArguments& args,
+			MCHEmul::CommunicationSystem* cS = nullptr, void* nativeWindow = nullptr);
 
 		virtual void printOutParameters (std::ostream& o = std::cout) const override;
 
@@ -71,7 +71,7 @@ namespace C64
 								NTSCSystem () 
 									? C64::Commodore64::VisualSystem::_NTSC : C64::Commodore64::VisualSystem::_PAL,
 								SIDEmulationLib (),
-								computerLanguage ())); }
+								computerLanguage (), _nativeWindow)); }
 		virtual MCHEmul::IOPeripheralBuilder* createPeripheralBuilder () const override
 							{ return (new IOPeripheralBuilder); }
 		virtual MCHEmul::FileIO* createFileReader () const override
@@ -84,6 +84,9 @@ namespace C64
 									  new COMMODORE::D64FileTypeIO /** The most complex. */,
 									  new COMMODORE::KeystrokeTypeIO /** Keystroke data. */,
 									  new MCHEmul::RawFileTypeIO /** Row data. */ }))); }
+
+		private:
+		void* _nativeWindow; // Borrowed from the host, which outlives the emulator.
 	};
 }
 

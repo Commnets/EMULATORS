@@ -17,12 +17,12 @@
 // ---
 C64::Commodore64::Commodore64 (
 		const MCHEmul::ASCIIToCodeConverter* cnv, 
-		C64::Commodore64::VisualSystem vS, const std::string& sS, const std::string& lang)
+		C64::Commodore64::VisualSystem vS, const std::string& sS, const std::string& lang, void* nativeWindow)
 	: COMMODORE::Computer 
 		(new F6500::C6510 (0 /** Only 1 micro. */),
 		 C64::Commodore64::standardChips (vS, sS),
 		 new C64::Memory (lang), // The memory is loaded with different info depending on the language...
-		 C64::Commodore64::standardDevices (vS),
+		 C64::Commodore64::standardDevices (vS, nativeWindow),
 		 vS == C64::Commodore64::VisualSystem::_PAL ? _PALCLOCK : _NTSCCLOCK,
 		 cnv,
 		 { }, { }, // The C64 emulation has been done without neither buses nor wires...
@@ -166,7 +166,7 @@ MCHEmul::Chips C64::Commodore64::standardChips (C64::Commodore64::VisualSystem v
 }
 
 // ---
-MCHEmul::IODevices C64::Commodore64::standardDevices (C64::Commodore64::VisualSystem vS)
+MCHEmul::IODevices C64::Commodore64::standardDevices (C64::Commodore64::VisualSystem vS, void* nativeWindow)
 {
 	MCHEmul::IODevices result;
 
@@ -174,7 +174,7 @@ MCHEmul::IODevices C64::Commodore64::standardDevices (C64::Commodore64::VisualSy
 	// They are really part of the system, with no simulated connections at all!
 	result.insert (MCHEmul::IODevices::value_type (C64::Screen::_ID, 
 		(MCHEmul::IODevice*) ((vS == C64::Commodore64::VisualSystem::_NTSC) 
-			? (C64::Screen*) new C64::ScreenNTSC : (C64::Screen*) new C64::ScreenPAL)));
+			? (C64::Screen*) new C64::ScreenNTSC (nativeWindow) : (C64::Screen*) new C64::ScreenPAL (nativeWindow))));
 	result.insert (MCHEmul::IODevices::value_type (C64::SoundSystem::_ID, new C64::SoundSystem));
 	result.insert (MCHEmul::IODevices::value_type (C64::InputOSSystem::_ID, new C64::InputOSSystem));
 

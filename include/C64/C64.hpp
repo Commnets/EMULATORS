@@ -41,7 +41,8 @@ namespace C64
 			const MCHEmul::ASCIIToCodeConverter* cnv,
 			VisualSystem vS = VisualSystem::_PAL /** Europe initially */,
 			const std::string& sS = "SID", /** Sound Emulation Library used is initially SID. */
-			const std::string& lang = MCHEmul::_DEFAULTLANGUAGE /** English language used behind. */);
+			const std::string& lang = MCHEmul::_DEFAULTLANGUAGE /** English language used behind. */,
+			void* nativeWindow = nullptr);
 
 		VisualSystem visualSystem () const
 							{ return (_visualSystem); }
@@ -66,7 +67,7 @@ namespace C64
 
 		// Implementation
 		static MCHEmul::Chips standardChips (VisualSystem vS, const std::string& sS /** The sound emulation library used. */);
-		static MCHEmul::IODevices standardDevices (VisualSystem vS);
+		static MCHEmul::IODevices standardDevices (VisualSystem vS, void* nativeWindow);
 
 		protected:
 		/** The video system used by the commodore 64. */

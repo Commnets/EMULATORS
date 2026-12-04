@@ -40,10 +40,11 @@ namespace MCHEmul
 		  * @param vFY	: The visibility factor. That is how many visible pixels represents a pixel in the computerm, in the Y axis.
 		  * @param nC	: The number of colors.
 		  * @param hz	: The speed of the refresh in Hz.
+		  * @param nativeWindow: Optional borrowed Windows HWND for SDL2 or SDL3 presentation.
 		  */
 		Screen (const std::string& n, int id,
 			unsigned int sc, unsigned int sr, double vFX, double vFY, double hz,
-			const Attributes& attrs = { });
+			const Attributes& attrs = { }, void* nativeWindow = nullptr);
 
 		virtual ~Screen () override;
 
@@ -81,6 +82,9 @@ namespace MCHEmul
 							{ return (_screenColumns); }
 		const unsigned int screenRows () const
 							{ return (_screenRows); }
+		/** The SDL identifier of the host window, or zero when unavailable. */
+		unsigned int sdlWindowId () const
+							{ return (_window == nullptr ? 0u : SDL_GetWindowID (_window)); }
 		const double visibilityFactorX () const
 							{ return (_visibilityFactorX); }
 		const double visibilityFactorY () const

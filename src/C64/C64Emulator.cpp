@@ -10,6 +10,15 @@ const unsigned char C64::C64Emulator::_PARAMSID = 'w';
 const unsigned char C64::C64Emulator::_PARAMBORDER = 'b';
 
 // ---
+C64::C64Emulator::C64Emulator (const MCHEmul::CommandLineArguments& args,
+		MCHEmul::CommunicationSystem* cS, void* nativeWindow)
+	: COMMODORE::Emulator (args, cS),
+	  _nativeWindow (nativeWindow)
+{
+	// Nothing else.
+}
+
+// ---
 void C64::C64Emulator::printOutParameters (std::ostream& o) const
 {
 	MCHEmul::Emulator::printOutParameters (o);

@@ -143,6 +143,47 @@ COPY .\projects\CORE\*.hlp .\monitors\R64Console\ /Y
 COPY .\projects\CORE\*.ps .\emulators\C64EmulatorC\ /Y
 COPY .\projects\CORE\*.ps .\emulators\C64Emulator\ /Y
 COPY .\projects\CORE\*.ps .\monitors\R64Console\ /Y
+Echo C64EmulatorQt files...
+if not exist ".\emulators\C64EmulatorQt\bios\" (
+	MKDIR ".\emulators\C64EmulatorQt\bios" || exit /b 1
+)
+if not exist ".\emulators\C64EmulatorQt\platforms\" (
+	MKDIR ".\emulators\C64EmulatorQt\platforms" || exit /b 1
+)
+COPY .\exe\x86\C64EmulatorQt.exe .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\emulators\C64Commons\bios\*.* .\emulators\C64EmulatorQt\bios\ /Y || exit /b 1
+COPY .\projects\C64\C64.fmt .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\C64\C64.hlp .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\C64\console.def .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\COMMODORE\*.fmt .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\COMMODORE\*.hlp .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\COMMODORE\*.ps .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.fmt .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.hlp .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.fmt .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.hlp .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.ps .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\projects\ASSEMBLER\blkFormatter.fmt .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\RakNet_VS2008_DLL_Release_Win32.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Core.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\C64EmulatorQt\platforms\ /Y || exit /b 1
+COPY .\setups\C64\qt.conf .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\setups\Commons\vc_redist.x86.exe .\emulators\C64EmulatorQt\ /Y || exit /b 1
+if "%SDLVERSION%"=="2" (
+	COPY ..\commonlibs\SDL2.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_image.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_mixer.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_ttf.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+) else (
+	COPY ..\commonlibs\SDL3.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_gfx.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_image.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_mixer.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_ttf.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
+)
 Echo ********************************************************************
 Echo ********************************************************************
 Echo 1.3: VIC20
@@ -471,6 +512,7 @@ COPY .\projects\CORE\*.hlp .\setups\C64\ /Y
 COPY .\projects\CORE\*.ps .\setups\C64\ /Y
 COPY .\projects\ASSEMBLER\*.fmt .\setups\C64\ /Y
 COPY .\docs\C64Data\C64Emulator_UserGuide.docx .\setups\C64\ /Y
+COPY .\exe\x86\C64EmulatorQt.exe .\setups\C64\ /Y || exit /b 1
 if "%SDLVERSION%"=="2" (
 	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\C64\C64SDL2.iss"
 ) else (

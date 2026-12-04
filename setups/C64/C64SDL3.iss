@@ -16,6 +16,12 @@ UninstallDisplayIcon={app}\C64Logo.ico
 [Files]
 Source: "C64Emulator.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C64EmulatorC.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "C64EmulatorQt.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "qt.conf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Gui.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Widgets.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\platforms\qwindows.dll"; DestDir: "{app}\platforms"; Flags: ignoreversion
 Source: "R64Console.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "6500Compiler.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Test6500.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -58,6 +64,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [CustomMessages]
 
 [Icons]
+Name: "{group}\C64Emulator Qt"; Filename: "{app}\C64EmulatorQt.exe"; WorkingDir: "{app}"
 
 [Code]
 { Begin of code }

@@ -53,6 +53,18 @@ Use a writable directory, for example C:\Workspaces\EMULATORS. Keep the relative
 
 Some packages or resource folders may be absent in a source archive. Verify the required files instead of relying on the contents of an older installation. The first-run chapter identifies the files for a C64 example.
 
+## Optional C64 Qt Widgets application
+
+C64EmulatorQt is optional in Emulators.sln and declares Debug and Release for both x86 and x64. Install Qt VS Tools and register the Qt Widgets kit for the selected platform. The x86 configurations select 5.15.2_msvc2019, the Qt 5.15.2 MSVC 2019 32-bit kit. The x64 configurations select 6.2.4_msvc2019_64, the Qt 6.2.4 MSVC 2019 64-bit kit. Enable the project for the chosen configuration in Configuration Manager to include it in a solution build. The Qt project follows EmulatorsSDLVersion for SDL2 or SDL3. Use the same architecture and build configuration for the selected SDL runtime and RakNet. The local verification baseline is Debug x86.
+
+The x64 Qt configurations set `CONFIG += no_utf8_source` in qmake and exclude `-utf-8` from the Qt compiler options passed to MSVC. MSVC uses the Windows user code page for source files without an encoding marker.
+
+The debugger uses emulators/C64Emulator as the working directory for its C64.fmt file and bios directory and sets the matching Qt, selected SDL and RakNet runtime paths for that session. When launching the executable directly from the build output, use the same working directory and make the matching Qt DLLs, the Windows platform plugin and the selected SDL and RakNet runtimes available through the usual runtime lookup. The Qt window hosts the C64 renderer and starts emulation automatically when it opens. The menu commands are still being integrated.
+
+The C64 section of all.bat copies C64EmulatorQt.exe from exe/x86 into emulators/C64EmulatorQt and stages another copy in setups/C64. Build C64EmulatorQt in Release x86 with the same EmulatorsSDLVersion before running all.bat. The application folder receives the BIOS, formatter, help and printer files, the selected SDL runtime, RakNet and Qt. Prepare Qt5Core.dll, Qt5Gui.dll, Qt5Widgets.dll and platforms/qwindows.dll in ../commonlibs/Qt5Win32 using the Release x86 Qt 5.15.2 kit. The script copies qt.conf from setups/C64 and makes vc_redist.x86.exe available in the application folder. Start the staged executable with emulators/C64EmulatorQt as its working directory.
+
+The SDL2 and SDL3 C64 installers both install C64EmulatorQt.exe, qt.conf and the matching Qt 5 runtime. The C64Emulator Qt Start menu shortcut uses the shared installation directory as its working directory, where the BIOS, formatters and printer files are installed.
+
 # External dependencies
 
 ## Reference versions and downloads

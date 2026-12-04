@@ -1,7 +1,7 @@
 {
   "document": "Configure.docx",
   "language": "English",
-  "pages_including_cover": 23,
+  "pages_including_cover": 24,
   "visually_reviewed_pages": [
     1,
     2,
@@ -25,12 +25,13 @@
     20,
     21,
     22,
-    23
+    23,
+    24
   ],
   "template_sha256": "5e17d131537a43c7f893b3e9cb064ee4049fc3bf498828e9ace3163d486b822d",
-  "document_sha256": "4901399011ef6aaf8ad556e3742892193113df00990f2be0165be361937985a4",
+  "document_sha256": "279e22b5628a8f455afea46ecf0342b731f1ad612566f81c791cd69713856773",
   "fields_updated_with": "Microsoft Word",
   "rendered_with": "Microsoft Word PDF export and Poppler",
-  "compile_or_runtime_test_performed": true,
-  "scope": "SDL3 initial window centered after applying DPI size on the same display. Debug x86 solution build and SDL2 Screen.cpp syntax check passed. Actual Screen runtime probe measured scale 2.50, size 1920x1370 and centered position 960,395 matching the expected monitor center."
+  "compile_or_runtime_test_performed": false,
+  "scope": "Documented the x64 Qt exclusion and verified the effective compiler options even with the legacy Qt option injected."
 }

@@ -7,7 +7,7 @@
 // ---
 MCHEmul::Screen::Screen (const std::string& n, int id, 
 		unsigned int sc, unsigned int sr, double vFX, double vFY, double hz,
-		const Attributes& attrs)
+		const Attributes& attrs, void* nativeWindow)
 	: MCHEmul::IODevice (MCHEmul::IODevice::Type::_OUTPUT, id, attrs),
 	  _CRTActive (false), // It is not active by default...
 	  _drawGrid (false), _gridColor (0),
@@ -25,18 +25,37 @@ MCHEmul::Screen::Screen (const std::string& n, int id,
 
 	setClassName ("Screen");
 
+	if (nativeWindow == nullptr)
+	{
 #if MCHEMUL_SDL_VERSION == 2
-	_window = SDL_CreateWindow (
-		_screenName.c_str (), SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-		(int) ((double) _screenColumns * _visibilityFactorX),
-		(int) ((double) _screenRows * _visibilityFactorY),
-		SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+		_window = SDL_CreateWindow (
+			_screenName.c_str (), SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+			(int) ((double) _screenColumns * _visibilityFactorX),
+			(int) ((double) _screenRows * _visibilityFactorY),
+			SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
 #elif MCHEMUL_SDL_VERSION == 3
-	_window = SDL_CreateWindow (
-		_screenName.c_str (),
-		(int) ((double) _screenColumns * _visibilityFactorX),
-		(int) ((double) _screenRows * _visibilityFactorY),
-		SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
+		_window = SDL_CreateWindow (
+			_screenName.c_str (),
+			(int) ((double) _screenColumns * _visibilityFactorX),
+			(int) ((double) _screenRows * _visibilityFactorY),
+			SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
+#endif
+	}
+#if MCHEMUL_SDL_VERSION == 2 && defined (_WIN32)
+	else
+		_window = SDL_CreateWindowFrom (nativeWindow);
+#elif MCHEMUL_SDL_VERSION == 3 && defined (_WIN32)
+	else
+	{
+		SDL_PropertiesID properties = SDL_CreateProperties ();
+		if (properties != 0)
+		{
+			if (SDL_SetPointerProperty (properties, SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER, nativeWindow) &&
+				SDL_SetBooleanProperty (properties, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true))
+				_window = SDL_CreateWindowWithProperties (properties);
+			SDL_DestroyProperties (properties);
+		}
+	}
 #endif
 	if (_window == nullptr)
 	{
@@ -45,45 +64,49 @@ MCHEmul::Screen::Screen (const std::string& n, int id,
 	}
 
 #if MCHEMUL_SDL_VERSION == 3
-	SDL_DisplayID display = SDL_GetDisplayForWindow (_window);
-	float displayScale = SDL_GetWindowDisplayScale (_window);
-	if (display == 0 || displayScale <= 0.0f)
+	// A host panel manages its own size, position and DPI.
+	if (nativeWindow == nullptr)
 	{
-		_error = MCHEmul::_INIT_ERROR;
+		SDL_DisplayID display = SDL_GetDisplayForWindow (_window);
+		float displayScale = SDL_GetWindowDisplayScale (_window);
+		if (display == 0 || displayScale <= 0.0f)
+		{
+			_error = MCHEmul::_INIT_ERROR;
 
-		return;
-	}
+			return;
+		}
 
-	// Apply the desktop scale once, keeping the emulator's own zoom unchanged.
-	double width = std::round (
-		(double) _screenColumns * _visibilityFactorX * (double) displayScale);
-	double height = std::round (
-		(double) _screenRows * _visibilityFactorY * (double) displayScale);
+		// Apply the desktop scale once, keeping the emulator's own zoom unchanged.
+		double width = std::round (
+			(double) _screenColumns * _visibilityFactorX * (double) displayScale);
+		double height = std::round (
+			(double) _screenRows * _visibilityFactorY * (double) displayScale);
 
-	if (!std::isfinite (width) || !std::isfinite (height) ||
-		width < 1.0 || height < 1.0 ||
-		width > (double) std::numeric_limits <int>::max () ||
-		height > (double) std::numeric_limits <int>::max ())
-	{
-		_error = MCHEmul::_INIT_ERROR;
+		if (!std::isfinite (width) || !std::isfinite (height) ||
+			width < 1.0 || height < 1.0 ||
+			width > (double) std::numeric_limits <int>::max () ||
+			height > (double) std::numeric_limits <int>::max ())
+		{
+			_error = MCHEmul::_INIT_ERROR;
 
-		return;
-	}
+			return;
+		}
 
-	if (!SDL_SetWindowSize (_window, (int) width, (int) height))
-	{
-		_error = MCHEmul::_INIT_ERROR;
+		if (!SDL_SetWindowSize (_window, (int) width, (int) height))
+		{
+			_error = MCHEmul::_INIT_ERROR;
 
-		return;
-	}
+			return;
+		}
 
-	// Center the final size on the display whose scale was used above.
-	if (!SDL_SetWindowPosition (_window,
-			SDL_WINDOWPOS_CENTERED_DISPLAY (display), SDL_WINDOWPOS_CENTERED_DISPLAY (display)))
-	{
-		_error = MCHEmul::_INIT_ERROR;
+		// Center the final size on the display whose scale was used above.
+		if (!SDL_SetWindowPosition (_window,
+				SDL_WINDOWPOS_CENTERED_DISPLAY (display), SDL_WINDOWPOS_CENTERED_DISPLAY (display)))
+		{
+			_error = MCHEmul::_INIT_ERROR;
 
-		return;
+			return;
+		}
 	}
 #endif
 
@@ -140,7 +163,7 @@ MCHEmul::Screen::Screen (const std::string& n, int id,
 	}
 
 #if MCHEMUL_SDL_VERSION == 3
-	if (!SDL_ShowWindow (_window))
+	if (nativeWindow == nullptr && !SDL_ShowWindow (_window))
 		_error = MCHEmul::_INIT_ERROR;
 #endif
 }

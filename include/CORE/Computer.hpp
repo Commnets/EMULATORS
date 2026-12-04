@@ -43,7 +43,7 @@ namespace MCHEmul
 	{
 		public:
 		/** Types of most common actions than can be executed on a computer. 
-			They can be overloaded in extensions of the computer. ºn
+			They can be overloaded in extensions of the computer. \n
 			Many others can be defined and added externally. */
 		static const unsigned int _ACTIONNOTHING = 0; // Meaning working normally...
 		static const unsigned int _ACTIONSTOP = 1; // Meaning to stop the execution of the program...
@@ -248,7 +248,7 @@ namespace MCHEmul
 		IOPeripheral* peripheral (int id)
 							{ return ((IOPeripheral*) (((const Computer*) this) -> peripheral (id))); }
 		/** To connect a peripheral to a device on the computer. \n
-			It returns true when it is ok, and false in other circunstance. ºn
+			It returns true when it is ok, and false in other circunstance. \n
 			The way the peripheral is connected will depend on the computer, on the device and on the peripheral itself. */
 		bool connectPeripheral (IOPeripheral* p, IODevice* d)
 							{ assert (p != nullptr && d != nullptr); return (d -> connectPeripheral (p)); }
