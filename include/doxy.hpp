@@ -23,6 +23,11 @@
  */
 
 /**
+ *	\defgroup	QTCONSOLE Classes needed to execute an emulator from a QT console.
+ *	Classes and macros defining the way an emulator can be simulated from a QT console.
+ */
+
+/**
  *	\defgroup	EMULS Classes defining a template for any emulator.
  *	Classes and macros defining the common characteristics to any Emulator.
  */

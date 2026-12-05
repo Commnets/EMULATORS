@@ -29,9 +29,9 @@
     24
   ],
   "template_sha256": "5e17d131537a43c7f893b3e9cb064ee4049fc3bf498828e9ace3163d486b822d",
-  "document_sha256": "279e22b5628a8f455afea46ecf0342b731f1ad612566f81c791cd69713856773",
+  "document_sha256": "bb5dcc942128bc7941b80c194d65247eec8a33f495730eb73ef67ac395aaec9a",
   "fields_updated_with": "Microsoft Word",
   "rendered_with": "Microsoft Word PDF export and Poppler",
   "compile_or_runtime_test_performed": false,
-  "scope": "Documented the x64 Qt exclusion and verified the effective compiler options even with the legacy Qt option injected."
+  "scope": "Documented automatic QtConsole builds from the optional C64EmulatorQt project."
 }

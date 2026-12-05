@@ -7,10 +7,7 @@
 #include <CORE/Computer.hpp>
 #include <CORE/SDL.hpp>
 #include <C64/C64Emulator.hpp>
-#include <C64/OSIO.hpp>
-#include <C64/Screen.hpp>
 #include <QtCore/QFileInfo>
-#include <QtCore/QTimer>
 #include <QtCore/QtGlobal>
 #include <QtGui/QIcon>
 #include <QtWidgets/QApplication>
@@ -71,48 +68,15 @@ int main (int argc, char* argv[])
 		return (1);
 	}
 
-	// Show the native frame so Qt can lay out the bars and the emulation panel.
-	const auto* screen = static_cast <const C64::Screen*> (
-		emulator.computer () -> device (C64::Screen::_ID));
+	// The window schedules its first layout and emulation cycle on the Qt event loop.
 	window.show ();
-	// Enable panel input once Qt and SDL share the native window.
-	window.setInput (static_cast <C64::InputOSSystem*> (
-		emulator.computer () -> inputOSSystem ()), screen);
-	// Control schedules the same computer actions as the console commands.
-	window.setControlComputer (emulator.computer ());
+	window.setEmulator (&emulator);
+	window.startEmulation ();
 
-	// Run SDL input, video and the emulation on Qt's main thread in short slices.
-	// The local timer is destroyed before the emulator it references.
-	QTimer emulationTimer;
-	emulationTimer.setTimerType (Qt::PreciseTimer);
-	QObject::connect (&emulationTimer, &QTimer::timeout, &window,
-		[&app, &window, &emulator, &emulationTimer] ()
-		{ 
-			if (window.runEmulationSlice (emulator))
-				return;
-
-			// A terminal cycle may indicate an SDL quit request or a machine error.
-			emulationTimer.stop ();
-			// If there is error during emulation, the application finishes...
-			app.exit (emulator.computer () -> error () == MCHEmul::_NOERROR ? 0 : 1);
-		});
-
-	// Fit the panel after the initial Qt layout has settled, before the first SDL frame.
-	QTimer::singleShot (0, &window, [&window, screen, &emulator, &emulationTimer] ()
-		{
-			window.sizeForScreen (*screen);
-			emulator.computer () -> startsSpeedClock ();
-			emulationTimer.start (1);
-		});
-
-	// The application starts and runs
 	const int result = app.exec ();
 
-	// The application finishes...
-	// ..stop dispatch and detach the window from the emulator before it is destroyed.
-	emulationTimer.stop ();
-	window.setControlComputer (nullptr);
-	window.setInput (nullptr, nullptr);
+	// Detach before the emulator destroys the SDL window associated with the panel.
+	window.setEmulator (nullptr);
 
 	return (result);
 }

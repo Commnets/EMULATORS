@@ -76,6 +76,8 @@
     <OutDir>..\..\exe\$(PlatformShortName)\</OutDir>
     <IntDir>..\..\obj\$(ProjectName)\$(PlatformShortName)\$(Configuration)\</IntDir>
     <C64QtLibrarySuffix Condition="'$(Configuration)'=='Debug'">D</C64QtLibrarySuffix>
+    <QtConsoleProject>$(MSBuildProjectDirectory)\..\..\projects\QtConsole\QtConsole.vcxproj</QtConsoleProject>
+    <QtConsoleLibrary>$(MSBuildProjectDirectory)\..\..\lib\$(PlatformShortName)\QtConsole$(C64QtLibrarySuffix).lib</QtConsoleLibrary>
     <TargetName>$(ProjectName)$(C64QtLibrarySuffix)</TargetName>
     <LocalDebuggerWorkingDirectory>$(MSBuildProjectDirectory)\..\C64Emulator</LocalDebuggerWorkingDirectory>
     <LocalDebuggerEnvironment>PATH=$(QtInstallDir)\bin;$(EmulatorsSDLLibraryDirectories);$(RAKNET_HOME)\Lib;%PATH%&#x0D;&#x0A;QT_PLUGIN_PATH=$(QtInstallDir)\plugins</LocalDebuggerEnvironment>
@@ -94,7 +96,7 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>..\..\lib\$(PlatformShortName)\;$(RAKNET_HOME)\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>COMMODORE$(C64QtLibrarySuffix).lib;C64$(C64QtLibrarySuffix).lib;F6500$(C64QtLibrarySuffix).lib;ASSEMBLER$(C64QtLibrarySuffix).lib;COMMS$(C64QtLibrarySuffix).lib;EMULS$(C64QtLibrarySuffix).lib;CORE$(C64QtLibrarySuffix).lib;RakNet_VS2008_DLL_$(Configuration)_$(Platform).lib;RESID$(C64QtLibrarySuffix).lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(QtConsoleLibrary);COMMODORE$(C64QtLibrarySuffix).lib;C64$(C64QtLibrarySuffix).lib;F6500$(C64QtLibrarySuffix).lib;ASSEMBLER$(C64QtLibrarySuffix).lib;COMMS$(C64QtLibrarySuffix).lib;EMULS$(C64QtLibrarySuffix).lib;CORE$(C64QtLibrarySuffix).lib;RakNet_VS2008_DLL_$(Configuration)_$(Platform).lib;RESID$(C64QtLibrarySuffix).lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -126,8 +128,22 @@
     <ClInclude Include="C64MainWindow.hpp" />
     <ResourceCompile Include="C64EmulatorQt.rc" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(QtConsoleProject)">
+      <Project>{9EFC67B2-E447-4DBB-9DB7-7DF1C2156DCD}</Project>
+      <BuildReference>false</BuildReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Import Project="$(QtMsBuild)\qt.targets" Condition="Exists('$(QtMsBuild)\qt.targets')" />
+  <!-- Build the library for this configuration even when the solution excludes it. -->
+  <Target Name="BuildQtConsole" BeforeTargets="Link" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(QtConsoleProject)" Targets="Build"
+             Properties="Configuration=$(Configuration);Platform=$(Platform);QtInstall=$(QtInstall);EmulatorsSDLVersion=$(EmulatorsSDLVersion)"
+             RemoveProperties="BuildingInsideVisualStudio;BuildingSolutionFile;BuildProjectReferences;CurrentSolutionConfigurationContents;OutDir;IntDir;TargetName;TargetExt" />
+    <Error Condition="!Exists('$(QtConsoleLibrary)')" Text="QtConsole did not produce $(QtConsoleLibrary)." />
+  </Target>
   <Target Name="ValidateC64EmulatorQt" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('$(QtMsBuild)\qt.targets')" Text="Install Qt VS Tools and make its QtMsBuild directory available." />
   </Target>
