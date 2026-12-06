@@ -16,10 +16,6 @@ bool MCHEmul::DatasetteIOPort::connectPeripheral (MCHEmul::IOPeripheral* p)
 	// There can be only one peripheral connected at the same time...
 	if (!peripherals ().empty ())
 		MCHEmul::IODevice::disconnectAllPeripherals ();
-	// If there were another datasette previously...
-	if (_datasette != nullptr)
-		// No key is pressed...
-		notify (MCHEmul::Event (_NOKEYPRESSED)); 
 
 	// Assign the new datsette...
 	_datasette = (p == nullptr) // It is possible to disconnect the peripheral simply...
@@ -29,10 +25,22 @@ bool MCHEmul::DatasetteIOPort::connectPeripheral (MCHEmul::IOPeripheral* p)
 
 	// If the datasette is finally connected, 
 	// the status of the motor is transmited...
-	if (_datasette != nullptr)
+	if (result && _datasette != nullptr)
 		_datasette -> setMotorOff (_motorStopped);
 
 	return (result);
+}
+
+// ---
+bool MCHEmul::DatasetteIOPort::disconnectPeripheral (int id)
+{
+	if (_datasette != nullptr && _datasette -> id () == id)
+	{
+		_datasette = nullptr;
+		notify (MCHEmul::Event (_NOKEYPRESSED));
+	}
+
+	return (MCHEmul::IODevice::disconnectPeripheral (id));
 }
 
 // ---

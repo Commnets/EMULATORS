@@ -154,6 +154,7 @@ COPY .\exe\x86\C64EmulatorQt.exe .\emulators\C64EmulatorQt\ /Y || exit /b 1
 COPY .\emulators\C64Commons\bios\*.* .\emulators\C64EmulatorQt\bios\ /Y || exit /b 1
 COPY .\projects\C64\C64.fmt .\emulators\C64EmulatorQt\ /Y || exit /b 1
 COPY .\projects\C64\C64.hlp .\emulators\C64EmulatorQt\ /Y || exit /b 1
+COPY .\docs\C64Data\C64Emulator_UserGuide.docx .\emulators\C64EmulatorQt\ /Y || exit /b 1
 COPY .\projects\C64\console.def .\emulators\C64EmulatorQt\ /Y || exit /b 1
 COPY .\projects\COMMODORE\*.fmt .\emulators\C64EmulatorQt\ /Y || exit /b 1
 COPY .\projects\COMMODORE\*.hlp .\emulators\C64EmulatorQt\ /Y || exit /b 1

@@ -48,6 +48,8 @@ namespace MCHEmul
 
 		virtual ~Screen () override;
 
+		bool crtEffect () const
+							{ return (_CRTActive); }
 		/** Activate or desactivate the CRT mode. */
 		void setCRTEffect (bool a);
 

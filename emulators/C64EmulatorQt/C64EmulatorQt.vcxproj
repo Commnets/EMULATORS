@@ -79,7 +79,7 @@
     <QtConsoleProject>$(MSBuildProjectDirectory)\..\..\projects\QtConsole\QtConsole.vcxproj</QtConsoleProject>
     <QtConsoleLibrary>$(MSBuildProjectDirectory)\..\..\lib\$(PlatformShortName)\QtConsole$(C64QtLibrarySuffix).lib</QtConsoleLibrary>
     <TargetName>$(ProjectName)$(C64QtLibrarySuffix)</TargetName>
-    <LocalDebuggerWorkingDirectory>$(MSBuildProjectDirectory)\..\C64Emulator</LocalDebuggerWorkingDirectory>
+    <LocalDebuggerWorkingDirectory>$(MSBuildProjectDirectory)</LocalDebuggerWorkingDirectory>
     <LocalDebuggerEnvironment>PATH=$(QtInstallDir)\bin;$(EmulatorsSDLLibraryDirectories);$(RAKNET_HOME)\Lib;%PATH%&#x0D;&#x0A;QT_PLUGIN_PATH=$(QtInstallDir)\plugins</LocalDebuggerEnvironment>
   </PropertyGroup>
   <ItemDefinitionGroup>
@@ -143,6 +143,10 @@
              Properties="Configuration=$(Configuration);Platform=$(Platform);QtInstall=$(QtInstall);EmulatorsSDLVersion=$(EmulatorsSDLVersion)"
              RemoveProperties="BuildingInsideVisualStudio;BuildingSolutionFile;BuildProjectReferences;CurrentSolutionConfigurationContents;OutDir;IntDir;TargetName;TargetExt" />
     <Error Condition="!Exists('$(QtConsoleLibrary)')" Text="QtConsole did not produce $(QtConsoleLibrary)." />
+  </Target>
+  <Target Name="CopyC64UserGuide" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\..\docs\C64Data\C64Emulator_UserGuide.docx"
+          DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="ValidateC64EmulatorQt" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('$(QtMsBuild)\qt.targets')" Text="Install Qt VS Tools and make its QtMsBuild directory available." />

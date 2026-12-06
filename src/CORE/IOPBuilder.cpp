@@ -1,6 +1,14 @@
 #include <CORE/IOPBuilder.hpp>
 
 // ---
+const MCHEmul::IOPeripheral* MCHEmul::IOPeripheralBuilder::existingPeripheral (int id) const
+{
+	const auto peripheral = _peripherals.find (id);
+
+	return (peripheral == _peripherals.end () ? nullptr : peripheral -> second);
+}
+
+// ---
 MCHEmul::IOPeripheral* MCHEmul::IOPeripheralBuilder::peripheral 
 	(int id, MCHEmul::Computer* c, const MCHEmul::Attributes& prms) const
 {

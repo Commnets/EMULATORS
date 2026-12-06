@@ -57,6 +57,7 @@ namespace MCHEmul
 			so it another one is connected to the same port, the previous ones will be disconnected. \n
 			@see also comments about the variable _motorStopped below. */
 		virtual bool connectPeripheral (IOPeripheral* p) override;
+		virtual bool disconnectPeripheral (int id) override;
 
 		virtual bool simulate (CPU* cpu) override;
 

@@ -29,9 +29,9 @@
     24
   ],
   "template_sha256": "5e17d131537a43c7f893b3e9cb064ee4049fc3bf498828e9ace3163d486b822d",
-  "document_sha256": "bb5dcc942128bc7941b80c194d65247eec8a33f495730eb73ef67ac395aaec9a",
+  "document_sha256": "30aaa2c23075b18e604c99ffe8ee09f1fe4fc73efed418f8867d728c82daf0df",
   "fields_updated_with": "Microsoft Word",
   "rendered_with": "Microsoft Word PDF export and Poppler",
   "compile_or_runtime_test_performed": false,
-  "scope": "Documented automatic QtConsole builds from the optional C64EmulatorQt project."
+  "scope": "Documented the Qt Help resources, debugger working directory and guide deployment."
 }

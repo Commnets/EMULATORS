@@ -107,6 +107,7 @@
   <ItemGroup>
     <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindow.cpp" />
     <ClInclude Include="..\..\include\QTCONSOLE\QtMainWindow.hpp" />
+    <QtRcc Include="qtconsole.qrc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Import Project="$(QtMsBuild)\qt.targets" Condition="Exists('$(QtMsBuild)\qt.targets')" />

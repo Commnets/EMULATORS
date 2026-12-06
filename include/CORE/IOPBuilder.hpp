@@ -44,6 +44,9 @@ namespace MCHEmul
 		virtual IOPeripheral::Infos possiblePeripherals () const
 							{ return (IOPeripheral::Infos { }); }
 
+		/** Looks up an already built peripheral without creating one. */
+		const IOPeripheral* existingPeripheral (int id) const;
+
 		/** If the peripherical requeted already existed (one with the same id) a reference to it would be returned,
 			otherwise it sill created...if any! \n
 			The peripherals could need to take into account the computer they belong to. */

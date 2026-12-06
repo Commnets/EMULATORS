@@ -1,4 +1,4 @@
-// Qt owns the Windows entry point for this application.
+// Keep the entry point here so QApplication can start before SDL.
 #if MCHEMUL_SDL_VERSION == 2
 #define SDL_MAIN_HANDLED
 #endif
@@ -16,36 +16,36 @@
 
 int main (int argc, char* argv[])
 {
-	// Qt 5 (in win32 configurations is used)...
-	// ...needs high-DPI scaling configured before the application is created.
+	// Qt 5 needs high-DPI settings before QApplication exists. Preserving fractional
+	// scale factors lets QtMainWindow fit the SDL panel to the actual monitor.
 #if QT_VERSION < QT_VERSION_CHECK (6, 0, 0)
 	QApplication::setAttribute (Qt::AA_EnableHighDpiScaling);
 	QApplication::setHighDpiScaleFactorRoundingPolicy (
 		Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 #endif
 
-	// The QT Application is the QT object that owns the Windows message loop. 
-	// SDL2 and SDL3 must be initialized after it.
+	// QApplication owns the Windows message loop for the lifetime of the emulator.
 	QApplication app (argc, argv);
 	// Read the embedded executable icon before creating the window that will host SDL.
 	QApplication::setWindowIcon (
 		QFileIconProvider ().icon (QFileInfo (QApplication::applicationFilePath ())));
-	// The C64MainWindow is the Qt window that hosts the SDL panel. It must outlive the emulator.
+	// Declare the host first so destruction later releases SDL before the Qt panel.
 	C64::C64MainWindow window;
 
 #if MCHEMUL_SDL_VERSION == 2
-	// SDL2 must be told that Qt has already handled application startup.
+	// Tell SDL2 that application startup has already been handled by Qt.
 	SDL_SetMainReady ();
 #endif
 
-	// Logging and formatters must be in place before the emulator initializes.
-	// This part is the same than in any other type of emulator...
+	// Initialize logging before a BIOS or device can report an error.
+	// The inspectors share C64.fmt with the console, so load it at startup.
 	MCHEmul::LogSystem::_LOGSYSTEM -> addLogChannel
 		(new MCHEmul::LogFileChannel (0, "./C64EmulatorQt.log", 10000));
 	MCHEmul::LogSystem::_LOGSYSTEM -> setDefaultChannelId (0);
 	MCHEmul::FormatterBuilder::instance ({ "./C64.fmt" });
 
-	// Qt owns the Windows message loop. SDL retains its input event queue.
+	// Leave native message dispatch to Qt. The panel forwards accepted input to
+	// the SDL queue, which the emulator polls during its I/O cycle.
 	SDL_SetHint (SDL_HINT_WINDOWS_ENABLE_MESSAGELOOP, "0");
 
 	// SDL sees the borrowed child window as unfocused. Use Qt's application focus
@@ -56,8 +56,8 @@ int main (int argc, char* argv[])
 	QObject::connect (&app, &QGuiApplication::applicationStateChanged, &app, updateJoystickFocus);
 	updateJoystickFocus (app.applicationState ());
 
-	// The emulator borrows the native panel handle. 
-	// The Qt window outlives it.
+	// Obtaining the panel handle realizes its native child window. Passing it to
+	// C64Emulator lets the Screen wrap that window for SDL presentation.
 	C64::C64Emulator emulator 
 		(MCHEmul::CommandLineArguments (argc, argv), nullptr, window.screenWindow ());
 	if (!emulator || !emulator.initialize ())
@@ -68,14 +68,16 @@ int main (int argc, char* argv[])
 		return (1);
 	}
 
-	// The window schedules its first layout and emulation cycle on the Qt event loop.
+	// Show the window before scheduling the first slice so the frame and screen
+	// scale are available when QtMainWindow sizes the panel.
 	window.show ();
 	window.setEmulator (&emulator);
 	window.startEmulation ();
 
 	const int result = app.exec ();
 
-	// Detach before the emulator destroys the SDL window associated with the panel.
+	// Release the timer, input filter and dialog references before the emulator
+	// destroys its SDL screen. The native panel remains valid until window is destroyed.
 	window.setEmulator (nullptr);
 
 	return (result);

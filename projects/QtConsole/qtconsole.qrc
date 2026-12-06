@@ -1,0 +1,5 @@
+<RCC>
+	<qresource prefix="/qtconsole">
+		<file alias="argos-logo.png">../../docs/branding/argos/argos-logo-stacked.png</file>
+	</qresource>
+</RCC>

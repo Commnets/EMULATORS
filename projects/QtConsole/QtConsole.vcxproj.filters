@@ -15,5 +15,6 @@
     <ClInclude Include="..\..\include\QTCONSOLE\QtMainWindow.hpp">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
+    <QtRcc Include="qtconsole.qrc" />
   </ItemGroup>
 </Project>

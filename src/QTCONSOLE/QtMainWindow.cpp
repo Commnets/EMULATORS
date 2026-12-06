@@ -1,48 +1,372 @@
 #include <QTCONSOLE/QtMainWindow.hpp>
+#include <CORE/Command.hpp>
 #include <CORE/Computer.hpp>
+#include <CORE/FmterBuilder.hpp>
 #include <CORE/Screen.hpp>
+#include <CORE/Sound.hpp>
 #include <EMULATORS/Emulator.hpp>
 #include <QAction>
 #include <QtCore/QCoreApplication>
+#include <QtCore/QDir>
 #include <QtCore/QEvent>
+#include <QtCore/QFileInfo>
 #include <QtCore/QScopedValueRollback>
+#include <QtCore/QSignalBlocker>
+#include <QtCore/QStringList>
 #include <QtCore/QSize>
 #include <QtCore/QTimer>
+#include <QtCore/QUrl>
 #include <QtCore/QtGlobal>
 #include <QtCore/qt_windows.h>
+#include <QtGui/QDesktopServices>
+#include <QtGui/QFontDatabase>
 #include <QtGui/QKeyEvent>
 #include <QtGui/QMouseEvent>
+#include <QtGui/QPixmap>
 #include <QtGui/QScreen>
 #include <QtGui/QWindow>
+#include <QtWidgets/QDialogButtonBox>
+#include <QtWidgets/QHeaderView>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QLayout>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QMenuBar>
+#include <QtWidgets/QMessageBox>
+#include <QtWidgets/QPushButton>
 #include <QtWidgets/QStatusBar>
+#include <QtWidgets/QTreeWidget>
 #include <chrono>
 #include <map>
 #include <numeric>
 
+// Refer to the rcc initializer so the linker pulls the resources from the static library.
+extern int QT_MANGLE_NAMESPACE (qInitResources_qtconsole) ();
+
 thread_local bool MCHEmul::QtMainWindow::_pushingPanelInput = false;
 
 // ---
-MCHEmul::QtMainWindow::QtMainWindow (const QString& title)
+MCHEmul::QtMainWindow::ResultWindow::ResultWindow (MCHEmul::CommandBuilder* commandBuilder, QWidget* parent)
+	: QDialog (parent),
+	  MCHEmul::CommandExecuter (0, commandBuilder),
+	  _output (new QPlainTextEdit (this)),
+	  _computer (nullptr),
+	  _command ()
+{
+	setAttribute (Qt::WA_QuitOnClose, false);
+	// The console formatters rely on column alignment in listings and memory dumps.
+	_output -> setReadOnly (true);
+	_output -> setLineWrapMode (QPlainTextEdit::NoWrap);
+	_output -> setFont (QFontDatabase::systemFont (QFontDatabase::FixedFont));
+
+	QDialogButtonBox* buttons = new QDialogButtonBox (QDialogButtonBox::Close, this);
+	connect (buttons -> addButton (tr ("Refresh"), QDialogButtonBox::ActionRole),
+		&QPushButton::clicked, this, &ResultWindow::refresh);
+	connect (buttons, &QDialogButtonBox::rejected, this, &QDialog::close);
+
+	QVBoxLayout* layout = new QVBoxLayout (this);
+	layout -> addWidget (_output);
+	layout -> addWidget (buttons);
+	resize (600, 400);
+}
+
+// ---
+void MCHEmul::QtMainWindow::ResultWindow::setComputer (MCHEmul::Computer* computer)
+{
+	_computer = computer;
+
+	hide ();
+}
+
+// ---
+void MCHEmul::QtMainWindow::ResultWindow::showQuery (const QString& title, const std::string& command)
+{
+	_command = command;
+
+	setWindowTitle (title);
+	refresh ();
+	show ();
+	raise ();
+	activateWindow ();
+}
+
+// ---
+void MCHEmul::QtMainWindow::ResultWindow::refresh ()
+{
+	if (_computer == nullptr)
+	{
+		_output -> setPlainText (tr ("No emulator connected."));
+		return;
+	}
+
+	// Resolve the text on each refresh. The builder owns the cached command instances and updates their parameters.
+	MCHEmul::Command* command = commandBuilder () -> command (_command);
+	if (command != nullptr)
+		executeCommandNow (command, _computer);
+	else
+		_output -> setPlainText (tr ("Command unavailable: %1").arg (QString::fromStdString (_command)));
+}
+
+// ---
+void MCHEmul::QtMainWindow::ResultWindow::manageAnswer
+	(MCHEmul::Command* command, const MCHEmul::InfoStructure& result)
+{
+	// Strip the internal NUL separators used by some hexadecimal fields before display.
+	const std::string text = MCHEmul::removeAll0 (MCHEmul::FormatterBuilder::instance () ->
+		formatter (command -> name ()) -> format (result));
+	_output -> setPlainText (text.empty () ? tr ("No results.") : QString::fromStdString (text));
+}
+
+// ---
+void MCHEmul::QtMainWindow::ResultWindow::manageErrorInExecution
+	(MCHEmul::Command* command, const MCHEmul::InfoStructure&)
+{
+	_output -> setPlainText (tr ("Could not execute %1.").arg (QString::fromStdString (command -> name ())));
+}
+
+// ---
+MCHEmul::QtMainWindow::PeripheralSelector::PeripheralSelector
+	(MCHEmul::QtMainWindow& window, MCHEmul::Emulator& emulator)
+	: QDialog (&window),
+	  _window (window),
+	  _emulator (emulator),
+	  _peripherals (new QTreeWidget (this)),
+	  _status (new QLabel (this)),
+	  _rows (),
+	  _initialSelection ()
+{
+	setWindowTitle (tr ("Connect Peripherals"));
+	setAttribute (Qt::WA_DeleteOnClose);
+	setAttribute (Qt::WA_QuitOnClose, false);
+	_peripherals -> setHeaderLabels ({ tr ("Peripheral"), tr ("Description") });
+	_peripherals -> setRootIsDecorated (false);
+	_peripherals -> setAlternatingRowColors (true);
+	_peripherals -> header () -> setSectionResizeMode (0, QHeaderView::ResizeToContents);
+	_status -> setTextFormat (Qt::PlainText);
+	_status -> setWordWrap (true);
+
+	for (const auto& peripheral : _emulator.possiblePeripherals ())
+		addPeripheral (peripheral);
+	reloadFromComputer ();
+	if (_rows.empty ())
+		_status -> setText (tr ("No peripherals available."));
+
+	QDialogButtonBox* buttons = new QDialogButtonBox (QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+	connect (_peripherals, &QTreeWidget::itemChanged, this, &PeripheralSelector::peripheralChanged);
+	connect (buttons, &QDialogButtonBox::accepted, this, &PeripheralSelector::accept);
+	connect (buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+	QVBoxLayout* layout = new QVBoxLayout (this);
+	layout -> addWidget (_peripherals);
+	layout -> addWidget (_status);
+	layout -> addWidget (buttons);
+	resize (660, 380);
+}
+
+// ---
+void MCHEmul::QtMainWindow::PeripheralSelector::accept ()
+{
+	if (_window._emulator != &_emulator)
+	{
+		reject ();
+
+		return;
+	}
+
+	const std::set <int> selected = selectedIds ();
+	std::set <int> target = connectedIds ();
+	std::vector <int> toDisconnect, toConnect;
+
+	// Apply only the changes made in this dialog, even if a different device changed meanwhile.
+	for (int id : _initialSelection)
+		if (selected.count (id) == 0 && target.erase (id) != 0)
+			toDisconnect.emplace_back (id);
+	for (int id : selected)
+		if (_initialSelection.count (id) == 0 && target.insert (id).second)
+			toConnect.emplace_back (id);
+
+	// Validate the full target before touching any existing connection.
+	const QString conflict = validateSelection (target);
+	if (!conflict.isEmpty ())
+	{
+		_status -> setText (conflict);
+
+		return;
+	}
+
+	QStringList failures;
+	for (int id : toDisconnect)
+		if (!_emulator.disconnectPeripheral (id))
+			failures << tr ("Could not disconnect %1.").arg (peripheralName (id));
+
+	// A replacement needs the old device to have vacated its port.
+	if (failures.isEmpty ())
+		for (int id : toConnect)
+		{
+			const PeripheralConnectionOptions options = _window.peripheralConnectionOptions (_emulator, id);
+			if (!_emulator.connectPeripheral (id, options._attributes))
+				failures << tr ("Could not connect %1.").arg (peripheralName (id));
+		}
+
+	if (failures.isEmpty () && connectedIds () == target)
+	{
+		QDialog::accept ();
+
+		return;
+	}
+
+	// A failed operation can still change the core state. Use its actual connections
+	// as the baseline for any retry.
+	reloadFromComputer ();
+	_status -> setText (failures.isEmpty ()
+		? tr ("The connected peripherals differ from the requested selection.")
+		: failures.join ('\n'));
+}
+
+// ---
+void MCHEmul::QtMainWindow::PeripheralSelector::addPeripheral (const MCHEmul::IOPeripheral::Info& peripheral)
+{
+	if (_rows.count (peripheral._id) != 0)
+		return;
+
+	const auto name = peripheral._attributes.find ("Name");
+	const auto description = peripheral._attributes.find ("Description");
+	const auto manufacturer = peripheral._attributes.find ("Manufacturer");
+	QStringList details;
+	if (description != peripheral._attributes.end () && !description -> second.empty ())
+		details << QString::fromStdString (description -> second);
+	if (manufacturer != peripheral._attributes.end () && !manufacturer -> second.empty ())
+		details << QString::fromStdString (manufacturer -> second);
+
+	QTreeWidgetItem* item = new QTreeWidgetItem (_peripherals);
+	item -> setFlags (Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
+	item -> setData (0, Qt::UserRole, peripheral._id);
+	item -> setData (1, Qt::UserRole, details.join (QStringLiteral (" / ")));
+	item -> setText (0, name != peripheral._attributes.end () && !name -> second.empty ()
+		? QString::fromStdString (name -> second) : tr ("Peripheral %1").arg (peripheral._id));
+	_rows.emplace (peripheral._id, item);
+}
+
+// ---
+void MCHEmul::QtMainWindow::PeripheralSelector::peripheralChanged (QTreeWidgetItem* item, int column)
+{
+	if (column != 0)
+		return;
+
+	_status -> clear ();
+	if (item -> checkState (0) != Qt::Checked)
+		return;
+
+	const int id = item -> data (0, Qt::UserRole).toInt ();
+	const PeripheralConnectionOptions options = _window.peripheralConnectionOptions (_emulator, id);
+	if (!options._replaceOnCheck || options._resource.isEmpty ())
+		return;
+
+	const QSignalBlocker blocker (_peripherals);
+	for (const auto& row : _rows)
+		if (row.first != id && row.second -> checkState (0) == Qt::Checked &&
+			_window.peripheralConnectionOptions (_emulator, row.first)._resource == options._resource)
+			row.second -> setCheckState (0, Qt::Unchecked);
+}
+
+// ---
+QString MCHEmul::QtMainWindow::PeripheralSelector::peripheralName (int id) const
+{
+	return (tr ("%1 (ID %2)").arg (_rows.at (id) -> text (0)).arg (id));
+}
+
+// ---
+std::set <int> MCHEmul::QtMainWindow::PeripheralSelector::selectedIds () const
+{
+	std::set <int> result;
+	for (const auto& row : _rows)
+		if (row.second -> checkState (0) == Qt::Checked)
+			result.insert (row.first);
+
+	return (result);
+}
+
+// ---
+std::set <int> MCHEmul::QtMainWindow::PeripheralSelector::connectedIds () const
+{
+	std::set <int> result;
+	for (const auto& peripheral : _emulator.computer () -> peripherals ())
+		if (_rows.count (peripheral.first) != 0)
+			result.insert (peripheral.first);
+
+	return (result);
+}
+
+// ---
+QString MCHEmul::QtMainWindow::PeripheralSelector::validateSelection (const std::set <int>& target) const
+{
+	std::map <QString, int> resources;
+	for (int id : target)
+	{
+		const PeripheralConnectionOptions options = _window.peripheralConnectionOptions (_emulator, id);
+		if (options._resource.isEmpty ())
+			continue;
+
+		const auto resource = resources.emplace (options._resource, id);
+		if (!resource.second)
+			return (tr ("%1 and %2 both use %3.")
+				.arg (peripheralName (resource.first -> second), peripheralName (id), options._resource));
+	}
+
+	return (QString ());
+}
+
+// ---
+void MCHEmul::QtMainWindow::PeripheralSelector::reloadFromComputer ()
+{
+	const QSignalBlocker blocker (_peripherals);
+	_initialSelection = connectedIds ();
+	for (const auto& row : _rows)
+	{
+		const PeripheralConnectionOptions options = _window.peripheralConnectionOptions (_emulator, row.first);
+		const QString description = row.second -> data (1, Qt::UserRole).toString ();
+		QStringList details;
+		details << tr ("ID %1").arg (row.first);
+		if (!options._detail.isEmpty ())
+			details << options._detail;
+		if (!description.isEmpty ())
+			details << description;
+		row.second -> setText (1, details.join (QStringLiteral (" / ")));
+		row.second -> setCheckState (0, _initialSelection.count (row.first) != 0 ? Qt::Checked : Qt::Unchecked);
+	}
+}
+
+// ---
+MCHEmul::QtMainWindow::QtMainWindow
+	(const QString& title, MCHEmul::CommandBuilder* commandBuilder, const QString& userGuideFileName)
 	: QMainWindow (),
+	  _userGuideFileName (userGuideFileName),
 	  _screenPanel (new QWidget (this)),
 	  _performanceLabel (new QLabel (tr ("-- FPS | CPU -- %"))),
+	  _connectAction (nullptr),
 	  _runAction (nullptr),
 	  _stopAction (nullptr),
+	  _stepInstructionAction (nullptr),
+	  _stepUntilStackAction (nullptr),
+	  _softResetAction (nullptr),
+	  _hardResetAction (nullptr),
+	  _soundAction (nullptr),
+	  _crtEffectAction (nullptr),
+	  _queryActions (),
 	  _inputMenu (nullptr),
 	  _audioMenu (nullptr),
-	  _debugMenu (nullptr),
+	  _helpMenu (nullptr),
+	  _resultWindow (new ResultWindow (commandBuilder, this)),
 	  _emulationTimer (new QTimer (this)),
 	  _emulator (nullptr),
 	  _inputScreen (nullptr),
+	  _peripheralSelector (),
 	  _pressedKeys (),
 	  _leftButtonPressed (false)
 {
 	setWindowTitle (title);
 
+	// SDL paints this panel directly. Giving it focus lets Qt route input from the
+	// emulated screen while the rest of the window keeps the normal widget dispatch.
 	setCentralWidget (_screenPanel);
 	_screenPanel -> setAttribute (Qt::WA_NoSystemBackground);
 	_screenPanel -> setAttribute (Qt::WA_OpaquePaintEvent);
@@ -56,7 +380,8 @@ MCHEmul::QtMainWindow::QtMainWindow (const QString& title)
 	bar -> setStyleSheet (QStringLiteral ("QStatusBar::item { border: none; }"));
 	bar -> addPermanentWidget (_performanceLabel);
 
-	// Refresh the display at the same scale as the core's speed measurements.
+	// The footer samples the core's speed counters on their own time scale. Its
+	// updates run independently of the shorter timer that drives emulation.
 	QTimer* performanceTimer = new QTimer (this);
 	performanceTimer -> setTimerType (Qt::CoarseTimer);
 	connect (performanceTimer, &QTimer::timeout,
@@ -77,12 +402,24 @@ void* MCHEmul::QtMainWindow::screenWindow ()
 // ---
 void MCHEmul::QtMainWindow::setEmulator (MCHEmul::Emulator* emulator)
 {
+	// Stop callbacks and close the selector before replacing its borrowed emulator.
 	_emulationTimer -> stop ();
+	if (_peripheralSelector != nullptr)
+	{
+		_peripheralSelector -> reject ();
+		_peripheralSelector.clear ();
+	}
+
+	// SDL's event filter is process-wide. Remove it before changing the attached screen.
 	if (_inputScreen != nullptr)
 		SDL_SetEventFilter (nullptr, nullptr);
 
 	_emulator = emulator;
-	_inputScreen = _emulator == nullptr ? nullptr : _emulator -> computer () -> screen ();
+	MCHEmul::Computer* machine = 
+		(_emulator == nullptr) ? nullptr : _emulator -> computer ();
+	_resultWindow -> setComputer (machine);
+	_inputScreen = 
+		(machine == nullptr) ? nullptr : machine -> screen ();
 	_pressedKeys.clear ();
 	_leftButtonPressed = false;
 
@@ -93,18 +430,21 @@ void MCHEmul::QtMainWindow::setEmulator (MCHEmul::Emulator* emulator)
 	}
 
 	updateControlActions ();
+	updateDeviceActions ();
 }
 
 // ---
 void MCHEmul::QtMainWindow::startEmulation ()
 {
-	// Qt needs to lay out the native window before the panel is sized.
+	// Wait for Qt to establish the native frame and monitor scale before fitting
+	// the panel or starting the core's speed clock.
 	MCHEmul::Emulator* emulator = _emulator;
 	if (emulator == nullptr)
 		return;
 
 	QTimer::singleShot (0, this, [this, emulator] ()
 		{
+			// The attachment may have changed since the callback was queued.
 			if (_emulator != emulator || _emulationTimer -> isActive ())
 				return;
 
@@ -119,7 +459,7 @@ void MCHEmul::QtMainWindow::startEmulation ()
 // ---
 const MCHEmul::Computer* MCHEmul::QtMainWindow::computer () const
 {
-	return (_emulator == nullptr ? nullptr : _emulator -> computer ());
+	return ((_emulator == nullptr) ? nullptr : _emulator -> computer ());
 }
 
 // ---
@@ -164,14 +504,243 @@ bool MCHEmul::QtMainWindow::eventFilter (QObject* object, QEvent* evnt)
 }
 
 // ---
+QMenu* MCHEmul::QtMainWindow::addMachineMenu (const QString& title)
+{
+	QMenu* menu = new QMenu (title, menuBar ());
+	menuBar () -> insertMenu (_helpMenu -> menuAction (), menu);
+
+	return (menu);
+}
+
+// ---
+void MCHEmul::QtMainWindow::showCommandResult (const QString& title, const std::string& command)
+{
+	_resultWindow -> showQuery (title, command);
+}
+
+// ---
+MCHEmul::QtMainWindow::PeripheralConnectionOptions MCHEmul::QtMainWindow::peripheralConnectionOptions
+	(const MCHEmul::Emulator&, int) const
+{
+	return (PeripheralConnectionOptions { });
+}
+
+// ---
+void MCHEmul::QtMainWindow::connectPeripheral ()
+{
+	if (_emulator == nullptr || _peripheralSelector != nullptr)
+		return;
+
+	_peripheralSelector = new PeripheralSelector (*this, *_emulator);
+	_peripheralSelector -> open ();
+}
+
+// ---
+void MCHEmul::QtMainWindow::exitApplication ()
+{
+	close ();
+}
+
+// ---
+void MCHEmul::QtMainWindow::runEmulation ()
+{
+	if (_emulator != nullptr)
+		_emulator -> computer () -> setActionForNextCycle (MCHEmul::Computer::_ACTIONCONTINUE);
+}
+
+// ---
+void MCHEmul::QtMainWindow::stopEmulation ()
+{
+	if (_emulator != nullptr)
+		_emulator -> computer () -> setActionForNextCycle (MCHEmul::Computer::_ACTIONSTOP);
+}
+
+// ---
+void MCHEmul::QtMainWindow::stepInstruction ()
+{
+	if (_emulator != nullptr && !_emulator -> computer () -> isRunning ())
+		_emulator -> computer () -> setActionForNextCycle (MCHEmul::Computer::_ACTIONNEXT);
+}
+
+// ---
+void MCHEmul::QtMainWindow::stepUntilStack ()
+{
+	if (_emulator != nullptr && !_emulator -> computer () -> isRunning ())
+		_emulator -> computer () -> setActionForNextCycle (MCHEmul::Computer::_ACTIONNEXTSTACK);
+}
+
+// ---
+void MCHEmul::QtMainWindow::softReset ()
+{
+	requestReset (0);
+}
+
+// ---
+void MCHEmul::QtMainWindow::hardReset ()
+{
+	requestReset (2);
+}
+
+// ---
+void MCHEmul::QtMainWindow::showConnectedDevices ()
+{
+	showCommandResult (tr ("Connected Devices"), "PERIPHERALS");
+}
+
+// ---
+void MCHEmul::QtMainWindow::toggleSound ()
+{
+	if (_emulator != nullptr)
+	{
+		MCHEmul::SoundSystem* sound = _emulator -> computer () -> sound ();
+		if (sound != nullptr)
+			sound -> setSilence (!sound -> silence ());
+	}
+
+	updateDeviceActions ();
+}
+
+// ---
+void MCHEmul::QtMainWindow::toggleCRTEffect ()
+{
+	if (_emulator != nullptr)
+	{
+		MCHEmul::Screen* screen = _emulator -> computer () -> screen ();
+		if (screen != nullptr)
+			screen -> setCRTEffect (!screen -> crtEffect ());
+	}
+
+	updateDeviceActions ();
+}
+
+// ---
+void MCHEmul::QtMainWindow::showCPUInspector ()
+{
+	showCommandResult (tr ("CPU"), "CPUSTATUS");
+}
+
+// ---
+void MCHEmul::QtMainWindow::showMemoryInspector ()
+{
+	showCommandResult (tr ("Memory"), "MEMORYSTR");
+}
+
+// ---
+void MCHEmul::QtMainWindow::showBreakpoints ()
+{
+	showCommandResult (tr ("Breakpoints"), "BREAKS");
+}
+
+// ---
+void MCHEmul::QtMainWindow::showChipInspector ()
+{
+	showCommandResult (tr ("Chips"), "CHIPS");
+}
+
+// ---
+void MCHEmul::QtMainWindow::showInterrupts ()
+{
+	showCommandResult (tr ("Interrupts"), "INTERRUPTS");
+}
+
+// ---
+void MCHEmul::QtMainWindow::showHooks ()
+{
+	showCommandResult (tr ("Hooks"), "HOOKS");
+}
+
+// ---
+void MCHEmul::QtMainWindow::openUserGuide ()
+{
+	if (_userGuideFileName.isEmpty ())
+		return;
+
+	// The build and installer place the guide beside the executable. The working
+	// directory also supports launching from an assembled runtime folder.
+	QFileInfo guide (QDir (QCoreApplication::applicationDirPath ()), _userGuideFileName);
+	if (!guide.isFile ())
+		guide.setFile (QDir::current (), _userGuideFileName);
+
+	if (!guide.isFile ())
+		QMessageBox::warning (this, tr ("User Guide"), tr ("%1 could not be found.").arg (_userGuideFileName));
+	else if (!QDesktopServices::openUrl (QUrl::fromLocalFile (guide.absoluteFilePath ())))
+		QMessageBox::warning (this, tr ("User Guide"), tr ("%1 could not be opened.").arg (_userGuideFileName));
+}
+
+// ---
+void MCHEmul::QtMainWindow::showCommandReference ()
+{
+	showCommandResult (tr ("Command Reference"), "HELP");
+}
+
+// ---
+void MCHEmul::QtMainWindow::showAbout ()
+{
+	static const int resources = ::QT_MANGLE_NAMESPACE (qInitResources_qtconsole) ();
+	Q_UNUSED (resources);
+
+	QDialog* dialog = new QDialog (this);
+	dialog -> setWindowTitle (tr ("About %1").arg (windowTitle ()));
+	dialog -> setAttribute (Qt::WA_DeleteOnClose);
+	dialog -> setAttribute (Qt::WA_QuitOnClose, false);
+	dialog -> setWindowFlag (Qt::WindowContextHelpButtonHint, false);
+
+	QLabel* logo = new QLabel (dialog);
+	QPixmap image (QStringLiteral (":/qtconsole/argos-logo.png"));
+	const qreal pixelRatio = devicePixelRatioF ();
+	image = image.scaledToWidth (qRound (144 * pixelRatio), Qt::SmoothTransformation);
+	image.setDevicePixelRatio (pixelRatio);
+	logo -> setPixmap (image);
+
+	QLabel* author = new QLabel (QStringLiteral ("Ignacio Cea Forni\u00E9s"), dialog);
+	QLabel* email = new QLabel (QStringLiteral ("ignacio.cea.fornies@telefonica.net"), dialog);
+	QLabel* repository = new QLabel (QStringLiteral (
+		"<a href=\"https://github.com/Commnets/EMULATORS\">"
+		"github.com/Commnets/EMULATORS</a>"), dialog);
+	repository -> setTextFormat (Qt::RichText);
+	repository -> setTextInteractionFlags (Qt::TextBrowserInteraction);
+	repository -> setOpenExternalLinks (true);
+	QLabel* version = new QLabel (tr ("Version %1").arg (QStringLiteral ("2.0.000")), dialog);
+
+	QDialogButtonBox* buttons = new QDialogButtonBox (QDialogButtonBox::Close, dialog);
+	connect (buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+
+	QVBoxLayout* layout = new QVBoxLayout (dialog);
+	for (QLabel* label : { logo, author, email, repository, version })
+	{
+		label -> setAlignment (Qt::AlignCenter);
+		layout -> addWidget (label);
+	}
+
+	layout -> addSpacing (8);
+	layout -> addWidget (buttons, 0, Qt::AlignHCenter);
+	dialog -> open ();
+}
+
+// ---
+void MCHEmul::QtMainWindow::requestReset (unsigned int level)
+{
+	if (_emulator == nullptr)
+		return;
+
+	MCHEmul::Computer* machine = _emulator -> computer ();
+	// Use the core's restart request so the timer can service it between batches.
+	// Expansion-port events can request a restart through the same path.
+	machine -> setNextStartStopped (false);
+	machine -> setRestartAfterExit (true, level);
+	machine -> setExit (true);
+}
+
+// ---
 void MCHEmul::QtMainWindow::createMenus ()
 {
 	QMenu* file = menuBar () -> addMenu (tr ("&File"));
-	addPendingAction (*file, tr ("Connect..."), this, &QtMainWindow::connectPeripheral);
+	_connectAction = file -> addAction (tr ("Connect..."));
+	connect (_connectAction, &QAction::triggered, this, &QtMainWindow::connectPeripheral);
 	addPendingAction (*file, tr ("Load..."), this, &QtMainWindow::loadFile);
 	addPendingAction (*file, tr ("Save As..."), this, &QtMainWindow::saveFileAs);
 	file -> addSeparator ();
-	addPendingAction (*file, tr ("Exit"), this, &QtMainWindow::exitApplication);
+	connect (file -> addAction (tr ("Exit")), &QAction::triggered, this, &QtMainWindow::exitApplication);
 
 	QMenu* control = menuBar () -> addMenu (tr ("&Control"));
 	_runAction = control -> addAction (tr ("Run"));
@@ -179,17 +748,20 @@ void MCHEmul::QtMainWindow::createMenus ()
 	connect (_runAction, &QAction::triggered, this, &QtMainWindow::runEmulation);
 	connect (_stopAction, &QAction::triggered, this, &QtMainWindow::stopEmulation);
 	control -> addSeparator ();
-	addPendingAction (*control, tr ("Step Instruction"), this, &QtMainWindow::stepInstruction);
-	addPendingAction (*control, tr ("Step Until Stack..."), this, &QtMainWindow::stepUntilStack);
+	_stepInstructionAction = control -> addAction (tr ("Step Instruction"));
+	_stepUntilStackAction = control -> addAction (tr ("Step Until Stack"));
+	connect (_stepInstructionAction, &QAction::triggered, this, &QtMainWindow::stepInstruction);
+	connect (_stepUntilStackAction, &QAction::triggered, this, &QtMainWindow::stepUntilStack);
 	control -> addSeparator ();
-	addPendingAction (*control, tr ("Restart..."), this, &QtMainWindow::restartEmulation);
+	_softResetAction = control -> addAction (tr ("Soft Reset"));
+	_hardResetAction = control -> addAction (tr ("Hard Reset"));
+	connect (_softResetAction, &QAction::triggered, this, &QtMainWindow::softReset);
+	connect (_hardResetAction, &QAction::triggered, this, &QtMainWindow::hardReset);
 	addPendingAction (*control, tr ("Speed..."), this, &QtMainWindow::showSpeedSettings);
 	updateControlActions ();
 
 	QMenu* devices = menuBar () -> addMenu (tr ("Devices"));
-	QMenu* connectedDevices = devices -> addMenu (tr ("Connected Devices"));
-	addPendingAction (*connectedDevices, tr ("Inspect..."), this, &QtMainWindow::showConnectedDevices);
-	addPendingAction (*connectedDevices, tr ("Disconnect..."), this, &QtMainWindow::disconnectPeripheral);
+	addQueryAction (*devices, tr ("Connected Devices..."), this, &QtMainWindow::showConnectedDevices);
 	devices -> addSeparator ();
 	addPendingAction (*devices, tr ("Disk Drives..."), this, &QtMainWindow::showDiskDrives);
 	addPendingAction (*devices, tr ("Datasette..."), this, &QtMainWindow::showDatasette);
@@ -200,39 +772,47 @@ void MCHEmul::QtMainWindow::createMenus ()
 	addPendingAction (*_inputMenu, tr ("Assign Joystick..."), this, &QtMainWindow::assignJoystick);
 
 	_audioMenu = devices -> addMenu (tr ("Audio"));
-	addPendingAction (*_audioMenu, tr ("Sound"), this, &QtMainWindow::toggleSound);
+	_soundAction = _audioMenu -> addAction (tr ("Sound"));
+	_soundAction -> setCheckable (true);
+	connect (_soundAction, &QAction::triggered, this, &QtMainWindow::toggleSound);
 
 	QMenu* view = menuBar () -> addMenu (tr ("View"));
-	addPendingAction (*view, tr ("CRT Effect"), this, &QtMainWindow::toggleCRTEffect);
+	_crtEffectAction = view -> addAction (tr ("CRT Effect"));
+	_crtEffectAction -> setCheckable (true);
+	connect (_crtEffectAction, &QAction::triggered, this, &QtMainWindow::toggleCRTEffect);
 	addPendingAction (*view, tr ("Grid..."), this, &QtMainWindow::configureGrid);
 	view -> addSeparator ();
 	addPendingAction (*view, tr ("Save Screenshot..."), this, &QtMainWindow::saveScreenshot);
 
-	_debugMenu = menuBar () -> addMenu (tr ("Debug"));
-	QMenu* cpu = _debugMenu -> addMenu (tr ("CPU"));
-	addPendingAction (*cpu, tr ("Inspect..."), this, &QtMainWindow::showCPUInspector);
+	QMenu* debug = menuBar () -> addMenu (tr ("Debug"));
+	QMenu* cpu = debug -> addMenu (tr ("CPU"));
+	addQueryAction (*cpu, tr ("Inspect..."), this, &QtMainWindow::showCPUInspector);
 	addPendingAction (*cpu, tr ("Edit Register..."), this, &QtMainWindow::editCPURegister);
 	addPendingAction (*cpu, tr ("Set Program Counter..."), this, &QtMainWindow::setProgramCounter);
 
-	QMenu* memory = _debugMenu -> addMenu (tr ("Memory"));
-	addPendingAction (*memory, tr ("Inspect..."), this, &QtMainWindow::showMemoryInspector);
+	QMenu* memory = debug -> addMenu (tr ("Memory"));
+	addQueryAction (*memory, tr ("Inspect..."), this, &QtMainWindow::showMemoryInspector);
 	addPendingAction (*memory, tr ("Decompile..."), this, &QtMainWindow::decompileMemory);
 	addPendingAction (*memory, tr ("Memory Analysis..."), this, &QtMainWindow::analyzeMemory);
 
-	addPendingAction (*_debugMenu, tr ("Breakpoints..."), this, &QtMainWindow::showBreakpoints);
-	_debugMenu -> addSeparator ();
-	addPendingAction (*_debugMenu, tr ("Chips..."), this, &QtMainWindow::showChipInspector);
-	addPendingAction (*_debugMenu, tr ("Graphics..."), this, &QtMainWindow::showGraphicsInspector);
-	addPendingAction (*_debugMenu, tr ("Interrupts..."), this, &QtMainWindow::showInterrupts);
-	_debugMenu -> addSeparator ();
-	addPendingAction (*_debugMenu, tr ("Trace..."), this, &QtMainWindow::showTraceSettings);
-	addPendingAction (*_debugMenu, tr ("Hooks..."), this, &QtMainWindow::showHooks);
+	addQueryAction (*debug, tr ("Breakpoints..."), this, &QtMainWindow::showBreakpoints);
+	debug -> addSeparator ();
+	addQueryAction (*debug, tr ("Chips..."), this, &QtMainWindow::showChipInspector);
+	addPendingAction (*debug, tr ("Graphics..."), this, &QtMainWindow::showGraphicsInspector);
+	addQueryAction (*debug, tr ("Interrupts..."), this, &QtMainWindow::showInterrupts);
+	debug -> addSeparator ();
+	addPendingAction (*debug, tr ("Trace..."), this, &QtMainWindow::showTraceSettings);
+	addQueryAction (*debug, tr ("Hooks..."), this, &QtMainWindow::showHooks);
 
-	QMenu* help = menuBar () -> addMenu (tr ("&Help"));
-	addPendingAction (*help, tr ("User Guide"), this, &QtMainWindow::openUserGuide);
-	addPendingAction (*help, tr ("Command Reference"), this, &QtMainWindow::showCommandReference);
-	help -> addSeparator ();
-	addPendingAction (*help, tr ("About"), this, &QtMainWindow::showAbout);
+	_helpMenu = menuBar () -> addMenu (tr ("&Help"));
+	QAction* userGuide = _helpMenu -> addAction (tr ("User Guide"));
+	userGuide -> setEnabled (!_userGuideFileName.isEmpty ());
+	connect (userGuide, &QAction::triggered, this, &QtMainWindow::openUserGuide);
+	addQueryAction (*_helpMenu, tr ("Command Reference"), this, &QtMainWindow::showCommandReference);
+	_helpMenu -> addSeparator ();
+	connect (_helpMenu -> addAction (tr ("About")), &QAction::triggered, this, &QtMainWindow::showAbout);
+
+	updateDeviceActions ();
 }
 
 // ---
@@ -255,6 +835,7 @@ void MCHEmul::QtMainWindow::sizeForScreen (const MCHEmul::Screen& screen)
 
 	const QSize limit = preferred.boundedTo (available);
 	const qreal ratio = host -> devicePixelRatio ();
+	// Reduced native pixel steps let us search for a panel with the exact source ratio.
 	const int divisor = std::gcd (columns, rows);
 	const int widthUnit = columns / divisor, heightUnit = rows / divisor;
 	const int maximumScale = qMin (qRound (limit.width () * ratio) / widthUnit,
@@ -289,6 +870,8 @@ void MCHEmul::QtMainWindow::sizeForScreen (const MCHEmul::Screen& screen)
 void MCHEmul::QtMainWindow::runEmulationSlice ()
 {
 	MCHEmul::Computer* computer = _emulator -> computer ();
+	// Qt schedules opportunities to run. The core accounts for CPU speed and
+	// continues to service I/O when execution is paused.
 	const auto deadline = std::chrono::steady_clock::now () + std::chrono::milliseconds (2);
 	do
 	{
@@ -296,8 +879,29 @@ void MCHEmul::QtMainWindow::runEmulationSlice ()
 		for (unsigned int i = 0; i < 32; i++)
 			if (!_emulator -> runCycle () || computer -> exit ())
 			{
+				// A core restart reuses the attached emulator and its SDL panel.
+				if (computer -> restartAfterExit ())
+				{
+					const bool restarted = computer -> restart ();
+					computer -> setRestartAfterExit (false);
+					if (restarted)
+					{
+						computer -> startsSpeedClock ();
+						computer -> setActionForNextCycle (MCHEmul::Computer::_ACTIONCONTINUE);
+						updateControlActions ();
+						updateDeviceActions ();
+
+						return;
+					}
+
+					_emulationTimer -> stop ();
+					QCoreApplication::exit (1);
+
+					return;
+				}
+
 				_emulationTimer -> stop ();
-				QCoreApplication::exit (computer -> error () == MCHEmul::_NOERROR ? 0 : 1);
+				QCoreApplication::exit ((computer -> error () == MCHEmul::_NOERROR) ? 0 : 1);
 
 				return;
 			}
@@ -305,20 +909,6 @@ void MCHEmul::QtMainWindow::runEmulationSlice ()
 	while (std::chrono::steady_clock::now () < deadline);
 
 	updateControlActions ();
-}
-
-// ---
-void MCHEmul::QtMainWindow::runEmulation ()
-{
-	if (_emulator != nullptr)
-		_emulator -> computer () -> setActionForNextCycle (MCHEmul::Computer::_ACTIONCONTINUE);
-}
-
-// ---
-void MCHEmul::QtMainWindow::stopEmulation ()
-{
-	if (_emulator != nullptr)
-		_emulator -> computer () -> setActionForNextCycle (MCHEmul::Computer::_ACTIONSTOP);
 }
 
 // ---
@@ -330,6 +920,28 @@ void MCHEmul::QtMainWindow::updateControlActions ()
 
 	_runAction -> setEnabled (connected && !running);
 	_stopAction -> setEnabled (running);
+	_stepInstructionAction -> setEnabled (connected && !running);
+	_stepUntilStackAction -> setEnabled (connected && !running);
+	_softResetAction -> setEnabled (connected);
+	_hardResetAction -> setEnabled (connected);
+}
+
+// ---
+void MCHEmul::QtMainWindow::updateDeviceActions ()
+{
+	const MCHEmul::Computer* machine = computer ();
+	const MCHEmul::SoundSystem* sound = 
+		(machine == nullptr) ? nullptr : machine -> sound ();
+	const MCHEmul::Screen* screen = 
+		(machine == nullptr) ? nullptr : machine -> screen ();
+
+	_soundAction -> setEnabled (sound != nullptr);
+	_soundAction -> setChecked (sound != nullptr && !sound -> silence ());
+	_crtEffectAction -> setEnabled (screen != nullptr);
+	_crtEffectAction -> setChecked (screen != nullptr && screen -> crtEffect ());
+	_connectAction -> setEnabled (machine != nullptr);
+	for (QAction* action : _queryActions)
+		action -> setEnabled (machine != nullptr);
 }
 
 // ---
@@ -386,6 +998,8 @@ bool MCHEmul::QtMainWindow::routeKey (const QKeyEvent& evnt)
 	if (!acceptsEmulatedKey (key))
 		return (false);
 
+	// Claim the shortcut during Qt's preliminary event. The following KeyPress
+	// queues the SDL event, once for each physical press.
 	if (evnt.type () == QEvent::ShortcutOverride || held)
 		return (true);
 
@@ -431,7 +1045,7 @@ bool MCHEmul::QtMainWindow::routeMouse (const QMouseEvent& evnt)
 	if (_leftButtonPressed)
 		return (true);
 
-	// Send the pointer position before pressing its button.
+	// The emulated pointing device needs the new position when it sees the press.
 	if (!inside || !pushMouse (true, false, x, y) ||
 		!pushMouse (false, true, x, y))
 		return (false);
@@ -474,6 +1088,7 @@ bool MCHEmul::QtMainWindow::mouseWindowPosition
 	if (windowWidth <= 0 || windowHeight <= 0)
 		return (false);
 
+	// Convert Qt's panel coordinates to SDL window units before testing the viewport.
 	const float windowX = (float) (position.x () * windowWidth / panelWidth);
 	const float windowY = (float) (position.y () * windowHeight / panelHeight);
 	float logicalX = 0.0f, logicalY = 0.0f;
@@ -484,7 +1099,8 @@ bool MCHEmul::QtMainWindow::mouseWindowPosition
 		return (false);
 #endif
 
-	// Use logical coordinates only for hit testing. The SDL event keeps window coordinates.
+	// The logical viewport excludes the bars around the image. Keep the event in
+	// window units so the SDL input path can perform its own screen conversion.
 	if (logicalX < 0.0f || logicalY < 0.0f ||
 		logicalX >= _inputScreen -> screenColumns () ||
 		logicalY >= _inputScreen -> screenRows ())
@@ -558,6 +1174,7 @@ bool MCHEmul::QtMainWindow::pushMouse
 // ---
 void MCHEmul::QtMainWindow::releasePanelInput ()
 {
+	// Once Qt moves focus to a menu or dialog, the panel may miss the physical releases.
 	for (auto i = _pressedKeys.begin (); i != _pressedKeys.end ();)
 		if (pushKey (*i, false))
 			i = _pressedKeys.erase (i);
@@ -574,6 +1191,7 @@ void MCHEmul::QtMainWindow::releasePanelInput ()
 // ---
 SDL_Scancode MCHEmul::QtMainWindow::windowsScancode (const QKeyEvent& evnt)
 {
+	// Use Windows scan codes so host text layout and modifiers leave key positions intact.
 	static const std::map <unsigned int, SDL_Scancode> keys =
 	{
 		{ 0x01, SDL_SCANCODE_ESCAPE },
@@ -652,7 +1270,7 @@ SDL_Scancode MCHEmul::QtMainWindow::windowsScancode (const QKeyEvent& evnt)
 	};
 
 	const auto i = keys.find (evnt.nativeScanCode ());
-	return (i == keys.end () ? SDL_SCANCODE_UNKNOWN : (*i).second);
+	return ((i == keys.end ()) ? SDL_SCANCODE_UNKNOWN : (*i).second);
 }
 
 // ---
@@ -667,6 +1285,8 @@ bool MCHEmul::QtMainWindow::pushSDLEvent (SDL_Event& evnt)
 }
 
 // ---
+// Accept keyboard and mouse button/motion events forwarded by the panel.
+// Keep other SDL events on their native path, including controller events.
 #if MCHEMUL_SDL_VERSION == 2
 int SDLCALL MCHEmul::QtMainWindow::filterNativeInput (void*, SDL_Event* evnt)
 {
