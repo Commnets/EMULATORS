@@ -106,6 +106,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindow.cpp" />
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowDebug.cpp" />
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowDevices.cpp" />
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowInput.cpp" />
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowMedia.cpp" />
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowMenus.cpp" />
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowResults.cpp" />
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowView.cpp" />
     <ClInclude Include="..\..\include\QTCONSOLE\QtMainWindow.hpp" />
     <QtRcc Include="qtconsole.qrc" />
   </ItemGroup>

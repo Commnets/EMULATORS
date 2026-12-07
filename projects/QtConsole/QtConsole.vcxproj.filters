@@ -12,6 +12,27 @@
     <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindow.cpp">
       <Filter>Archivos de origen</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowDebug.cpp">
+      <Filter>Archivos de origen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowDevices.cpp">
+      <Filter>Archivos de origen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowInput.cpp">
+      <Filter>Archivos de origen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowMedia.cpp">
+      <Filter>Archivos de origen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowMenus.cpp">
+      <Filter>Archivos de origen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowResults.cpp">
+      <Filter>Archivos de origen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\QTCONSOLE\QtMainWindowView.cpp">
+      <Filter>Archivos de origen</Filter>
+    </ClCompile>
     <ClInclude Include="..\..\include\QTCONSOLE\QtMainWindow.hpp">
       <Filter>Archivos de encabezado</Filter>
     </ClInclude>
