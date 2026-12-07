@@ -58,6 +58,8 @@ namespace MCHEmul
 			/** To create an object from the memory. \n 
 			 	It is really to decompile the memory! (@see MCHEmul::Instruction). */
 			static ByteCode createFromMemory (const Address& a, unsigned int b, Memory* m, Computer* cpu);
+			/** Builds the listing used by the local DECOMPILE command and the Qt inspector. */
+			static InfoStructure decompileMemory (Computer& computer, const Address& start, size_t count);
 
 			std::vector <ByteCodeLine> _lines;
 		};

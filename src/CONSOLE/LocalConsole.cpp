@@ -202,46 +202,18 @@ MCHEmul::InfoStructure MCHEmul::LocalConsole::loadBlocksFile (const std::string&
 // ---
 MCHEmul::InfoStructure MCHEmul::LocalConsole::decompileMemory (const std::string& prms)
 {
-	MCHEmul::InfoStructure result;
-
-	MCHEmul::Strings prmsL = parametersListFrom (prms);
-	if (prmsL.size () != 2)
-	{ 
-		result.add (std::string ("ERROR"), std::string ("Insuficient numberof arguments"));
-
-		return (result);
-	}
-
-	MCHEmul::Address iA = MCHEmul::Address::fromStr (prmsL [0]);
-	if (iA > _emulator -> computer () -> cpu () -> architecture ().longestAddressPossible ())
-	{ 
-		result.add (std::string ("ERROR"), std::string ("Initial address out of memory"));
+	const MCHEmul::Strings arguments = parametersListFrom (prms);
+	if (arguments.size () != 2)
+	{
+		MCHEmul::InfoStructure result;
+		result.add ("ERROR", std::string ("Insuficient numberof arguments"));
 
 		return (result);
 	}
 
-	size_t nB = (size_t) std::atoi (prmsL [1].c_str ());
-	size_t nBA = _emulator -> computer () -> cpu () -> architecture ().numberBytes ();
-	if (iA.size () > nBA || nB > ((size_t) 1 << (MCHEmul::UByte::sizeBits () * nBA)))
-	{ 
-		result.add (std::string ("ERROR"), std::string ("Final address out of memory"));
-
-		return (result);
-	}
-
-	MCHEmul::Assembler::ByteCode cL = MCHEmul::Assembler::ByteCode::createFromMemory 
-		(iA, (unsigned int) nB, _emulator -> computer () -> memory (), _emulator -> computer ());
-	MCHEmul::InfoStructure lns;
-	for (size_t i = 0; i < cL._lines.size (); i++)
-	{ 
-		std::string iP = std::to_string (i);
-		iP = MCHEmul::_CEROS.substr (0, 5 - iP.length ()) + iP;
-		lns.add (iP, cL._lines [i].asString (MCHEmul::UByte::OutputFormat::_HEXA, ' ', 2));
-	}
-
-	result.add (std::string ("ERROR"), std::string ("no errors"));
-	result.add ("CODELINES", lns);
-	return (result);
+	return (MCHEmul::Assembler::ByteCode::decompileMemory
+		(*_emulator -> computer (), MCHEmul::Address::fromStr (arguments [0]),
+		 (size_t) (std::atoi (arguments [1].c_str ()))));
 }
 
 // ---

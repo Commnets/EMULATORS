@@ -23,23 +23,32 @@
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QDialog>
 #include <QtWidgets/QPlainTextEdit>
+#include <QtWidgets/QTreeWidgetItem>
+#include <EMULATORS/Emulator.hpp>
 #include <map>
 #include <set>
 #include <string>
+#include <typeindex>
 #include <vector>
 
+class QCheckBox;
+class QComboBox;
+class QFormLayout;
 class QKeyEvent;
 class QLabel;
+class QLineEdit;
+class QListWidget;
 class QMouseEvent;
+class QPushButton;
+class QSpinBox;
 class QTimer;
 class QTreeWidget;
-class QTreeWidgetItem;
 
 namespace MCHEmul
 {
 	class CommandBuilder;
 	class Computer;
-	class Emulator;
+	class DatasettePeripheral;
 	class Screen;
 
 	/** Provides the main window for an emulator hosted by Qt. \n
@@ -58,7 +67,8 @@ namespace MCHEmul
 
 		/** Realizes the panel and returns the native handle used to construct the emulator's Screen. \n
 			SDL borrows the handle, so the panel must outlive the Screen. */
-		void* screenWindow ();
+		void* screenWindow ()
+							{ return (reinterpret_cast <void*> (_screenPanel -> winId ())); }
 		/** Borrows an initialized emulator. Passing nullptr stops the timer and detaches
 			the dialogs and SDL input filter before the caller destroys the emulator. */
 		void setEmulator (Emulator* emulator);
@@ -74,7 +84,8 @@ namespace MCHEmul
 		virtual bool acceptsEmulatedMouse () const
 							{ return (false); }
 
-		const Computer* computer () const;
+		const Computer* computer () const
+							{ return ((_emulator == nullptr) ? nullptr : _emulator -> computer ()); }
 
 		/** Extension points for machine-specific actions that belong under Devices. */
 		QMenu& inputMenu ()
@@ -95,7 +106,12 @@ namespace MCHEmul
 
 		/** Runs a read-only command through the emulator's command builder and shows the result
 			as a snapshot in the common inspector. Refresh repeats that command on demand. */
-		void showCommandResult (const QString& title, const std::string& command);
+		void showCommandResult (const QString& title, const std::string& command)
+							{ _resultWindow -> showQuery (title, command); }
+
+		/** Runs a machine command without opening the result window. */
+		bool executeMachineCommand (const std::string& command)
+							{ return (_resultWindow -> executeAction (command)); }
 
 		/** Machine-specific policy for one entry in the peripheral catalog. \n
 			A resource identifies an exclusive port or address. Replacement on check is useful
@@ -110,55 +126,100 @@ namespace MCHEmul
 
 		/** Resolves the resource and configuration for this ID before the selector applies
 			any changes. Implementations should inspect existing instances without creating one. */
-		virtual PeripheralConnectionOptions 
-			peripheralConnectionOptions (const Emulator& emulator, int id) const;
+		virtual PeripheralConnectionOptions
+			peripheralConnectionOptions (const Emulator&, int) const
+							{ return (PeripheralConnectionOptions { }); }
+
+		struct PeripheralFileFormat
+		{
+			QString _pattern;
+			std::type_index _type;
+		};
+
+		struct PeripheralFileOptions
+		{
+			QString _label;
+			std::vector <PeripheralFileFormat> _loadFormats;
+			std::vector <PeripheralFileFormat> _saveFormats;
+		};
+
+		/** Describes the formats a connected peripheral can load and save. */
+		virtual PeripheralFileOptions peripheralFileOptions (const IOPeripheral&) const
+							{ return (PeripheralFileOptions { }); }
+
+		struct PrinterInfo
+		{
+			int _id;
+			int _deviceNumber;
+			QString _description;
+			QString _fileName;
+			bool _canFinishPage;
+		};
+
+		virtual std::vector <PrinterInfo> connectedPrinters () const
+							{ return (std::vector <PrinterInfo> ()); }
 
 		/** File menu handlers. */
 		virtual void connectPeripheral ();
-		virtual void loadFile () { }
-		virtual void saveFileAs () { }
-		virtual void exitApplication ();
+		virtual void loadFile ();
+		virtual void saveFileAs ();
+		virtual void exitApplication ()
+							{ close (); }
 
 		/** Control menu handlers. */
 		virtual void runEmulation ();
 		virtual void stopEmulation ();
 		virtual void stepInstruction ();
 		virtual void stepUntilStack ();
-		virtual void softReset ();
-		virtual void hardReset ();
-		virtual void showSpeedSettings () { }
+		virtual void softReset ()
+							{ requestReset (0); }
+		virtual void hardReset ()
+							{ requestReset (2); }
+		virtual void showSpeedSettings ();
 
 		/** Device management handlers. */
-		virtual void showConnectedDevices ();
-		virtual void showDiskDrives () { }
-		virtual void showDatasette () { }
-		virtual void showCartridge () { }
-		virtual void showPrinters () { }
-		virtual void assignJoystick () { }
+		virtual void showConnectedDevices ()
+							{ showCommandResult (tr ("Connected Devices"), "PERIPHERALS"); }
+		virtual void showDatasette ();
+		virtual void showPrinters ();
+		virtual void assignJoystick ();
 		virtual void toggleSound ();
 
 		/** Display and capture handlers. */
 		virtual void toggleCRTEffect ();
-		virtual void configureGrid () { }
-		virtual void saveScreenshot () { }
+		void configureGrid ();
+		virtual void saveScreenshot ();
+
+		/** Supplies the grid color indices supported by the machine. */
+		virtual void fillGridColors (QComboBox& colors) const;
+		/** A checked option supplies the second positional parameter to GRIDON. */
+		virtual QCheckBox* addGridOption (QFormLayout&) const
+							{ return (nullptr); }
 
 		/** Debug tool handlers. */
-		virtual void showCPUInspector ();
-		virtual void editCPURegister () { }
-		virtual void setProgramCounter () { }
-		virtual void showMemoryInspector ();
-		virtual void decompileMemory () { }
-		virtual void analyzeMemory () { }
+		virtual void showCPUInspector ()
+							{ showCommandResult (tr ("CPU"), "CPUSTATUS"); }
+		virtual void editCPURegister ();
+		virtual void setProgramCounter ();
+		virtual void showMemoryInspector ()
+							{ _resultWindow -> showMemory (); }
+		virtual void showMemoryStructure ()
+							{ showCommandResult (tr ("Memory Structure"), "MEMORYSTR"); }
+		virtual void decompileMemory ()
+							{ _resultWindow -> showDecompile (); }
+		virtual void analyzeMemory ()
+							{ showCommandResult (tr ("Memory Analysis"), "MEMORYANALYSIS"); }
 		virtual void showBreakpoints ();
-		virtual void showChipInspector ();
-		virtual void showGraphicsInspector () { }
-		virtual void showInterrupts ();
-		virtual void showTraceSettings () { }
+		virtual void showChipInspector ()
+							{ showCommandResult (tr ("Chips"), "CHIPS"); }
+		virtual void showInterrupts ()
+							{ showCommandResult (tr ("Interrupts"), "INTERRUPTS"); }
 		virtual void showHooks ();
 
 		/** Help menu handlers. */
 		virtual void openUserGuide ();
-		virtual void showCommandReference ();
+		virtual void showCommandReference ()
+							{ showCommandResult (tr ("Command Reference"), "HELP"); }
 		virtual void showAbout ();
 
 		private:
@@ -168,23 +229,93 @@ namespace MCHEmul
 		class ResultWindow final : public QDialog, private CommandExecuter
 		{
 			public:
-			ResultWindow (CommandBuilder* commandBuilder, QWidget* parent);
+			ResultWindow (CommandBuilder* commandBuilder, QtMainWindow& window);
 
 			void setComputer (Computer* computer);
 			void showQuery (const QString& title, const std::string& command);
+			void showDecompile ()
+							{ showRange (RangeMode::_DECOMPILE); }
+			void showMemory ()
+							{ showRange (RangeMode::_MEMORY); }
+			bool executeAction (const std::string& commandText);
+			bool executeAction (const std::string& commandName, const Attributes& parameters, InfoStructure& result);
 
 			private:
+			enum class RangeMode { _NONE, _DECOMPILE, _MEMORY };
+
+			void showRange (RangeMode mode);
+			void presentResult (const QString& title);
 			void refresh ();
+			void refreshRange ();
+			void displayMemory (unsigned int start, unsigned int end, int width);
+			void showRangeError (const QString& message);
 			virtual void manageAnswer (Command* command, const InfoStructure& result) override;
-			virtual void manageErrorInExecution 
-				(Command* command, const InfoStructure& result) override;
+			virtual void manageErrorInExecution
+				(Command* command, const InfoStructure&) override
+							{ _output -> setPlainText (tr ("Could not execute %1.").arg (QString::fromStdString (command -> name ()))); }
 
 			private:
+			QtMainWindow& _window;
 			QPlainTextEdit* _output;
+			QWidget* _rangePanel;
+			QLineEdit* _rangeAddress;
+			QLineEdit* _rangeCount;
+			QLineEdit* _rangeEnd;
+			QComboBox* _rangeLimit;
+			QLabel* _rangeCountLabel;
+			QLabel* _rangeError;
+			QPushButton* _rangeButton;
+			QPushButton* _refreshButton;
 
 			// Implementation
 			Computer* _computer;
 			std::string _command;
+			RangeMode _rangeMode;
+		};
+
+		/** Edits the active breakpoints through the shared console commands. */
+		class BreakpointsWindow final : public QDialog
+		{
+			public:
+			explicit BreakpointsWindow (QtMainWindow& window);
+
+			void refresh (const QString& selection = QString ());
+
+			private:
+			void addBreakpoint ();
+			void removeBreakpoint ();
+			bool changeBreakpoint (const std::string& command, const QString& address,
+				const std::string& successMessage);
+
+			private:
+			QtMainWindow& _window;
+			QListWidget* _breakpoints;
+			QLineEdit* _address;
+			QPushButton* _remove;
+			QLabel* _status;
+		};
+
+		/** Lists and edits the hooks installed in the current computer. */
+		class HooksWindow final : public QDialog
+		{
+			public:
+			explicit HooksWindow (QtMainWindow& window);
+
+			bool refresh (const QString& selection = QString ());
+
+			private:
+			void suggestId ();
+			void addHook ();
+			void removeHook ();
+
+			private:
+			QtMainWindow& _window;
+			QTreeWidget* _hooks;
+			QSpinBox* _id;
+			QLineEdit* _start;
+			QLineEdit* _end;
+			QPushButton* _remove;
+			QLabel* _status;
 		};
 
 		/** Edits the desired peripheral selection separately from the live computer. \n
@@ -204,7 +335,8 @@ namespace MCHEmul
 			/** Updates checkboxes for mutually exclusive variants before they reach the core. */
 			void peripheralChanged (QTreeWidgetItem* item, int column);
 
-			QString peripheralName (int id) const;
+			QString peripheralName (int id) const
+							{ return (tr ("%1 (ID %2)").arg (_rows.at (id) -> text (0)).arg (id)); }
 			std::set <int> selectedIds () const;
 			/** Reports live connections limited to the IDs in the catalog. */
 			std::set <int> connectedIds () const;
@@ -224,8 +356,106 @@ namespace MCHEmul
 			std::set <int> _initialSelection;
 		};
 
+		/** Selects a connected peripheral and the file to load or save. */
+		class PeripheralFileDialog final : public QDialog
+		{
+			public:
+			enum class Mode { _LOAD, _SAVE_AS };
+
+			PeripheralFileDialog (QtMainWindow& window, Emulator& emulator, Mode mode);
+
+			private:
+			virtual void accept () override;
+			const IOPeripheral* selectedPeripheral () const;
+			void browse ();
+			void browseSaveFile (const IOPeripheral& peripheral);
+			void saveSelectedFile (const IOPeripheral& peripheral);
+			void updateSelection ();
+
+			private:
+			QtMainWindow& _window;
+			Emulator& _emulator;
+			const Mode _mode;
+			QComboBox* _peripherals;
+			QLineEdit* _file;
+			QPushButton* _browse;
+			QPushButton* _apply;
+			QLabel* _status;
+		};
+
+		/** Keeps the tape controls available while the computer is waiting for input. */
+		class DatasetteWindow final : public QDialog
+		{
+			public:
+			explicit DatasetteWindow (QtMainWindow& window);
+
+			private:
+			DatasettePeripheral* connectedDatasette () const;
+			std::map <QString, int> transportCommands (const DatasettePeripheral& datasette) const;
+			void updateStatus ();
+			void pressButton (const QString& name);
+
+			private:
+			QtMainWindow& _window;
+			QLabel* _media;
+			QLabel* _position;
+			QLabel* _motor;
+			QLabel* _status;
+			std::map <QString, QPushButton*> _buttons;
+		};
+
+		/** Controls the output of one connected printer without borrowing the peripheral. */
+		class PrintersWindow final : public QDialog
+		{
+			public:
+			explicit PrintersWindow (QtMainWindow& window);
+
+			void refresh ();
+
+			private:
+			bool selectedPrinter (PrinterInfo& printer) const;
+			void updateSelection ();
+			void openOutputFolder ();
+			void finishPage ();
+
+			private:
+			QtMainWindow& _window;
+			QComboBox* _printers;
+			QLabel* _fileName;
+			QPushButton* _openFolder;
+			QPushButton* _finishPage;
+			QLabel* _status;
+		};
+
+		/** Displays the detected joysticks and edits one assignment at a time. */
+		class JoystickAssignmentWindow final : public QDialog
+		{
+			public:
+			explicit JoystickAssignmentWindow (QtMainWindow& window);
+
+			bool refresh ();
+
+			private:
+			void applyAssignment ();
+
+			private:
+			QtMainWindow& _window;
+			QTreeWidget* _joysticks;
+			QSpinBox* _source;
+			QSpinBox* _destination;
+			QLabel* _status;
+		};
+
 		void requestReset (unsigned int level);
+		void setSpeedPercent (int percent, bool custom);
+		void updateSpeedMenu ();
 		void createMenus ();
+		void createDebugActions (QMenu& menu);
+		void updateDebugActions ();
+		void configureDebug (bool interrupts);
+		bool runDebugCommand (const std::string& name, const Attributes& parameters = { });
+		const CPU* stoppedCPU () const;
+		QString hexadecimalDigits (const QString& text) const;
 
 		/** Chooses the initial panel size using the monitor work area and device pixel ratio. */
 		void sizeForScreen (const Screen& screen);
@@ -233,6 +463,9 @@ namespace MCHEmul
 		void runEmulationSlice ();
 		void updateControlActions ();
 		void updateDeviceActions ();
+		QString savePattern (const IOPeripheral& peripheral) const;
+		void updateSaveAsAction ();
+		void updateGridAction ();
 		void updatePerformanceStatus ();
 
 		bool routeKey (const QKeyEvent& evnt);
@@ -255,14 +488,26 @@ namespace MCHEmul
 		QWidget* _screenPanel; // Owned by QMainWindow.
 		QLabel* _performanceLabel; // Owned by the status bar.
 		QAction* _connectAction; // Owned by the File menu.
+		QAction* _loadAction;
+		QAction* _saveAsAction;
+		QAction* _datasetteAction;
+		QAction* _assignJoystickAction;
 		QAction* _runAction; // Owned by the Control menu.
 		QAction* _stopAction;
 		QAction* _stepInstructionAction;
 		QAction* _stepUntilStackAction;
 		QAction* _softResetAction;
 		QAction* _hardResetAction;
+		QMenu* _speedMenu; // Owned by the Control menu.
+		QAction* _otherSpeedAction;
 		QAction* _soundAction; // Owned by the Audio menu.
 		QAction* _crtEffectAction; // Owned by the View menu.
+		QAction* _gridAction;
+		QAction* _saveScreenshotAction;
+		QAction* _debugOnAction;
+		QAction* _debugOffAction;
+		QAction* _debugIntOnAction;
+		QAction* _debugIntOffAction;
 		std::vector <QAction*> _queryActions; // Owned by their menus.
 		QMenu* _inputMenu; // Owned by the Devices menu.
 		QMenu* _audioMenu;
@@ -276,8 +521,16 @@ namespace MCHEmul
 
 		// Implementation
 		QPointer <PeripheralSelector> _peripheralSelector;
+		QPointer <PeripheralFileDialog> _fileDialog;
+		QPointer <DatasetteWindow> _datasetteWindow;
+		QPointer <BreakpointsWindow> _breakpointsWindow;
+		QPointer <HooksWindow> _hooksWindow;
+		QPointer <PrintersWindow> _printersWindow;
+		QPointer <JoystickAssignmentWindow> _joystickAssignmentWindow;
 		std::set <SDL_Scancode> _pressedKeys;
 		bool _leftButtonPressed;
+		unsigned int _preferredGridColor;
+		int _customSpeedPercent; // Zero when a preset is selected.
 		static thread_local bool _pushingPanelInput; // Marks events forwarded through the native SDL filter.
 	};
 

@@ -59,6 +59,9 @@ namespace MCHEmul
 			The format of the final file will depend on the extension of the file name requested. \n
 			It can be PNG, JPG or BMP. Any other requested extension will fail. */
 		bool takePicture (const std::string& fN) const;
+		/** Recompose the last presented frame with the current display effect at native resolution. \n
+			Returns an ARGB8888 surface owned by the caller, or nullptr if unavailable. */
+		SDL_Surface* capturePicture () const;
 
 		/** To activate or desactivate to draw a possible grid.
 			That grid can be in many differenty ways which is something to be decided in the implementation. */
@@ -170,12 +173,12 @@ namespace MCHEmul
 
 		private:
 		bool adaptToFrameBuffer ();
-		/** Capture at four times the texture dimensions. \n
-			Returns a newly allocated surface owned by the caller, or nullptr on failure. */
+		bool drawFrame (bool crt, unsigned char backgroundAlpha) const;
+		/** Use native resolution for presentation, or the original 4x texture capture for commands. */
 #if MCHEMUL_SDL_VERSION == 2
-		SDL_Surface* capturePictureSDL2 () const;
+		SDL_Surface* capturePictureSDL2 (bool presentation) const;
 #elif MCHEMUL_SDL_VERSION == 3
-		SDL_Surface* capturePictureSDL3 () const;
+		SDL_Surface* capturePictureSDL3 (bool presentation) const;
 #endif
 
 		protected:
@@ -206,6 +209,7 @@ namespace MCHEmul
 		/** To indicate that the graphics at chip level are ready
 			and the screen can be actualized. */
 		bool _graphicsReady;
+		bool _framePresented;
 
 		/** Related with the graphics. \n
 			The context is null by default and it has to be defined depending on every computer emulator. */

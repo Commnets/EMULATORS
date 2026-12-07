@@ -45,9 +45,9 @@ Notes: If the interrupt does not exist, an error will be generated.
 Enables deep debugging of the computer.  
 Parameters:  
 => FILENAME (mandatory): Path of the output file.  
-=> YES|NO (mandatory): Trace CPU execution (NO overwrites file, YES appends).  
+=> YES|NO (mandatory): Whether to trace CPU execution.
 => [YES|NO] (optional): Whether to append if the file exists.  
-=> [D:DIR1-DIR2] (optional): Limit tracing to an address range.  
+=> [D:DIR1-DIR2] (optional): Limit CPU tracing to an inclusive program counter range.
 => [ALLCHIP|C:...] (optional): Chips to trace.  
 => [ALLIO|I:...] (optional): Devices to trace.  
 => [ALLMEM|M:...] (optional): Memory units to trace.  
@@ -60,7 +60,7 @@ Notes: Cannot be used if interrupt debugging is active.
 Enables debugging of interrupts only.  
 Parameters:  
 => FILENAME (mandatory): Path of the output file.  
-=> [YES|NO] (optional): Append (YES) or overwrite (NO, default).  
+=> [YES|NO] (optional): Append (YES) or overwrite (NO, default) on the first recorded interrupt. Later interrupts in the same session always append.
 Notes: Cannot be used if deep debugging is active.  
 ;IDEBUGOFF  
 Disables interrupt debugging.  

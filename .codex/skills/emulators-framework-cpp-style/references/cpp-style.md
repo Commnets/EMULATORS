@@ -464,11 +464,10 @@ Use uppercase field names. For nested objects, build nested `InfoStructure` valu
 
 ## Inline Methods
 
-Define simple one-instruction methods directly inside the class, without an explicit `inline` keyword or a separate declaration and definition. The signature occupies its own line. Put the complete body on the following line, prefixed by exactly seven literal tabs from column zero. Never put the body on the signature line. This also applies to an empty body and to a compact forwarding call with a cached base plus an offset:
+Define simple one-instruction methods directly inside the class, without an explicit `inline` keyword or a separate declaration and definition. The signature occupies its own line. Put the complete body on the following line, prefixed by exactly seven literal tabs from column zero. Use this layout for a compact forwarding call with a cached base plus an offset as well. Put an empty `{ }` body on the same line as the signature; document its contract above the signature. For example:
 
 ```cpp
-virtual void whenReading (const Address& a, size_t nB) const
-							{ }
+virtual void whenReading (const Address& a, size_t nB) const { }
 int id () const
 							{ return (_id); }
 void setActive (bool a)

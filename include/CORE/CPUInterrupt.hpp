@@ -173,6 +173,12 @@ namespace MCHEmul
 		// To manage the debug for interruptions...
 		static bool debug ()
 							{ return (_debug); }
+		static bool debug (const Computer* computer)
+							{ return (_debug && _computer == computer); }
+		static bool debugStopPending ()
+							{ return (_debugOffWhenFinishes); }
+		/** Releases the interrupt trace association before the computer is destroyed. */
+		static void releaseDebug (const Computer* computer);
 		/** To activate or desactivate the debug of the code for the interruptions (all). \n
 			The debug for interruptions is incompatible with the deepDebug.
 			When that one is activated this other one can not. \n 

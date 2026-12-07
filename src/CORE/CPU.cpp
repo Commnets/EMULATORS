@@ -1123,7 +1123,7 @@ void MCHEmul::CPU::debugInstructionWaiting () const
 {
 	assert (_deepDebugFile != nullptr);
 
-	if (_programCounter < _debugLimitsInit &&
+	if (_programCounter < _debugLimitsInit ||
 		_programCounter > _debugLimitsEnd)
 		return; // Nothing to do...
 
@@ -1136,7 +1136,7 @@ void MCHEmul::CPU::debugInstructionNoExists (unsigned int nI)
 {
 	assert (_deepDebugFile != nullptr);
 
-	if (_programCounter < _debugLimitsInit &&
+	if (_programCounter < _debugLimitsInit ||
 		_programCounter > _debugLimitsEnd)
 		return; // Nothing to do...
 

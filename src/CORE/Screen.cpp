@@ -18,7 +18,7 @@ MCHEmul::Screen::Screen (const std::string& n, int id,
 		hz / (double) (unsigned int) hz),
 	  _graphicalChip (nullptr),
 	  _window (nullptr), _renderer (nullptr), _texture (nullptr),
-	  _graphicsReady (false),
+	  _graphicsReady (false), _framePresented (false),
 	  _graphicsDef (), _defaultGraphicDef () // Must be defined in every screen emulation is needed...
 {
 	assert (_hertzs > 0);
@@ -149,7 +149,8 @@ MCHEmul::Screen::Screen (const std::string& n, int id,
 	}
 
 #if MCHEMUL_SDL_VERSION == 2
-	result = SDL_SetTextureBlendMode (_texture, SDL_BLENDMODE_BLEND) == 0;
+	result = SDL_SetTextureBlendMode (_texture, SDL_BLENDMODE_BLEND) == 0 &&
+		SDL_SetTextureScaleMode (_texture, SDL_ScaleModeNearest) == 0;
 #elif MCHEMUL_SDL_VERSION == 3
 	result = SDL_SetTextureBlendMode (_texture, SDL_BLENDMODE_BLEND) &&
 		SDL_SetTextureScaleMode (_texture, SDL_SCALEMODE_NEAREST);
@@ -184,39 +185,17 @@ void MCHEmul::Screen::setCRTEffect (bool a)
 	if (_texture == nullptr)
 		return; // Construction failed; initialize will report the error.
 
+	// Keep the last uploaded frame available when the effect is changed while paused.
 #if MCHEMUL_SDL_VERSION == 2
-	SDL_SetHintWithPriority (SDL_HINT_RENDER_SCALE_QUALITY,
-		a ? "linear" : "nearest", SDL_HINT_OVERRIDE);
-
-	// SDL2 applies the hint when creating the texture. Keep the old one until ready.
-	SDL_Texture* texture = SDL_CreateTexture (_renderer, SDL_PIXELFORMAT_ARGB8888,
-		SDL_TEXTUREACCESS_STREAMING, (int) _screenColumns, (int) _screenRows);
-	if (texture == nullptr)
-	{
-		_error = MCHEmul::_DEVICE_ERROR;
-
-		return;
-	}
-
-	if (SDL_SetTextureBlendMode (texture, SDL_BLENDMODE_BLEND) != 0)
-	{
-		SDL_DestroyTexture (texture);
-
-		_error = MCHEmul::_DEVICE_ERROR;
-
-		return;
-	}
-
-	SDL_DestroyTexture (_texture);
-	_texture = texture;
+	if (SDL_SetTextureScaleMode (_texture, a ? SDL_ScaleModeLinear : SDL_ScaleModeNearest) != 0)
 #elif MCHEMUL_SDL_VERSION == 3
 	if (!SDL_SetTextureScaleMode (_texture, a ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST))
+#endif
 	{
 		_error = MCHEmul::_DEVICE_ERROR;
 
 		return;
 	}
-#endif
 
 	_CRTActive = a;
 }
@@ -232,9 +211,9 @@ bool MCHEmul::Screen::takePicture (const std::string& fN) const
 		return (false);
 
 #if MCHEMUL_SDL_VERSION == 2
-	SDL_Surface* surface = capturePictureSDL2 ();
+	SDL_Surface* surface = capturePictureSDL2 (false);
 #elif MCHEMUL_SDL_VERSION == 3
-	SDL_Surface* surface = capturePictureSDL3 ();
+	SDL_Surface* surface = capturePictureSDL3 (false);
 #endif
 	if (surface == nullptr)
 		return (false);
@@ -260,6 +239,19 @@ bool MCHEmul::Screen::takePicture (const std::string& fN) const
 	SDL_DestroySurface (surface);
 #endif
 	return (result);
+}
+
+// ---
+SDL_Surface* MCHEmul::Screen::capturePicture () const
+{
+	if (!_framePresented)
+		return (nullptr);
+
+#if MCHEMUL_SDL_VERSION == 2
+	return (capturePictureSDL2 (true));
+#elif MCHEMUL_SDL_VERSION == 3
+	return (capturePictureSDL3 (true));
+#endif
 }
 
 // ---
@@ -323,36 +315,12 @@ bool MCHEmul::Screen::simulate (MCHEmul::CPU* cpu)
 			(int) (_graphicalChip -> screenMemory () -> columns () * sizeof (unsigned int)));
 #endif
 
-		// Draw the CRT lines first, then blend the partially transparent framebuffer.
+		result = result && drawFrame (_CRTActive, 0x00);
 #if MCHEMUL_SDL_VERSION == 2
-		result = result && SDL_SetRenderDrawColor (_renderer, 0x00, 0x00, 0x00, 0x00) == 0 &&
-			SDL_RenderClear (_renderer) == 0;
-#elif MCHEMUL_SDL_VERSION == 3
-		result = result && SDL_SetRenderDrawColor (_renderer, 0x00, 0x00, 0x00, 0x00) &&
-			SDL_RenderClear (_renderer);
-#endif
-		if (result && _CRTActive)
-		{
-#if MCHEMUL_SDL_VERSION == 2
-			result = SDL_SetRenderDrawColor (_renderer, 0x30, 0x30, 0x30, 0xe0) == 0;
-#elif MCHEMUL_SDL_VERSION == 3
-			result = SDL_SetRenderDrawColor (_renderer, 0x30, 0x30, 0x30, 0xe0);
-#endif
-			for (int i = 0; result && i < (int) _screenRows; i += 2)
-#if MCHEMUL_SDL_VERSION == 2
-				result = SDL_RenderDrawLine (_renderer, 0, i, (int) _screenColumns, i) == 0;
-#elif MCHEMUL_SDL_VERSION == 3
-				result = SDL_RenderLine (_renderer, 0.0f, (float) i, (float) _screenColumns, (float) i);
-#endif
-		}
-
-#if MCHEMUL_SDL_VERSION == 2
-		result = result && SDL_RenderCopy (_renderer, _texture, nullptr, nullptr) == 0;
 		if (result)
 			SDL_RenderPresent (_renderer);
 #elif MCHEMUL_SDL_VERSION == 3
-		result = result && SDL_RenderTexture (_renderer, _texture, nullptr, nullptr) &&
-			SDL_RenderPresent (_renderer);
+		result = result && SDL_RenderPresent (_renderer);
 #endif
 
 		if (!result)
@@ -362,6 +330,7 @@ bool MCHEmul::Screen::simulate (MCHEmul::CPU* cpu)
 			return (false);
 		}
 
+		_framePresented = true;
 		_graphicsReady = false;
 
 		_clock.countCycles (1);
@@ -425,6 +394,7 @@ bool MCHEmul::Screen::adaptToFrameBuffer ()
 
 #if MCHEMUL_SDL_VERSION == 2
 	bool result = SDL_SetTextureBlendMode (texture, SDL_BLENDMODE_BLEND) == 0 &&
+		SDL_SetTextureScaleMode (texture, _CRTActive ? SDL_ScaleModeLinear : SDL_ScaleModeNearest) == 0 &&
 		SDL_RenderSetLogicalSize (_renderer, (int) columns, (int) rows) == 0;
 #elif MCHEMUL_SDL_VERSION == 3
 	bool result = SDL_SetTextureBlendMode (texture, SDL_BLENDMODE_BLEND) &&
@@ -444,26 +414,61 @@ bool MCHEmul::Screen::adaptToFrameBuffer ()
 
 	SDL_DestroyTexture (_texture);
 	_texture = texture;
+	_framePresented = false;
 	_screenColumns = columns;
 	_screenRows = rows;
 
 	return (true);
 }
 
+// ---
+bool MCHEmul::Screen::drawFrame (bool crt, unsigned char backgroundAlpha) const
+{
+	// Blend the partially transparent framebuffer over the CRT lines in both targets.
+#if MCHEMUL_SDL_VERSION == 2
+	bool result = SDL_SetRenderDrawColor (_renderer, 0x00, 0x00, 0x00, backgroundAlpha) == 0 &&
+		SDL_RenderClear (_renderer) == 0;
+#elif MCHEMUL_SDL_VERSION == 3
+	bool result = SDL_SetRenderDrawColor (_renderer, 0x00, 0x00, 0x00, backgroundAlpha) &&
+		SDL_RenderClear (_renderer);
+#endif
+	if (result && crt)
+	{
+#if MCHEMUL_SDL_VERSION == 2
+		result = SDL_SetRenderDrawColor (_renderer, 0x30, 0x30, 0x30, 0xe0) == 0;
+#elif MCHEMUL_SDL_VERSION == 3
+		result = SDL_SetRenderDrawColor (_renderer, 0x30, 0x30, 0x30, 0xe0);
+#endif
+		for (int i = 0; result && i < (int) _screenRows; i += 2)
+#if MCHEMUL_SDL_VERSION == 2
+			result = SDL_RenderDrawLine (_renderer, 0, i, (int) _screenColumns, i) == 0;
+#elif MCHEMUL_SDL_VERSION == 3
+			result = SDL_RenderLine (_renderer, 0.0f, (float) i, (float) _screenColumns, (float) i);
+#endif
+	}
+
+#if MCHEMUL_SDL_VERSION == 2
+	return (result && SDL_RenderCopy (_renderer, _texture, nullptr, nullptr) == 0);
+#elif MCHEMUL_SDL_VERSION == 3
+	return (result && SDL_RenderTexture (_renderer, _texture, nullptr, nullptr));
+#endif
+}
+
 #if MCHEMUL_SDL_VERSION == 2
 // ---
-SDL_Surface* MCHEmul::Screen::capturePictureSDL2 () const
+SDL_Surface* MCHEmul::Screen::capturePictureSDL2 (bool presentation) const
 {
 	if (_renderer == nullptr || _texture == nullptr)
 		return (nullptr);
 
+	const int scale = presentation ? 1 : 4;
 	int w, h;
 	unsigned int format;
 	if (SDL_QueryTexture (_texture, &format, nullptr, &w, &h) != 0 ||
-		w <= 0 || h <= 0 || w > std::numeric_limits <int>::max () / 4 ||
-		h > std::numeric_limits <int>::max () / 4)
+		w <= 0 || h <= 0 || w > std::numeric_limits <int>::max () / scale ||
+		h > std::numeric_limits <int>::max () / scale)
 		return (nullptr);
-	w *= 4; h *= 4;
+	w *= scale; h *= scale;
 
 	unsigned char r, g, b, a;
 	if (SDL_GetRenderDrawColor (_renderer, &r, &g, &b, &a) != 0)
@@ -479,11 +484,8 @@ SDL_Surface* MCHEmul::Screen::capturePictureSDL2 () const
 		return (nullptr);
 	}
 
-	// Blend onto known transparent pixels rather than uninitialized target contents.
 	SDL_Surface* surface = nullptr;
-	bool result = SDL_SetRenderDrawColor (_renderer, 0, 0, 0, 0) == 0 &&
-		SDL_RenderClear (_renderer) == 0 &&
-		SDL_RenderCopy (_renderer, _texture, nullptr, nullptr) == 0;
+	bool result = drawFrame (presentation && _CRTActive, presentation ? 0xff : 0x00);
 	if (result)
 	{
 		surface = SDL_CreateRGBSurfaceWithFormat (0, w, h, 32, format);
@@ -507,18 +509,19 @@ SDL_Surface* MCHEmul::Screen::capturePictureSDL2 () const
 }
 #elif MCHEMUL_SDL_VERSION == 3
 // ---
-SDL_Surface* MCHEmul::Screen::capturePictureSDL3 () const
+SDL_Surface* MCHEmul::Screen::capturePictureSDL3 (bool presentation) const
 {
 	if (_renderer == nullptr || _texture == nullptr)
 		return (nullptr);
 
+	const int scale = presentation ? 1 : 4;
 	float width, height;
 	if (!SDL_GetTextureSize (_texture, &width, &height) ||
 		width <= 0.0f || height <= 0.0f ||
-		(double) width > (double) (std::numeric_limits <int>::max () / 4) ||
-		(double) height > (double) (std::numeric_limits <int>::max () / 4))
+		(double) width > (double) (std::numeric_limits <int>::max () / scale) ||
+		(double) height > (double) (std::numeric_limits <int>::max () / scale))
 		return (nullptr);
-	int w = (int) width * 4, h = (int) height * 4;
+	int w = (int) width * scale, h = (int) height * scale;
 	SDL_PropertiesID properties = SDL_GetTextureProperties (_texture);
 	if (properties == 0)
 		return (nullptr);
@@ -541,14 +544,20 @@ SDL_Surface* MCHEmul::Screen::capturePictureSDL3 () const
 		return (nullptr);
 	}
 
-	// Logical presentation belongs to each target in SDL3. Capture the entire enlarged texture.
+	// The temporary target matches the frame proportions, so it needs no letterboxing.
 	SDL_Surface* surface = nullptr;
 	bool result = SDL_SetRenderLogicalPresentation (_renderer, w, h, SDL_LOGICAL_PRESENTATION_DISABLED) &&
-		SDL_SetRenderDrawColor (_renderer, 0, 0, 0, 0) && SDL_RenderClear (_renderer) &&
-		SDL_RenderTexture (_renderer, _texture, nullptr, nullptr);
+		drawFrame (presentation && _CRTActive, presentation ? 0xff : 0x00);
 	if (result)
 	{
 		surface = SDL_RenderReadPixels (_renderer, nullptr);
+		if (presentation && surface != nullptr && surface -> format != SDL_PIXELFORMAT_ARGB8888)
+		{
+			SDL_Surface* converted = SDL_ConvertSurface (surface, SDL_PIXELFORMAT_ARGB8888);
+			SDL_DestroySurface (surface);
+			surface = converted;
+		}
+
 		result = surface != nullptr;
 	}
 

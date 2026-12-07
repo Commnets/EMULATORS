@@ -154,9 +154,12 @@ std::tuple <MCHEmul::ComputerHook*, std::string>
 // ---
 void MCHEmul::ComputerHooksPool::removeHook (unsigned int id)
 {
-	MCHEmul::ComputerHooksMap::const_iterator i = _hooks.find (id);
-	if (i != _hooks.end ())
-		_hooks.erase (i);
+	const auto hook = _hooks.find (id);
+	if (hook != _hooks.end ())
+	{
+		delete (hook -> second);
+		_hooks.erase (hook);
+	}
 }
 
 // ---

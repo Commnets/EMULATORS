@@ -89,7 +89,11 @@ void MCHEmul::CPUInterrupt::setInExecution (bool i)
 					_computer -> cpu () -> architecture ().longestAddressPossible (),
 					true, 
 					{ -1 } /* all chips. */, { -1 } /* all io. */, { -1 } /** all memory. */, _addDebugInfo))
+			{
+				// Apply the requested file policy only on the first successful open.
+				_addDebugInfo = true;
 				debugStartingToDebugInterrupt ();
+			}
 		}
 	}
 	else
@@ -104,15 +108,7 @@ void MCHEmul::CPUInterrupt::setInExecution (bool i)
 			_computer -> desactivateDeepDebug (); // ...deactivate the deep debug...
 
 			if (_debugOffWhenFinishes)
-			{ 
-				_debug = false;
-
-				_debugOffWhenFinishes = false;
-
-				_debugFileName = "";
-
-				_computer = nullptr;
-			}
+				releaseDebug (_computer);
 		}
 	}
 }
@@ -161,6 +157,18 @@ MCHEmul::InfoStructure MCHEmul::CPUInterrupt::getInfoStructure () const
 }
 
 // ---
+void MCHEmul::CPUInterrupt::releaseDebug (const MCHEmul::Computer* computer)
+{
+	if (!debug (computer))
+		return;
+
+	_debug = false;
+	_debugOffWhenFinishes = false;
+	_debugFileName.clear ();
+	_computer = nullptr;
+}
+
+// ---
 bool MCHEmul::CPUInterrupt::activateDebug (MCHEmul::Computer* c, const std::string& nF, bool a)
 { 
 	assert (c != nullptr);
@@ -189,24 +197,13 @@ bool MCHEmul::CPUInterrupt::desactivateDebug (MCHEmul::Computer* c)
 { 
 	assert (c != nullptr);
 
-	// If it is already debugging...
-	if (!_debug)
-		return (false); // ...no activation will be possible...
+	if (!debug (c))
+		return (false);
 
-	if (_computer -> deepDebug ())
+	if (c -> deepDebug ())
 		_debugOffWhenFinishes = true;
 	else
-	{
-		_computer -> desactivateDeepDebug (); // ...deactivate the deep debug...
-
-		_debug = false;
-
-		_debugOffWhenFinishes = false;
-
-		_debugFileName = "";
-
-		_computer = nullptr;
-	}
+		releaseDebug (c);
 
 	return (true);
 }

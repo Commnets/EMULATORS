@@ -160,9 +160,20 @@ MCHEmul::FileData* MCHEmul::Emulator::connectDataToPeripheral (const std::string
 		if (!p -> connectData (result))
 			return (nullptr); // There might have been created the data,
 							  // but a nullptr is returns as nothing can be reused...
+
+		_mountedFiles.insert_or_assign (id, MountedFile { fN, typeid (*result) });
 	}
 
 	return (result);
+}
+
+// ---
+const MCHEmul::Emulator::MountedFile* MCHEmul::Emulator::mountedFile (int id) const
+{
+	const auto file = _mountedFiles.find (id);
+
+	return (file != _mountedFiles.end () && _computer != nullptr && _computer -> peripheral (id) != nullptr
+		? &file -> second : nullptr);
 }
 
 // ---
@@ -186,6 +197,8 @@ MCHEmul::FileData* MCHEmul::Emulator::createEmptyDataInPeripheral (const std::st
 	}
 	else if (!p -> connectData (result))
 		result = nullptr;
+	else
+		_mountedFiles.erase (id);
 
 	return (result);
 }
@@ -225,6 +238,31 @@ bool MCHEmul::Emulator::clearPeripheralData ()
 		_fileReader -> clearFilesInMemory ();
 
 		result = true;
+	}
+
+	return (result);
+}
+
+// ---
+bool MCHEmul::Emulator::disconnectPeripheral (int id)
+{
+	const bool result = _computer -> disconnectPeripheral (id);
+	if (_computer -> peripheral (id) == nullptr)
+		_mountedFiles.erase (id);
+
+	return (result);
+}
+
+// ---
+bool MCHEmul::Emulator::disconnectAllPeripherals ()
+{
+	const bool result = _computer -> disconnectAllPeripherals ();
+	for (auto file = _mountedFiles.begin (); file != _mountedFiles.end (); )
+	{
+		if (_computer -> peripheral (file -> first) == nullptr)
+			file = _mountedFiles.erase (file);
+		else
+			++file;
 	}
 
 	return (result);

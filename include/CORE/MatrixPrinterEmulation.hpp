@@ -158,6 +158,12 @@ namespace MCHEmul
 		void closeCurrentPage () 
 							{ closePage (_page); setNewPage (++_page); moveHeadTo (0, 0); }
 
+		const std::string& printerFileName () const
+							{ return (_printerFileName); }
+		/** Whether a user-requested page break can be written safely. */
+		virtual bool canFinishPage () const
+							{ return (false); }
+
 		/** To get a reference to the printer file. */
 		const std::ofstream& printerFile () const
 							{ return (_printerFile); }
@@ -328,6 +334,10 @@ namespace MCHEmul
 							{ _configuration._description = "Basic Postscript Matrix Emulation"; }
 
 		protected:
+		/** PostScript page commands need the prologue emitted on the first print. */
+		bool hasStartedOutput () const
+							{ return (!_firstChar && printerFile ().is_open () && printerFile ().good ()); }
+
 		/** The main postscript routines are copied.
 			The fine defining everything is: PSBasic.ps. \n
 			It has to exist in the directory where the application is running. */

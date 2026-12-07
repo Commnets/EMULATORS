@@ -17,6 +17,8 @@
 #include <CORE/incs.hpp>
 #include <ASSEMBLER/incs.hpp>
 #include <COMMS/System.hpp>
+#include <map>
+#include <typeindex>
 
 namespace MCHEmul
 {
@@ -215,6 +217,15 @@ namespace MCHEmul
 		/** Connect the data to a peripheral, building up the data. 
 			Returns a reference to the data loaded and nullptr if error or nothing. */
 		FileData* connectDataToPeripheral (const std::string& fN, int id);
+
+		struct MountedFile
+		{
+			std::string _fileName;
+			std::type_index _type;
+		};
+
+		/** Returns the last file successfully loaded into the connected peripheral. */
+		const MountedFile* mountedFile (int id) const;
 		/** To create a basic empty data in a peripheral. \n
 			Not all peripherals accept this. \n
 			If the file requested already existed, it would be then deleted and replaced by the new one. \n
@@ -228,11 +239,9 @@ namespace MCHEmul
 		/** To clear the peripheral data. */
 		bool clearPeripheralData ();
 		/** To disconnect the peripherals. */
-		bool disconnectPeripheral (int id)
-							{ return (_computer -> disconnectPeripheral (id)); }
+		bool disconnectPeripheral (int id);
 		/** Same but all. */
-		bool disconnectAllPeripherals ()
-							{ return (_computer -> disconnectAllPeripherals ()); }
+		bool disconnectAllPeripherals ();
 
 		// Loading programs directly into the memory...
 		/** To load a binary file. \n
@@ -304,6 +313,9 @@ namespace MCHEmul
 		mutable FileIO* _fileReader;
 		mutable bool _running;
 		unsigned int _error;
+
+		private:
+		std::map <int, MountedFile> _mountedFiles;
 	};
 }
 

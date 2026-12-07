@@ -67,6 +67,8 @@ namespace MCHEmul
 		/** Detect when one the main keys is pressed (PLAY, RECORD, F.FWD, REW). */
 		bool noKeyPressed () const
 							{ return (_noKeyPressed); }
+		bool motorOff () const
+							{ return (_motorOff); }
 
 		virtual bool initialize () override;
 		virtual bool finalize () override
@@ -98,10 +100,6 @@ namespace MCHEmul
 		virtual InfoStructure getInfoStructure () const override;
 
 		protected:
-		/** To be used from the classes inherint this one. 
-			The methods are the opposite ones to the public ones. */
-		bool motorOff () const
-							{ return (_motorOff); }
 		/** The method receives the value read, 
 			and the clock cycle when that happened */
 		inline void setRead (bool v);
@@ -324,6 +322,12 @@ namespace MCHEmul
 			At the b eginning the status is _STOPEED. */
 		Status status () const
 							{ return (_status); }
+
+		/** Position in the mounted tape, without building a copy of its data for inspection. */
+		size_t dataCounter () const
+							{ return (_dataCounter); }
+		size_t elementCounter () const
+							{ return (_elementCounter); }
 
 		virtual bool initialize () override;
 

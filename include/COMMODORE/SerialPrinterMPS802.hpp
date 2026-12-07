@@ -309,6 +309,10 @@ namespace COMMODORE
 		virtual void desactivateAllFunctions () override
 							{ _activeFunction = Function::_NONE; _businessMode = false; }
 
+		/** Buffered text or formatter data must be processed before closing the page. */
+		virtual bool canFinishPage () const override
+							{ return (hasStartedOutput () && _lineUnderConstruction.empty ()); }
+
 		private:
 		/** The main postscript routines are copied. */
 		virtual void firstTimePrinting (unsigned char chr) override;

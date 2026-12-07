@@ -170,3 +170,41 @@ MCHEmul::Assembler::ByteCode MCHEmul::Assembler::ByteCode::createFromMemory
 
 	return (result);
 }
+
+// ---
+MCHEmul::InfoStructure MCHEmul::Assembler::ByteCode::decompileMemory
+	(MCHEmul::Computer& computer, const MCHEmul::Address& start, size_t count)
+{
+	MCHEmul::InfoStructure result;
+	const MCHEmul::CPUArchitecture& architecture = computer.cpu () -> architecture ();
+	if (start > architecture.longestAddressPossible ())
+	{
+		result.add ("ERROR", std::string ("Initial address out of memory"));
+
+		return (result);
+	}
+
+	const size_t addressBytes = architecture.numberBytes ();
+	if (start.size () > addressBytes ||
+		count > ((size_t) 1 << (MCHEmul::UByte::sizeBits () * addressBytes)))
+	{
+		result.add ("ERROR", std::string ("Final address out of memory"));
+
+		return (result);
+	}
+
+	const MCHEmul::Assembler::ByteCode code = createFromMemory
+		(start, (unsigned int) (count), computer.memory (), &computer);
+	MCHEmul::InfoStructure lines;
+	for (size_t i = 0; i < code._lines.size (); i++)
+	{
+		std::string key = std::to_string (i);
+		key = MCHEmul::_CEROS.substr (0, 5 - key.length ()) + key;
+		lines.add (key, code._lines [i].asString (MCHEmul::UByte::OutputFormat::_HEXA, ' ', 2));
+	}
+
+	result.add ("ERROR", std::string ("no errors"));
+	result.add ("CODELINES", lines);
+
+	return (result);
+}

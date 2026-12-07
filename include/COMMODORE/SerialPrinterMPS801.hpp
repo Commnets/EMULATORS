@@ -85,6 +85,11 @@ namespace COMMODORE
 		virtual void desactivateFunction (unsigned char f) override;
 		virtual void desactivateAllFunctions () override;
 
+		/** A partially received positioning or graphics command must finish on this page. */
+		virtual bool canFinishPage () const override
+							{ return (hasStartedOutput () && !_settingTab &&
+								  !_setSpecificDotAddress && !_repeatGraphic); }
+
 		private:
 		/** The main postscript routines are copied. */
 		virtual void firstTimePrinting (unsigned char chr) override;

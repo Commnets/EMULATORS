@@ -37,11 +37,11 @@ bool COMMODORE::SerialPrinterPeripheralSimulation::executeCommand (int cId, cons
 			}
 			break;
 
-		case 2: // Cut the page...
+		case 2: // Finish the current page once the output is ready.
+			if (_emulation -> canFinishPage ())
 			{
 				_emulation -> closeCurrentPage ();
-
-				result = true;
+				result = _emulation -> printerFile ().good ();
 			}
 			break;
 

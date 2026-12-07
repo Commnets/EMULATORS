@@ -121,6 +121,8 @@ namespace COMMODORE
 		virtual ~VICII () override;
 
 		// Managing lightpen
+		bool lightPenActive () const
+							{ return (_VICIIRegisters -> lightPenActive ()); }
 		/** To activate/desactivate the lightpen. */
 		void setLightPenActive (bool a)
 							{ _VICIIRegisters -> setLigthPenActive (a); 
@@ -134,6 +136,8 @@ namespace COMMODORE
 			It is drawn when the sprite is active in the raster line where the VICII is. */
 		void setDrawSpritesBorder (bool d)
 							{ _drawSpritesBorder = d; }
+		bool drawOtherEvents () const
+							{ return (_drawOtherEvents); }
 		/** Whether to draw other events related with the raster of VICII. 
 			Borders, bad lines mainly. */
 		void setDrawOtherEvents (bool d)
