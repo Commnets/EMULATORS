@@ -43,8 +43,10 @@ namespace ZXSPECTRUM
 		  * /m[MACHINE]		: To define the type of ROM loaded: ZXSTD (Standard).
 		  * @param cS		: A reference to the communication system. It can be nullptr if no required.
 		  */
-		ZXSpectrumEmulator (const MCHEmul::CommandLineArguments& args, MCHEmul::CommunicationSystem* cS = nullptr)
-			: MCHEmul::Emulator (args, cS)
+		ZXSpectrumEmulator (const MCHEmul::CommandLineArguments& args,
+			MCHEmul::CommunicationSystem* cS = nullptr, void* nativeWindow = nullptr)
+			: MCHEmul::Emulator (args, cS),
+			  _nativeWindow (nativeWindow)
 							{ }
 
 		virtual void printOutParameters (std::ostream& o = std::cout) const override;
@@ -81,7 +83,7 @@ namespace ZXSPECTRUM
 									? ZXSPECTRUM::SinclairZXSpectrum::VisualSystem::_NTSC 
 									: ZXSPECTRUM::SinclairZXSpectrum::VisualSystem::_PAL,
 								emulattedComputer (),
-								computerLanguage ())); }
+								computerLanguage (), _nativeWindow)); }
 		virtual MCHEmul::IOPeripheralBuilder* createPeripheralBuilder () const override
 							{ return (new IOPeripheralBuilder); }
 		virtual MCHEmul::FileIO* createFileReader () const override
@@ -91,6 +93,8 @@ namespace ZXSPECTRUM
 										new TAPFileTypeIO,
 										new KeystrokeTypeIO,
 										new MCHEmul::RawFileTypeIO /** Row data. */ }))); }
+		private:
+		void* _nativeWindow; // Borrowed from the host, which outlives the emulator.
 	};
 
 	// ---

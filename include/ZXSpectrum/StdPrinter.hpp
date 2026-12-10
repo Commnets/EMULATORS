@@ -40,6 +40,9 @@ namespace ZXSPECTRUM
 
 		ThermalPrinterSimulation (MCHEmul::MatrixPrinterEmulation* mPE);
 
+		const MCHEmul::MatrixPrinterEmulation& emulation () const
+							{ return (*_emulation); }
+
 		/** Open & close the output file. */
 		virtual bool initialize () override;
 		virtual bool finalize () override

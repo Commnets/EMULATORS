@@ -335,13 +335,15 @@ void MCHEmul::QtMainWindow::PeripheralFileDialog::accept ()
 		return;
 	}
 
-	if (_emulator.connectDataToPeripheral (path, peripheral -> id ()) == nullptr)
+	const int id = peripheral -> id ();
+	if (_emulator.connectDataToPeripheral (path, id) == nullptr)
 	{
 		_status -> setText (tr ("The peripheral could not load this file."));
 
 		return;
 	}
 
+	_window.peripheralFileLoaded (_emulator, id);
 	QDialog::accept ();
 }
 

@@ -3,8 +3,8 @@
 #include <ZXSpectrum/ZXSpectrum.hpp>
 
 // ---
-ZXSPECTRUM::Screen::Screen (double hz, int w, int h, const MCHEmul::Attributes& attrs)
-	: MCHEmul::Screen ("ZXSpectrum", _ID, w, h, 2.0f, 2.0f, hz, attrs)
+ZXSPECTRUM::Screen::Screen (double hz, int w, int h, const MCHEmul::Attributes& attrs, void* nativeWindow)
+	: MCHEmul::Screen ("ZXSpectrum", _ID, w, h, 2.0f, 2.0f, hz, attrs, nativeWindow)
 {
 	bool e;
 	MCHEmul::DataMemoryBlock dt = MCHEmul::DataMemoryBlock::loadBinaryFile 
@@ -53,7 +53,7 @@ void ZXSPECTRUM::Screen::drawAdditional ()
 }
 
 // ---
-ZXSPECTRUM::ScreenNTSC::ScreenNTSC ()
+ZXSPECTRUM::ScreenNTSC::ScreenNTSC (void* nativeWindow)
 	: ZXSPECTRUM::Screen (
 		ZXSPECTRUM::ULA_NTSC::frameFrequency (
 			ZXSPECTRUM::SinclairZXSpectrum::_NTSCCLOCK),
@@ -63,12 +63,12 @@ ZXSPECTRUM::ScreenNTSC::ScreenNTSC ()
 		  { "Type", "Output" },
 		  { "Frequency",
 			std::to_string (ZXSPECTRUM::ULA_NTSC::frameFrequency (
-				ZXSPECTRUM::SinclairZXSpectrum::_NTSCCLOCK)) + "Hz" } })
+				ZXSPECTRUM::SinclairZXSpectrum::_NTSCCLOCK)) + "Hz" } }, nativeWindow)
 { 
 	// Nothing else to do...
 }
 
-ZXSPECTRUM::ScreenPAL::ScreenPAL ()
+ZXSPECTRUM::ScreenPAL::ScreenPAL (void* nativeWindow)
 	: ZXSPECTRUM::Screen (
 		ZXSPECTRUM::ULA_PAL::frameFrequency (
 			ZXSPECTRUM::SinclairZXSpectrum::_PALCLOCK),
@@ -78,7 +78,7 @@ ZXSPECTRUM::ScreenPAL::ScreenPAL ()
 		  { "Type", "Output" },
 		  { "Frequency",
 			std::to_string (ZXSPECTRUM::ULA_PAL::frameFrequency (
-				ZXSPECTRUM::SinclairZXSpectrum::_PALCLOCK)) + "Hz" } })
+				ZXSPECTRUM::SinclairZXSpectrum::_PALCLOCK)) + "Hz" } }, nativeWindow)
 { 
 	// Nothing else to do
 }

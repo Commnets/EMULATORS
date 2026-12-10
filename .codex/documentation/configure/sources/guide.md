@@ -53,7 +53,7 @@ Use a writable directory, for example C:\Workspaces\EMULATORS. Keep the relative
 
 Some packages or resource folders may be absent in a source archive. Verify the required files instead of relying on the contents of an older installation. The first-run chapter identifies the files for a C64 example.
 
-## Optional C64 Qt Widgets application
+## Optional Qt Widgets applications
 
 C64EmulatorQt is optional in Emulators.sln and declares Debug and Release for both x86 and x64. Install Qt VS Tools and register the Qt Widgets kit for the selected platform. The x86 configurations select 5.15.2_msvc2019, the Qt 5.15.2 MSVC 2019 32-bit kit. The x64 configurations select 6.2.4_msvc2019_64, the Qt 6.2.4 MSVC 2019 64-bit kit. Enable C64EmulatorQt for the chosen configuration in Configuration Manager to include it in a solution build. Building C64EmulatorQt also builds its QtConsole static library, even when QtConsole is unchecked in the solution configuration. QtConsole uses the same Qt kit and EmulatorsSDLVersion selection as the executable. Use the same architecture and build configuration for the selected SDL runtime and RakNet. The local verification baseline is Debug x86.
 
@@ -64,6 +64,18 @@ The debugger uses emulators/C64EmulatorQt as the working directory for the BIOS,
 The C64 section of all.bat copies C64EmulatorQt.exe from exe/x86 into emulators/C64EmulatorQt and stages another copy in setups/C64. Build C64EmulatorQt in Release x86 with the same EmulatorsSDLVersion before running all.bat. The application folder receives the BIOS, formatter, command reference, user guide and printer files, the selected SDL runtime, RakNet and Qt. Prepare Qt5Core.dll, Qt5Gui.dll, Qt5Widgets.dll and platforms/qwindows.dll in ../commonlibs/Qt5Win32 using the Release x86 Qt 5.15.2 kit. The script copies qt.conf from setups/C64 and makes vc_redist.x86.exe available in the application folder. Start the staged executable with emulators/C64EmulatorQt as its working directory.
 
 The SDL2 and SDL3 C64 installers both install C64EmulatorQt.exe, qt.conf and the matching Qt 5 runtime. The C64Emulator Qt Start menu shortcut uses the shared installation directory as its working directory, where the BIOS, formatters, help files, user guide and printer files are installed.
+
+ZXSpectrumEmulatorQt appears under Emulators > ZXSpectrum in Emulators.sln. It uses the same Qt kits and SDL selector as C64EmulatorQt. In Configuration Manager, enable the project for the selected configuration to include it in a solution build. For a local test, build Debug x86 and start the project from Visual Studio. The debugger uses emulators/ZXSpectrumEmulatorC for the existing ZX Spectrum runtime resources.
+
+To stage the Debug executable and its resources independently, run the following command from the repository root with the path to your registered Qt 5.15.2 Win32 kit. The executable must already have been built in Debug x86 using the SDL version selected in Directory.Build.props.
+
+```bat
+all.bat zxspectrum-qt-debug "C:\Qt\5.15.2\msvc2019"
+```
+
+The staging folder is exe/x86/ZXSpectrumEmulatorQt-debug. Start ZXSpectrumEmulatorQtD.exe with that folder as the working directory. It contains the Debug Qt libraries, the matching Windows platform plugin, RakNet and the selected SDL runtime. The development machine also needs the Visual C++ Debug runtime.
+
+For distribution, build ZXSpectrumEmulatorQt in Release x86 with the same SDL selector before running all.bat. The main script assembles emulators/ZXSpectrumEmulatorQt with four ROM language files for the 16K and 48K models, the help and formatter resources, the user guide and the Release Win32 libraries. It stages the executable in setups/ZXSpectrum for the SDL2 or SDL3 installer. Both installers place qt.conf next to the executable and qwindows.dll in platforms. The ZX Spectrum Qt Start menu shortcut uses the shared installation directory as its working directory.
 
 # External dependencies
 

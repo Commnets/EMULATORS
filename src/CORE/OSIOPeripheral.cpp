@@ -10,9 +10,10 @@ MCHEmul::InputOSSystemPeripheral::InputOSSystemPeripheral (int id,
 	  _events { }, // Empty at the beginning...
 	  _originalWaitTime (wt), _waitTime (wt), // Number of 1/25 s-length. 25 will mean 1 second...
 	  _OSIO (nullptr), // This is set up later...
+	  _cyclesPerWaitTick (0),
 	  // Implementation variables...
 	  _running (false), 
-	  _eventReady (false), _eventToInject { }, _eventNumber (0), _waitTimeCounter (0)
+	  _eventReady (false), _eventToInject { }, _eventNumber (0), _waitTimeCounter (0), _lastEventCycle (0)
 {
 	assert (c != nullptr);
 
@@ -133,8 +134,16 @@ bool MCHEmul::InputOSSystemPeripheral::simulate (MCHEmul::CPU* cpu)
 		return (true);
 
 	// Only when the peripheral is running...
-	if (++_waitTimeCounter >= _waitTime)
+	if (_waitTimeCounter < _waitTime)
+		_waitTimeCounter++;
+
+	if (_waitTimeCounter >= _waitTime)
 	{
+		// During slow emulation the host wait alone may be shorter than a keyboard scan.
+		if (_cyclesPerWaitTick != 0 && _eventNumber != 0 &&
+			(cpu -> clockCycles () - _lastEventCycle) / _cyclesPerWaitTick < _waitTime)
+			return (true);
+
 		_waitTimeCounter = 0;
 
 		// When there is more events to read...
@@ -144,6 +153,8 @@ bool MCHEmul::InputOSSystemPeripheral::simulate (MCHEmul::CPU* cpu)
 			_eventReady = true;
 
 			_eventToInject = _events [_eventNumber++];
+			if (_cyclesPerWaitTick != 0)
+				_lastEventCycle = cpu -> clockCycles ();
 
 			// The waiting time can change if there is a specific event that requieres...
 			std::map <size_t, unsigned int>::const_iterator i =
@@ -181,4 +192,6 @@ void MCHEmul::InputOSSystemPeripheral::loadEvents (const std::vector <SDL_Event>
 	_running = false;
 
 	_eventNumber = 0;
+	_waitTime = _originalWaitTime;
+	_waitTimeCounter = 0;
 }

@@ -16,6 +16,12 @@ UninstallDisplayIcon={app}\ZXSpectrumLogo.ico
 [Files]
 Source: "ZXSpectrumEmulatorC.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ZXSpectrumEmulator.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "ZXSpectrumEmulatorQt.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "qt.conf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Gui.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Widgets.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\platforms\qwindows.dll"; DestDir: "{app}\platforms"; Flags: ignoreversion
 Source: "RZXSpectrumConsole.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Z80Compiler.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "TestZ80.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -51,6 +57,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [CustomMessages]
 
 [Icons]
+Name: "{group}\ZXSpectrumEmulator Qt"; Filename: "{app}\ZXSpectrumEmulatorQt.exe"; WorkingDir: "{app}"
 
 [Code]
 { Begin of code }

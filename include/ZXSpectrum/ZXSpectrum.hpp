@@ -40,7 +40,8 @@ namespace ZXSPECTRUM
 		SinclairZXSpectrum (
 			const MCHEmul::ASCIIToCodeConverter* cvs,
 			Memory::Configuration cfg, VisualSystem vS, 
-			Type t, const std::string& lang = MCHEmul::_DEFAULTLANGUAGE);
+			Type t, const std::string& lang = MCHEmul::_DEFAULTLANGUAGE,
+			void* nativeWindow = nullptr);
 
 		VisualSystem visualSystem () const
 							{ return (_visualSystem); }
@@ -86,7 +87,7 @@ namespace ZXSPECTRUM
 
 		// Implementation
 		static MCHEmul::Chips standardChips (VisualSystem vS);
-		static MCHEmul::IODevices standardDevices (VisualSystem vS);
+		static MCHEmul::IODevices standardDevices (VisualSystem vS, void* nativeWindow);
 
 		private:
 		/** The video system used by ZXSpectrum emulation. */

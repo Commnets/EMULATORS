@@ -14,6 +14,7 @@
 #include <QtWidgets/QLayout>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QPushButton>
+#include <QtWidgets/QSpinBox>
 
 // ---
 MCHEmul::QtMainWindow::ResultWindow::ResultWindow
@@ -30,6 +31,12 @@ MCHEmul::QtMainWindow::ResultWindow::ResultWindow
 	  _rangeCountLabel (new QLabel (tr ("Number of bytes"), _rangePanel)),
 	  _rangeError (new QLabel (_rangePanel)),
 	  _rangeButton (new QPushButton (_rangePanel)),
+	  _indexRangePanel (new QWidget (this)),
+	  _firstIndex (new QSpinBox (_indexRangePanel)),
+	  _lastIndex (new QSpinBox (_indexRangePanel)),
+	  _indexRangeError (new QLabel (tr ("From must be less than or equal to To."), _indexRangePanel)),
+	  _displayedIndices (new QLabel (_indexRangePanel)),
+	  _queryChoice (new QComboBox (this)),
 	  _refreshButton (new QPushButton (tr ("Refresh"), this)),
 	  _computer (nullptr),
 	  _command (),
@@ -81,6 +88,30 @@ MCHEmul::QtMainWindow::ResultWindow::ResultWindow
 	parameters -> addWidget (_rangeError);
 	_rangePanel -> hide ();
 
+	QLabel* fromLabel = new QLabel (tr ("&From"), _indexRangePanel);
+	QLabel* toLabel = new QLabel (tr ("&To"), _indexRangePanel);
+	fromLabel -> setBuddy (_firstIndex);
+	toLabel -> setBuddy (_lastIndex);
+	connect (_firstIndex, QOverload <int>::of (&QSpinBox::valueChanged),
+		this, &ResultWindow::updateIndexRangeValidation);
+	connect (_lastIndex, QOverload <int>::of (&QSpinBox::valueChanged),
+		this, &ResultWindow::updateIndexRangeValidation);
+
+	QHBoxLayout* indexFields = new QHBoxLayout;
+	indexFields -> addWidget (fromLabel);
+	indexFields -> addWidget (_firstIndex);
+	indexFields -> addWidget (toLabel);
+	indexFields -> addWidget (_lastIndex);
+	indexFields -> addStretch ();
+
+	QVBoxLayout* indexParameters = new QVBoxLayout (_indexRangePanel);
+	indexParameters -> setContentsMargins (0, 0, 0, 0);
+	indexParameters -> addLayout (indexFields);
+	indexParameters -> addWidget (_indexRangeError);
+	indexParameters -> addWidget (_displayedIndices);
+	_indexRangeError -> setWordWrap (true);
+	_indexRangePanel -> hide ();
+
 	QDialogButtonBox* buttons = new QDialogButtonBox (QDialogButtonBox::Close, this);
 	buttons -> addButton (_refreshButton, QDialogButtonBox::ActionRole);
 	_refreshButton -> setAutoDefault (false);
@@ -88,8 +119,14 @@ MCHEmul::QtMainWindow::ResultWindow::ResultWindow
 	connect (_refreshButton, &QPushButton::clicked, this, &ResultWindow::refresh);
 	connect (buttons, &QDialogButtonBox::rejected, this, &QDialog::close);
 
+	_queryChoice -> hide ();
+	connect (_queryChoice, QOverload <int>::of (&QComboBox::activated),
+		this, &ResultWindow::refresh);
+
 	QVBoxLayout* layout = new QVBoxLayout (this);
 	layout -> addWidget (_rangePanel);
+	layout -> addWidget (_indexRangePanel);
+	layout -> addWidget (_queryChoice, 0, Qt::AlignLeft);
 	layout -> addWidget (_output);
 	layout -> addWidget (buttons);
 	resize (600, 400);
@@ -101,6 +138,8 @@ void MCHEmul::QtMainWindow::ResultWindow::setComputer (MCHEmul::Computer* comput
 	_computer = computer;
 	_rangeMode = RangeMode::_NONE;
 	_rangePanel -> hide ();
+	_queryChoice -> hide ();
+	_indexRangePanel -> hide ();
 
 	hide ();
 }
@@ -110,8 +149,51 @@ void MCHEmul::QtMainWindow::ResultWindow::showQuery (const QString& title, const
 {
 	_rangeMode = RangeMode::_NONE;
 	_rangePanel -> hide ();
+	_queryChoice -> hide ();
+	_indexRangePanel -> hide ();
+	_refreshButton -> setEnabled (true);
 	_refreshButton -> show ();
 	_command = command;
+	refresh ();
+	presentResult (title);
+}
+
+// ---
+void MCHEmul::QtMainWindow::ResultWindow::showIndexedQuery
+	(const QString& title, const std::string& command, int minimum, int maximum)
+{
+	_rangeMode = RangeMode::_INDICES;
+	_rangePanel -> hide ();
+	_queryChoice -> hide ();
+	_firstIndex -> setRange (minimum, maximum);
+	_lastIndex -> setRange (minimum, maximum);
+	_firstIndex -> setValue (minimum);
+	_lastIndex -> setValue (maximum);
+	_command = command;
+	updateIndexRangeValidation ();
+	_indexRangePanel -> show ();
+	_refreshButton -> show ();
+	refresh ();
+	presentResult (title);
+}
+
+// ---
+void MCHEmul::QtMainWindow::ResultWindow::showChoiceQuery
+	(const QString& title, const std::string& command, const QStringList& choices)
+{
+	_rangeMode = RangeMode::_CHOICE;
+	_rangePanel -> hide ();
+	_indexRangePanel -> hide ();
+
+	_queryChoice -> setAccessibleName (title);
+	_queryChoice -> clear ();
+	_queryChoice -> addItems (choices);
+	_queryChoice -> setEnabled (!choices.isEmpty ());
+	_queryChoice -> show ();
+
+	_command = command;
+	_refreshButton -> setEnabled (!choices.isEmpty ());
+	_refreshButton -> show ();
 	refresh ();
 	presentResult (title);
 }
@@ -175,6 +257,8 @@ void MCHEmul::QtMainWindow::ResultWindow::showRange (RangeMode mode)
 	}
 
 	_rangeMode = mode;
+	_indexRangePanel -> hide ();
+	_queryChoice -> hide ();
 	_rangeLimit -> setVisible (memory);
 	_rangeCountLabel -> setVisible (!memory);
 	_rangeButton -> setText (memory ? tr ("Inspect") : tr ("Decompile"));
@@ -207,8 +291,31 @@ void MCHEmul::QtMainWindow::ResultWindow::refresh ()
 		return;
 	}
 
+	std::string commandText = _command;
+	if (_rangeMode == RangeMode::_INDICES)
+	{
+		const int first = _firstIndex -> value (), last = _lastIndex -> value ();
+		if (first > last)
+			return;
+
+		for (int index = first; index < last; index++)
+			commandText += " " + std::to_string (index);
+		commandText += " " + std::to_string (last);
+		_displayedIndices -> setText (tr ("Showing %1 to %2").arg (first).arg (last));
+	}
+	else if (_rangeMode == RangeMode::_CHOICE)
+	{
+		if (_queryChoice -> currentIndex () < 0)
+		{
+			_output -> setPlainText (tr ("No entries available."));
+			return;
+		}
+
+		commandText += " " + _queryChoice -> currentText ().toStdString ();
+	}
+
 	// Resolve the text on each refresh. The builder owns the cached command instances and updates their parameters.
-	MCHEmul::Command* command = commandBuilder () -> command (_command);
+	MCHEmul::Command* command = commandBuilder () -> command (commandText);
 	if (command != nullptr)
 		executeCommandNow (command, _computer);
 	else
@@ -218,7 +325,8 @@ void MCHEmul::QtMainWindow::ResultWindow::refresh ()
 // ---
 void MCHEmul::QtMainWindow::ResultWindow::refreshRange ()
 {
-	if (_rangeMode == RangeMode::_NONE || _computer == nullptr || _computer -> cpu () == nullptr)
+	if ((_rangeMode != RangeMode::_MEMORY && _rangeMode != RangeMode::_DECOMPILE) ||
+		_computer == nullptr || _computer -> cpu () == nullptr)
 		return;
 
 	const MCHEmul::CPUArchitecture& architecture = _computer -> cpu () -> architecture ();
@@ -281,6 +389,14 @@ void MCHEmul::QtMainWindow::ResultWindow::refreshRange ()
 	const std::string text = MCHEmul::removeAll0 (MCHEmul::FormatterBuilder::instance () ->
 		formatter ("CDECOMPILE") -> format (result));
 	_output -> setPlainText (text.empty () ? tr ("No results.") : QString::fromStdString (text));
+}
+
+// ---
+void MCHEmul::QtMainWindow::ResultWindow::updateIndexRangeValidation ()
+{
+	const bool valid = _firstIndex -> value () <= _lastIndex -> value ();
+	_indexRangeError -> setVisible (!valid);
+	_refreshButton -> setEnabled (valid);
 }
 
 // ---

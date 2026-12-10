@@ -48,6 +48,7 @@ MCHEmul::QtMainWindow::QtMainWindow
 	  _peripheralSelector (),
 	  _fileDialog (),
 	  _datasetteWindow (),
+	  _typewriterWindow (),
 	  _breakpointsWindow (),
 	  _hooksWindow (),
 	  _printersWindow (),
@@ -109,6 +110,12 @@ void MCHEmul::QtMainWindow::setEmulator (MCHEmul::Emulator* emulator)
 	{
 		_datasetteWindow -> reject ();
 		_datasetteWindow.clear ();
+	}
+
+	if (_typewriterWindow != nullptr)
+	{
+		_typewriterWindow -> reject ();
+		_typewriterWindow.clear ();
 	}
 
 	if (_breakpointsWindow != nullptr)

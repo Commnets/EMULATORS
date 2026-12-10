@@ -187,6 +187,10 @@ namespace ZXSPECTRUM
 		MCHEmul::Raster& raster ()
 							{ return (_raster); }
 
+		/** Whether ULA events are drawn on the emulated screen. */
+		bool showEvents () const
+							{ return (_showEvents); }
+
 		/** To activate or desactivate the visualization of events. */
 		void setShowEvents (bool sE);
 

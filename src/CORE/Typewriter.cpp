@@ -75,7 +75,7 @@ bool MCHEmul::Typewriter::connectData (MCHEmul::FileData* dt)
 		{ ".",				SDL_SCANCODE_PERIOD },
 		{ "[",				SDL_SCANCODE_LEFTBRACKET },
 		{ "]",				SDL_SCANCODE_RIGHTBRACKET },
-		{ "´",				SDL_SCANCODE_APOSTROPHE },
+		{ "ï¿½",				SDL_SCANCODE_APOSTROPHE },
 		{ "\\",				SDL_SCANCODE_BACKSLASH },
 		{ "-",				SDL_SCANCODE_MINUS },
 		{ "/",				SDL_SCANCODE_SLASH },
@@ -205,4 +205,20 @@ MCHEmul::FileData* MCHEmul::Typewriter::retrieveData () const
 	key -> _keystrokes = _keystrokes;
 
 	return (result);
+}
+
+// ---
+bool MCHEmul::Typewriter::atKeystrokeBoundary () const
+{
+	if (_eventNumber == 0 || _eventNumber >= _events.size ())
+		return (true);
+
+	// A complete keystroke releases all its keys before the next one presses any.
+#if MCHEMUL_SDL_VERSION == 2
+	return (_events [_eventNumber - 1].type == SDL_KEYUP &&
+		_events [_eventNumber].type == SDL_KEYDOWN);
+#elif MCHEMUL_SDL_VERSION == 3
+	return (_events [_eventNumber - 1].type == SDL_EVENT_KEY_UP &&
+		_events [_eventNumber].type == SDL_EVENT_KEY_DOWN);
+#endif
 }

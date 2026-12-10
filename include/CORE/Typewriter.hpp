@@ -48,6 +48,14 @@ namespace MCHEmul
 		virtual bool connectData (FileData* dt) override;
 		virtual FileData* retrieveData () const override;
 
+		bool running () const
+							{ return (_running); }
+		size_t eventPosition () const
+							{ return (_eventNumber); }
+		size_t eventCount () const
+							{ return (_events.size ()); }
+		bool atKeystrokeBoundary () const;
+
 		protected:
 		/** The original set of keystrokes to be injected into the InputOSSystem. */
 		Strings _keystrokes;

@@ -15,13 +15,13 @@ ZXSPECTRUM::SinclairZXSpectrum::SinclairZXSpectrum (
 		const MCHEmul::ASCIIToCodeConverter* cvs,
 		ZXSPECTRUM::Memory::Configuration cfg, 
 		ZXSPECTRUM::SinclairZXSpectrum::VisualSystem vS, 
-		ZXSPECTRUM::Type t, const std::string& lang)
+		ZXSPECTRUM::Type t, const std::string& lang, void* nativeWindow)
 	: SINCLAIR::Computer 
 		(new ZXSPECTRUM::CZ80 (0,
 			{ }), // Some other ports (the ones related with chips) are added later...
 		 ZXSPECTRUM::SinclairZXSpectrum::standardChips (vS),
 		 new ZXSPECTRUM::Memory (cfg, t, lang), // Depending on the configuration, the type, and the languaje!
-		 ZXSPECTRUM::SinclairZXSpectrum::standardDevices (vS),
+		 ZXSPECTRUM::SinclairZXSpectrum::standardDevices (vS, nativeWindow),
 		 loadSystemVariablesFrom ("ZXSpectrumSysVars.txt"),
 		 clockFor (vS),
 		 cvs,
@@ -162,7 +162,8 @@ MCHEmul::Chips ZXSPECTRUM::SinclairZXSpectrum::standardChips (ZXSPECTRUM::Sincla
 }
 
 // ---
-MCHEmul::IODevices ZXSPECTRUM::SinclairZXSpectrum::standardDevices (ZXSPECTRUM::SinclairZXSpectrum::VisualSystem vS)
+MCHEmul::IODevices ZXSPECTRUM::SinclairZXSpectrum::standardDevices
+	(ZXSPECTRUM::SinclairZXSpectrum::VisualSystem vS, void* nativeWindow)
 {
 	MCHEmul::IODevices result;
 
@@ -170,7 +171,8 @@ MCHEmul::IODevices ZXSPECTRUM::SinclairZXSpectrum::standardDevices (ZXSPECTRUM::
 	// They are really part of the system, with no simulated connections at all!
 	result.insert (MCHEmul::IODevices::value_type (ZXSPECTRUM::Screen::_ID, 
 		(MCHEmul::IODevice*) ((vS == ZXSPECTRUM::SinclairZXSpectrum::VisualSystem::_NTSC) 
-			? (ZXSPECTRUM::Screen*) new ZXSPECTRUM::ScreenNTSC : (ZXSPECTRUM::Screen*) new ZXSPECTRUM::ScreenPAL)));
+			? (ZXSPECTRUM::Screen*) new ZXSPECTRUM::ScreenNTSC (nativeWindow)
+			: (ZXSPECTRUM::Screen*) new ZXSPECTRUM::ScreenPAL (nativeWindow))));
 	result.insert (MCHEmul::IODevices::value_type (ZXSPECTRUM::SoundSystem::_ID, new ZXSPECTRUM::SoundSystem));
 	result.insert (MCHEmul::IODevices::value_type (ZXSPECTRUM::InputOSSystem::_ID, new ZXSPECTRUM::InputOSSystem));
 

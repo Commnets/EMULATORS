@@ -58,6 +58,16 @@ if not "%SDLVERSION%"=="2" if not "%SDLVERSION%"=="3" (
 )
 echo SDL version selected for packaging: %SDLVERSION%
 
+if /I "%~1"=="zxspectrum-qt-debug" (
+	if "%~2"=="" (
+		echo Usage: all.bat zxspectrum-qt-debug "path to Qt 5.15.2 Win32 kit"
+		exit /b 1
+	)
+	call :StageZXSpectrumQt ".\exe\x86\ZXSpectrumEmulatorQt-debug" Debug "%~f2"
+	if errorlevel 1 exit /b 1
+	exit /b 0
+)
+
 Echo --------------------------------------------------------------------
 Echo PHASE 1: Copying exe and configuration files to the right destination
 Echo --------------------------------------------------------------------
@@ -406,6 +416,8 @@ COPY .\projects\CORE\*.hlp .\monitors\RZXSpectrumConsole\ /Y
 COPY .\projects\CORE\*.ps .\emulators\ZXSpectrumEmulatorC\ /Y
 COPY .\projects\CORE\*.ps .\emulators\ZXSpectrumEmulator\ /Y
 COPY .\projects\CORE\*.ps .\monitors\RZXSpectrumConsole\ /Y
+Echo ZXSpectrumEmulatorQt files...
+call :StageZXSpectrumQt ".\emulators\ZXSpectrumEmulatorQt" Release || exit /b 1
 Echo ********************************************************************
 Echo ********************************************************************
 Echo 1.7: MSX
@@ -613,6 +625,7 @@ Echo 3.5: ZXSpectrum
 Echo ********************************************************************
 COPY .\exe\x86\ZXSpectrumEmulatorC.exe .\setups\ZXSpectrum\ /Y
 COPY .\exe\x86\ZXSpectrumEmulator.exe .\setups\ZXSpectrum\ /Y
+COPY .\exe\x86\ZXSpectrumEmulatorQt.exe .\setups\ZXSpectrum\ /Y || exit /b 1
 COPY .\exe\x86\RZXSpectrumConsole.exe .\setups\ZXSpectrum\ /Y
 COPY .\exe\x86\Z80Compiler.exe .\setups\ZXSpectrum\ /Y
 COPY .\exe\x86\TestZ80.exe .\setups\ZXSpectrum\ /Y
@@ -633,9 +646,9 @@ COPY .\projects\ASSEMBLER\*.fmt .\setups\ZXSpectrum\ /Y
 COPY .\projects\ZXSpectrum\ZXSpectrumSysVars.txt .\setups\ZXSpectrum\ /Y
 COPY .\docs\ZXSpectrumData\ZXSpectrumEmulator_UserGuide.docx .\setups\ZXSpectrum\ /Y
 if "%SDLVERSION%"=="2" (
-	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZXSpectrum\ZXSpectrumSDL2.iss"
+	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZXSpectrum\ZXSpectrumSDL2.iss" || exit /b 1
 ) else (
-	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZXSpectrum\ZXSpectrumSDL3.iss"
+	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZXSpectrum\ZXSpectrumSDL3.iss" || exit /b 1
 )	
 Echo ********************************************************************
 Echo ********************************************************************
@@ -672,3 +685,73 @@ Echo ********************************************************************
 Echo
 Echo
 Echo Finished!
+exit /b
+
+:StageZXSpectrumQt
+setlocal
+set "QTDEST=%~1"
+set "QTSUFFIX="
+set "EXESUFFIX="
+set "SDLSUFFIX="
+set "QTBIN=..\commonlibs\Qt5Win32"
+set "QTPLUGIN=..\commonlibs\Qt5Win32\platforms"
+if /I "%~2"=="Debug" (
+	set "QTSUFFIX=d"
+	set "EXESUFFIX=D"
+	set "QTBIN=%~3\bin"
+	set "QTPLUGIN=%~3\plugins\platforms"
+	if "%SDLVERSION%"=="2" set "SDLSUFFIX=D"
+)
+set "QTEXE=ZXSpectrumEmulatorQt%EXESUFFIX%.exe"
+if not exist ".\exe\x86\%QTEXE%" (
+	echo ERROR: Build %QTEXE% for %~2 Win32 with SDL %SDLVERSION% first.
+	exit /b 1
+)
+if not exist "%QTBIN%\Qt5Widgets%QTSUFFIX%.dll" (
+	echo ERROR: Qt 5 Win32 runtime not found in "%QTBIN%".
+	exit /b 1
+)
+if not exist "%QTDEST%\bios\" (
+	mkdir "%QTDEST%\bios" || exit /b 1
+)
+if not exist "%QTDEST%\platforms\" (
+	mkdir "%QTDEST%\platforms" || exit /b 1
+)
+for %%F in (
+	".\projects\ZXSpectrum\ZXSpectrum.fmt"
+	".\projects\ZXSpectrum\ZXSpectrum.hlp"
+	".\projects\ZXSpectrum\ZXSpectrumSysVars.txt"
+	".\projects\ZXSpectrum\console.def"
+	".\projects\SINCLAIR\*.fmt"
+	".\projects\SINCLAIR\*.hlp"
+	".\projects\SINCLAIR\*.ps"
+	".\projects\CONSOLE\*.fmt"
+	".\projects\CONSOLE\*.hlp"
+	".\projects\CORE\*.fmt"
+	".\projects\CORE\*.hlp"
+	".\projects\CORE\*.ps"
+	".\projects\ASSEMBLER\blkFormatter.fmt"
+	".\docs\ZXSpectrumData\ZXSpectrumEmulator_UserGuide.docx"
+	".\setups\ZXSpectrum\qt.conf"
+	"..\commonlibs\RakNet_VS2008_DLL_%~2_Win32.dll"
+) do (
+	copy "%%~F" "%QTDEST%\" /Y || exit /b 1
+)
+for %%L in (ENG ESP NOR ARA) do (
+	copy ".\emulators\ZXSpectrumCommons\bios\48Standard-%%L.rom" "%QTDEST%\bios\" /Y || exit /b 1
+)
+for %%Q in (Core Gui Widgets) do (
+	copy "%QTBIN%\Qt5%%Q%QTSUFFIX%.dll" "%QTDEST%\" /Y || exit /b 1
+)
+copy "%QTPLUGIN%\qwindows%QTSUFFIX%.dll" "%QTDEST%\platforms\" /Y || exit /b 1
+copy "..\commonlibs\SDL%SDLVERSION%%SDLSUFFIX%.dll" "%QTDEST%\" /Y || exit /b 1
+for %%S in (gfx image mixer ttf) do (
+	copy "..\commonlibs\SDL%SDLVERSION%_%%S%SDLSUFFIX%.dll" "%QTDEST%\" /Y || exit /b 1
+)
+if /I "%~2"=="Release" (
+	copy ".\setups\Commons\vc_redist.x86.exe" "%QTDEST%\" /Y || exit /b 1
+)
+copy ".\exe\x86\%QTEXE%" "%QTDEST%\" /Y || exit /b 1
+echo ZX Spectrum Qt ready in "%QTDEST%".
+endlocal
+exit /b 0

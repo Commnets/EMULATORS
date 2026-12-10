@@ -35,7 +35,11 @@ bool ZXSPECTRUM::DatasetteInjection::connectData (MCHEmul::FileData* dt)
 		!static_cast <SINCLAIR::TZXFileData*> (dt) -> isOnlyLikeTAPInfo ())
 		return (false);
 
-	_data = std::move (dt -> asMemoryBlocks ());
+	MCHEmul::ExtendedDataMemoryBlocks data = dt -> asMemoryBlocks ();
+	if (data._data.empty ())
+		return (false);
+
+	_data = std::move (data);
 
 	// Starting from the beginning...
 	_blockRead = 0;

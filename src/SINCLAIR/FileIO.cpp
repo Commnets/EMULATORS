@@ -930,20 +930,14 @@ SINCLAIR::TZXFileData::DirectRecordingDataBlock* SINCLAIR::TZXFileTypeIO::readBl
 	unsigned int dl = (unsigned int) ((((unsigned char) chr [2]) << 16) + 
 		(((unsigned char) chr [1]) << 8) + ((unsigned char) chr [0]));
 
-	MCHEmul::UByte ck = MCHEmul::UByte::_0;
-	char* dt = new char [dl];
-	if (f.read (dt, dl).eof ()) 
+	std::vector <char> samples (dl);
+	if (!f.read (samples.data (), dl))
 		{ delete result; return (nullptr); }
-	for (unsigned short i = 0; i < dl; i++)
-	{
-		MCHEmul::UByte b ((unsigned char) dt [i]);
-		ck = ck ^ b; // Verify the checksum..
-		// Inserts all except the last one because it is the checksum...
-		if (i != (dl - 1))
-			result -> _data.emplace_back (b);
-	}
 
-	delete [] dt;
+	// In direct recordings every byte contains samples, including the last one.
+	result -> _data.reserve (samples.size ());
+	for (char sample : samples)
+		result -> _data.emplace_back ((unsigned char) (sample));
 
 	return (result);
 }
@@ -974,11 +968,11 @@ void SINCLAIR::TZXFileTypeIO::writeBlockType0x15
 	chr [2] = (char) ((unsigned int) ((b -> _data.size ()) & 0x00ff0000) >> 16);
 	f.write (chr, 3);
 
-	// The values...
-	char* dt = new char [b -> _data.size ()];
-	for (size_t i = 0; i < b -> _data.size (); i++)
-		dt [i] = b -> _data [i].value ();
-	f.write (dt, (std::streamsize) b -> _data.size ());
+	std::vector <char> samples;
+	samples.reserve (b -> _data.size ());
+	for (const MCHEmul::UByte& sample : b -> _data)
+		samples.emplace_back ((char) (sample.value ()));
+	f.write (samples.data (), (std::streamsize) (samples.size ()));
 
 	// Notice that the file is not closed...
 }

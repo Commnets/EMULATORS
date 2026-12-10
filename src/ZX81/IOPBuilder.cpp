@@ -32,7 +32,11 @@ MCHEmul::IOPeripheral* ZX81::IOPeripheralBuilder::createPeripheral
 
 	// The ZX81/ZX80 are very slow mnachines!
 	if (id == MCHEmul::Typewriter::_ID)
-		result = new MCHEmul::Typewriter (8 /** 1/25 * 20 = 1 every 320 miliseconds. */, c);
+	{
+		auto* typewriter = new MCHEmul::Typewriter (8, c);
+		typewriter -> setCyclesPerWaitTick ((c -> cyclesPerSecond () + 199) / 200);
+		result = typewriter;
+	}
 	else if (id == ZX81::Cartridge::_ID)
 		result = new ZX81::Cartridge;
 	// https://en.wikipedia.org/wiki/ZX81

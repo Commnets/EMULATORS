@@ -162,8 +162,9 @@ namespace SINCLAIR
 
 			TurboSpeedDataBlock (const MCHEmul::DataMemoryBlock& dtblk);
 
+			// Turbo blocks need a pulse converter before they can be sampled.
 			virtual bool canBeSampled () const override
-							{ return (true); }
+							{ return (false); }
 
 			virtual std::string asString () const override;
 

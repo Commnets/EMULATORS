@@ -1,0 +1,4 @@
+interface:
+  display_name: "Crear consolas Qt de EMULATORS"
+  short_description: "Integra y distribuye consolas Qt para emuladores"
+  default_prompt: "Usa $emulators-qt-console-builder para crear la consola Qt de un emulador existente."

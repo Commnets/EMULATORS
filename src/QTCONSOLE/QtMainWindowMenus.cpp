@@ -147,6 +147,7 @@ void MCHEmul::QtMainWindow::createMenus ()
 	devices -> addSeparator ();
 	_datasetteAction = devices -> addAction (tr ("Datasette..."));
 	connect (_datasetteAction, &QAction::triggered, this, &QtMainWindow::showDatasette);
+	addQueryAction (*devices, tr ("Typewriter..."), this, &QtMainWindow::showTypewriter);
 	addQueryAction (*devices, tr ("Printers..."), this, &QtMainWindow::showPrinters);
 
 	_inputMenu = devices -> addMenu (tr ("Input"));

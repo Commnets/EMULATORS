@@ -62,6 +62,9 @@ namespace MCHEmul
 		// Notice that the methods related with the mabnagement of the FileData are not defined here...
 		// ...because the way the FileData info data is managed will depend on the specific peripheral...
 
+		/** Optionally require emulated time to pass between playback events. */
+		void setCyclesPerWaitTick (unsigned int cycles)
+							{ _cyclesPerWaitTick = cycles; }
 		virtual bool executeCommand (int id, const Strings& prms) override;
 		virtual Strings commandDescriptions () const override
 							{ return (Strings (
@@ -102,6 +105,7 @@ namespace MCHEmul
 		unsigned int _originalWaitTime, _waitTime;
 		/** Extracted from the computer. */
 		InputOSSystem* _OSIO;
+		unsigned int _cyclesPerWaitTick;
 		
 		// Implementation
 		/** When it is running. 
@@ -116,6 +120,7 @@ namespace MCHEmul
 		size_t _eventNumber;
 		/** The counter of witing times blocks. */
 		unsigned int _waitTimeCounter;
+		unsigned int _lastEventCycle;
 	};
 }
 

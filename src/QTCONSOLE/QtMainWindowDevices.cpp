@@ -4,6 +4,7 @@
 #include <CORE/OSIO.hpp>
 #include <CORE/Screen.hpp>
 #include <CORE/Sound.hpp>
+#include <CORE/Typewriter.hpp>
 #include <QAction>
 #include <QtCore/QFileInfo>
 #include <QtCore/QSignalBlocker>
@@ -160,6 +161,110 @@ void MCHEmul::QtMainWindow::DatasetteWindow::pressButton (const QString& name)
 }
 
 // ---
+MCHEmul::QtMainWindow::TypewriterWindow::TypewriterWindow (QtMainWindow& window)
+	: QDialog (&window),
+	  _window (window),
+	  _status (new QLabel (this)),
+	  _position (new QLabel (this)),
+	  _play (new QPushButton (tr ("Play"), this)),
+	  _stop (new QPushButton (tr ("Stop"), this)),
+	  _beginning (new QPushButton (tr ("Beginning"), this))
+{
+	setWindowTitle (tr ("Typewriter"));
+	setAttribute (Qt::WA_DeleteOnClose);
+	setAttribute (Qt::WA_QuitOnClose, false);
+	_status -> setWordWrap (true);
+	setMinimumWidth (400);
+	_status -> setMinimumHeight (_status -> fontMetrics ().lineSpacing () * 3);
+
+	QFormLayout* form = new QFormLayout;
+	form -> addRow (tr ("Status"), _status);
+	form -> addRow (tr ("Events processed"), _position);
+
+	QHBoxLayout* transport = new QHBoxLayout;
+	const struct
+	{
+		QPushButton* button;
+		int command;
+	} controls [] =
+		{ { _play, MCHEmul::Typewriter::_PLAY },
+		  { _stop, MCHEmul::Typewriter::_STOP },
+		  { _beginning, MCHEmul::Typewriter::_BEGINNING } };
+
+	for (const auto& control : controls)
+	{
+		control.button -> setAutoDefault (false);
+		transport -> addWidget (control.button);
+		connect (control.button, &QPushButton::clicked, this,
+			[this, control] () { pressButton (control.command, *control.button); });
+	}
+
+	QDialogButtonBox* buttons = new QDialogButtonBox (QDialogButtonBox::Close, this);
+	connect (buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+	QVBoxLayout* layout = new QVBoxLayout (this);
+	layout -> addLayout (form);
+	layout -> addLayout (transport);
+	layout -> addWidget (buttons);
+
+	QTimer* timer = new QTimer (this);
+	connect (timer, &QTimer::timeout, this, &TypewriterWindow::updateStatus);
+	timer -> start (500);
+	updateStatus ();
+}
+
+// ---
+MCHEmul::Typewriter* MCHEmul::QtMainWindow::TypewriterWindow::connectedTypewriter () const
+{
+	MCHEmul::Computer* machine = (_window._emulator == nullptr)
+		? nullptr : _window._emulator -> computer ();
+	return (machine == nullptr ? nullptr :
+		dynamic_cast <MCHEmul::Typewriter*> (machine -> peripheral (MCHEmul::Typewriter::_ID)));
+}
+
+// ---
+void MCHEmul::QtMainWindow::TypewriterWindow::updateStatus ()
+{
+	const MCHEmul::Typewriter* typewriter = connectedTypewriter ();
+	const bool loaded = typewriter != nullptr && typewriter -> eventCount () != 0;
+	const bool running = typewriter != nullptr && typewriter -> running ();
+	const bool atBoundary = loaded && typewriter -> atKeystrokeBoundary ();
+
+	_play -> setEnabled (loaded && !running);
+	_stop -> setEnabled (running);
+	_beginning -> setEnabled (atBoundary && !running && typewriter -> eventPosition () != 0);
+
+	_position -> setText (loaded ? tr ("%1 of %2")
+		.arg (static_cast <qulonglong> (typewriter -> eventPosition ()))
+		.arg (static_cast <qulonglong> (typewriter -> eventCount ())) : tr ("--"));
+
+	if (typewriter == nullptr)
+		_status -> setText (tr ("Connect a Typewriter using File > Connect."));
+	else if (!loaded)
+		_status -> setText (tr ("Load a keystroke file using File > Load."));
+	else if (running)
+		_status -> setText (tr ("Playing"));
+	else if (!atBoundary)
+		_status -> setText (tr ("Stopped during a keystroke. Resume playback to release its keys."));
+	else
+		_status -> setText (tr ("Stopped"));
+}
+
+// ---
+void MCHEmul::QtMainWindow::TypewriterWindow::pressButton (int command, QPushButton& button)
+{
+	// Playback may have advanced since the last timer refresh.
+	updateStatus ();
+	if (!button.isEnabled ())
+		return;
+
+	if (MCHEmul::Typewriter* typewriter = connectedTypewriter ())
+		typewriter -> executeCommand (command, { });
+
+	updateStatus ();
+}
+
+// ---
 MCHEmul::QtMainWindow::PrintersWindow::PrintersWindow (QtMainWindow& window)
 	: QDialog (&window),
 	  _window (window),
@@ -206,8 +311,10 @@ void MCHEmul::QtMainWindow::PrintersWindow::refresh ()
 		const QSignalBlocker blocker (_printers);
 		_printers -> clear ();
 		for (const PrinterInfo& printer : _window.connectedPrinters ())
-			_printers -> addItem (tr ("%1 (IEC %2)")
-				.arg (printer._description).arg (printer._deviceNumber), printer._id);
+			_printers -> addItem (printer._deviceNumber < 0
+				? printer._description
+				: tr ("%1 (IEC %2)").arg (printer._description).arg (printer._deviceNumber),
+				printer._id);
 
 		const int index = _printers -> findData (selected);
 		_printers -> setCurrentIndex (index >= 0 ? index : 0);
@@ -441,6 +548,20 @@ void MCHEmul::QtMainWindow::showDatasette ()
 	_datasetteWindow -> show ();
 	_datasetteWindow -> raise ();
 	_datasetteWindow -> activateWindow ();
+}
+
+// ---
+void MCHEmul::QtMainWindow::showTypewriter ()
+{
+	if (computer () == nullptr)
+		return;
+
+	if (_typewriterWindow == nullptr)
+		_typewriterWindow = new TypewriterWindow (*this);
+
+	_typewriterWindow -> show ();
+	_typewriterWindow -> raise ();
+	_typewriterWindow -> activateWindow ();
 }
 
 // ---

@@ -25,7 +25,11 @@ MCHEmul::IOPeripheral* MSX::IOPeripheralBuilder::createPeripheral
 	MCHEmul::IOPeripheral* result = nullptr;
 
 	if (id == MCHEmul::Typewriter::_ID)
-		result = new MCHEmul::Typewriter (3 /** 1/25 * 3 = 1 every 120 miliseconds. */, c);
+	{
+		auto* typewriter = new MCHEmul::Typewriter (3, c);
+		typewriter -> setCyclesPerWaitTick ((c -> cyclesPerSecond () + 74) / 75);
+		result = typewriter;
+	}
 	else if (id == MSX::DatasetteInjection::_ID)
 		result = new MSX::DatasetteInjection ();
 

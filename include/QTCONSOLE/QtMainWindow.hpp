@@ -19,6 +19,7 @@
 #include <CORE/IOPeripheral.hpp>
 #include <QAction>
 #include <QtCore/QPointer>
+#include <QtCore/QStringList>
 #include <QtWidgets/QMainWindow>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QDialog>
@@ -49,6 +50,7 @@ namespace MCHEmul
 	class CommandBuilder;
 	class Computer;
 	class DatasettePeripheral;
+	class Typewriter;
 	class Screen;
 
 	/** Provides the main window for an emulator hosted by Qt. \n
@@ -109,6 +111,15 @@ namespace MCHEmul
 		void showCommandResult (const QString& title, const std::string& command)
 							{ _resultWindow -> showQuery (title, command); }
 
+		/** Shows a query that takes an inclusive list of integer indices. */
+		void showIndexedCommandResult (const QString& title, const std::string& command, int minimum, int maximum)
+							{ _resultWindow -> showIndexedQuery (title, command, minimum, maximum); }
+
+		/** Shows a query that takes one argument from a list of choices. */
+		void showChoiceCommandResult (const QString& title, const std::string& command,
+			const QStringList& choices)
+							{ _resultWindow -> showChoiceQuery (title, command, choices); }
+
 		/** Runs a machine command without opening the result window. */
 		bool executeMachineCommand (const std::string& command)
 							{ return (_resultWindow -> executeAction (command)); }
@@ -146,11 +157,13 @@ namespace MCHEmul
 		/** Describes the formats a connected peripheral can load and save. */
 		virtual PeripheralFileOptions peripheralFileOptions (const IOPeripheral&) const
 							{ return (PeripheralFileOptions { }); }
+		/** Runs after the peripheral accepts a file in the common Load dialog. */
+		virtual void peripheralFileLoaded (Emulator&, int) { }
 
 		struct PrinterInfo
 		{
 			int _id;
-			int _deviceNumber;
+			int _deviceNumber; // Negative for printers without an IEC address.
 			QString _description;
 			QString _fileName;
 			bool _canFinishPage;
@@ -181,6 +194,7 @@ namespace MCHEmul
 		virtual void showConnectedDevices ()
 							{ showCommandResult (tr ("Connected Devices"), "PERIPHERALS"); }
 		virtual void showDatasette ();
+		void showTypewriter ();
 		virtual void showPrinters ();
 		virtual void assignJoystick ();
 		virtual void toggleSound ();
@@ -233,6 +247,9 @@ namespace MCHEmul
 
 			void setComputer (Computer* computer);
 			void showQuery (const QString& title, const std::string& command);
+			void showIndexedQuery (const QString& title, const std::string& command, int minimum, int maximum);
+			void showChoiceQuery (const QString& title, const std::string& command,
+				const QStringList& choices);
 			void showDecompile ()
 							{ showRange (RangeMode::_DECOMPILE); }
 			void showMemory ()
@@ -241,12 +258,13 @@ namespace MCHEmul
 			bool executeAction (const std::string& commandName, const Attributes& parameters, InfoStructure& result);
 
 			private:
-			enum class RangeMode { _NONE, _DECOMPILE, _MEMORY };
+			enum class RangeMode { _NONE, _DECOMPILE, _MEMORY, _INDICES, _CHOICE };
 
 			void showRange (RangeMode mode);
 			void presentResult (const QString& title);
 			void refresh ();
 			void refreshRange ();
+			void updateIndexRangeValidation ();
 			void displayMemory (unsigned int start, unsigned int end, int width);
 			void showRangeError (const QString& message);
 			virtual void manageAnswer (Command* command, const InfoStructure& result) override;
@@ -265,6 +283,12 @@ namespace MCHEmul
 			QLabel* _rangeCountLabel;
 			QLabel* _rangeError;
 			QPushButton* _rangeButton;
+			QWidget* _indexRangePanel;
+			QSpinBox* _firstIndex;
+			QSpinBox* _lastIndex;
+			QLabel* _indexRangeError;
+			QLabel* _displayedIndices;
+			QComboBox* _queryChoice;
 			QPushButton* _refreshButton;
 
 			// Implementation
@@ -405,6 +429,25 @@ namespace MCHEmul
 		};
 
 		/** Controls the output of one connected printer without borrowing the peripheral. */
+		class TypewriterWindow final : public QDialog
+		{
+			public:
+			explicit TypewriterWindow (QtMainWindow& window);
+
+			private:
+			Typewriter* connectedTypewriter () const;
+			void updateStatus ();
+			void pressButton (int command, QPushButton& button);
+
+			private:
+			QtMainWindow& _window;
+			QLabel* _status;
+			QLabel* _position;
+			QPushButton* _play;
+			QPushButton* _stop;
+			QPushButton* _beginning;
+		};
+
 		class PrintersWindow final : public QDialog
 		{
 			public:
@@ -523,6 +566,7 @@ namespace MCHEmul
 		QPointer <PeripheralSelector> _peripheralSelector;
 		QPointer <PeripheralFileDialog> _fileDialog;
 		QPointer <DatasetteWindow> _datasetteWindow;
+		QPointer <TypewriterWindow> _typewriterWindow;
 		QPointer <BreakpointsWindow> _breakpointsWindow;
 		QPointer <HooksWindow> _hooksWindow;
 		QPointer <PrintersWindow> _printersWindow;
