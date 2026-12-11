@@ -65,17 +65,11 @@ The C64 section of all.bat copies C64EmulatorQt.exe from exe/x86 into emulators/
 
 The SDL2 and SDL3 C64 installers both install C64EmulatorQt.exe, qt.conf and the matching Qt 5 runtime. The C64Emulator Qt Start menu shortcut uses the shared installation directory as its working directory, where the BIOS, formatters, help files, user guide and printer files are installed.
 
-ZXSpectrumEmulatorQt appears under Emulators > ZXSpectrum in Emulators.sln. It uses the same Qt kits and SDL selector as C64EmulatorQt. In Configuration Manager, enable the project for the selected configuration to include it in a solution build. For a local test, build Debug x86 and start the project from Visual Studio. The debugger uses emulators/ZXSpectrumEmulatorC for the existing ZX Spectrum runtime resources.
+ZXSpectrumEmulatorQt and ZX81EmulatorQt use the same Qt kits and SDL selector as C64EmulatorQt. In Configuration Manager, enable the project for the selected configuration to include it in a solution build. For local testing, build Debug x86 and start the project from Visual Studio. The debugger uses emulators/ZXSpectrumEmulatorC or emulators/ZX81EmulatorC for the existing runtime resources, with the selected Qt, SDL and RakNet paths. If command-line Qt/MSBuild cannot resolve the registered kit, pass QtInstallDir and QtToolsPath for the Qt 5.15.2 Win32 installation and its bin directory.
 
-To stage the Debug executable and its resources independently, run the following command from the repository root with the path to your registered Qt 5.15.2 Win32 kit. The executable must already have been built in Debug x86 using the SDL version selected in Directory.Build.props.
+For distribution, prepare the matching Release Win32 executables and use the same Qt runtime supply as C64EmulatorQt. Run all.bat with the EmulatorsSDLVersion used to build the binaries. The individual Spectrum and ZX81 sections copy their executables, ROMs, system-variable tables, help, formatters, guides, printer templates and runtime files to emulators/ZXSpectrumEmulatorQt and emulators/ZX81EmulatorQt. Start each application with that folder as its working directory. The ZX81 executable defaults to ZX80. Select a ROM with /mZX80, /mZX811, /mZX812 or /mZX813.
 
-```bat
-all.bat zxspectrum-qt-debug "C:\Qt\5.15.2\msvc2019"
-```
-
-The staging folder is exe/x86/ZXSpectrumEmulatorQt-debug. Start ZXSpectrumEmulatorQtD.exe with that folder as the working directory. It contains the Debug Qt libraries, the matching Windows platform plugin, RakNet and the selected SDL runtime. The development machine also needs the Visual C++ Debug runtime.
-
-For distribution, build ZXSpectrumEmulatorQt in Release x86 with the same SDL selector before running all.bat. The main script assembles emulators/ZXSpectrumEmulatorQt with four ROM language files for the 16K and 48K models, the help and formatter resources, the user guide and the Release Win32 libraries. It stages the executable in setups/ZXSpectrum for the SDL2 or SDL3 installer. Both installers place qt.conf next to the executable and qwindows.dll in platforms. The ZX Spectrum Qt Start menu shortcut uses the shared installation directory as its working directory.
+The packaging phase copies the Qt executables to setups/ZXSpectrum and setups/ZX81 and invokes Inno Setup for the selected SDL backend. It writes one ZX80/ZX81 installer to setups/ZX81/output/ZX81Emulator.exe. SDL2 and SDL3 use that same path and filename. The installers place qt.conf next to the executable and qwindows.dll under platforms. The Qt Start menu shortcuts use the shared installation directory as their working directory.
 
 # External dependencies
 

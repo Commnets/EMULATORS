@@ -42,11 +42,13 @@ namespace ZX81
 		  * /w[CONF]		: Memory configuration: 0 (unexpanded), 1 (16K expansion), 2 (16K expansion with WRX refresh-read capability). \n
 		  *					Ignored for ZX80. \n
 		  * /m[MACHINE]		: To define the type of ROM loaded: 0 (ZX80), 1 (ZX81_1 old), 2 (ZX81_2 rare), 3 (ZX81_3 newest).
-		  * @param cS		: A reference to the communication system. It can be nullptr if no required.
+		  * @param cS		: A reference to the communication system. It can be nullptr if no required. \n
+		  * @param nativeWindow: Optional window borrowed from the host, which outlives the emulator.
 		  */
-		ZX81Emulator (const MCHEmul::CommandLineArguments& args, MCHEmul::CommunicationSystem* cS = nullptr)
-			: MCHEmul::Emulator (args, cS)
-							{ }
+		ZX81Emulator (const MCHEmul::CommandLineArguments& args,
+			MCHEmul::CommunicationSystem* cS = nullptr, void* nativeWindow = nullptr)
+			: MCHEmul::Emulator (args, cS),
+			  _nativeWindow (nativeWindow) { }
 
 		virtual void printOutParameters (std::ostream& o = std::cout) const override;
 
@@ -84,6 +86,9 @@ namespace ZX81
 										new SINCLAIR::TZXFileTypeIO,
 										new KeystrokeTypeIO (emulatedComputer ()),
 										new MCHEmul::RawFileTypeIO /** Row data. */ }))); }
+
+		private:
+		void* _nativeWindow;
 	};
 
 	// ---

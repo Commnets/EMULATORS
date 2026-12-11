@@ -24,7 +24,7 @@ namespace ZX81
 		public:
 		static const int _ID = 200;
 		
-		Screen (double hz, int w, int h, const MCHEmul::Attributes& attrs);
+		Screen (double hz, int w, int h, const MCHEmul::Attributes& attrs, void* nativeWindow = nullptr);
 
 		protected:
 		virtual void drawAdditional () override;
@@ -40,14 +40,14 @@ namespace ZX81
 	class ScreenNTSC final : public Screen
 	{
 		public:
-		ScreenNTSC ();
+		explicit ScreenNTSC (void* nativeWindow = nullptr);
 	};
 
 	/** Screen valid for PAL systems. Used in Europe. */
 	class ScreenPAL final : public Screen
 	{
 		public:
-		ScreenPAL ();
+		explicit ScreenPAL (void* nativeWindow = nullptr);
 	};
 }
 

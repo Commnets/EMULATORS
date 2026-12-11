@@ -58,16 +58,6 @@ if not "%SDLVERSION%"=="2" if not "%SDLVERSION%"=="3" (
 )
 echo SDL version selected for packaging: %SDLVERSION%
 
-if /I "%~1"=="zxspectrum-qt-debug" (
-	if "%~2"=="" (
-		echo Usage: all.bat zxspectrum-qt-debug "path to Qt 5.15.2 Win32 kit"
-		exit /b 1
-	)
-	call :StageZXSpectrumQt ".\exe\x86\ZXSpectrumEmulatorQt-debug" Debug "%~f2"
-	if errorlevel 1 exit /b 1
-	exit /b 0
-)
-
 Echo --------------------------------------------------------------------
 Echo PHASE 1: Copying exe and configuration files to the right destination
 Echo --------------------------------------------------------------------
@@ -360,6 +350,53 @@ COPY .\projects\CORE\*.hlp .\monitors\RZX81Console\ /Y
 COPY .\projects\CORE\*.ps .\emulators\ZX81EmulatorC\ /Y
 COPY .\projects\CORE\*.ps .\emulators\ZX81Emulator\ /Y
 COPY .\projects\CORE\*.ps .\monitors\RZX81Console\ /Y
+Echo ZX81EmulatorQt files...
+if not exist ".\emulators\ZX81EmulatorQt\bios\" (
+	MKDIR ".\emulators\ZX81EmulatorQt\bios" || exit /b 1
+)
+if not exist ".\emulators\ZX81EmulatorQt\platforms\" (
+	MKDIR ".\emulators\ZX81EmulatorQt\platforms" || exit /b 1
+)
+COPY .\exe\x86\ZX81EmulatorQt.exe .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\emulators\ZX81Commons\bios\zx80.rom .\emulators\ZX81EmulatorQt\bios\ /Y || exit /b 1
+COPY .\emulators\ZX81Commons\bios\zx81_1.rom .\emulators\ZX81EmulatorQt\bios\ /Y || exit /b 1
+COPY .\emulators\ZX81Commons\bios\zx81_2.rom .\emulators\ZX81EmulatorQt\bios\ /Y || exit /b 1
+COPY .\emulators\ZX81Commons\bios\zx81_3.rom .\emulators\ZX81EmulatorQt\bios\ /Y || exit /b 1
+COPY .\projects\ZX81\ZX81.fmt .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\ZX81\ZX81.hlp .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\docs\ZX81Data\ZX81Emulator_UserGuide.docx .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\ZX81\console.def .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\ZX81\ZX80SysVars.txt .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\ZX81\ZX81SysVars.txt .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\SINCLAIR\*.fmt .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\SINCLAIR\*.hlp .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\SINCLAIR\*.ps .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.fmt .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.hlp .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.fmt .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.hlp .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.ps .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\projects\ASSEMBLER\blkFormatter.fmt .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\RakNet_VS2008_DLL_Release_Win32.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Core.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\ZX81EmulatorQt\platforms\ /Y || exit /b 1
+COPY .\setups\ZX81\qt.conf .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+COPY .\setups\Commons\vc_redist.x86.exe .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+if "%SDLVERSION%"=="2" (
+	COPY ..\commonlibs\SDL2.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_image.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_mixer.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_ttf.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+) else (
+	COPY ..\commonlibs\SDL3.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_gfx.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_image.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_mixer.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_ttf.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
+)
 Echo ********************************************************************
 Echo ********************************************************************
 Echo 1.6: ZXSpectrum
@@ -417,7 +454,51 @@ COPY .\projects\CORE\*.ps .\emulators\ZXSpectrumEmulatorC\ /Y
 COPY .\projects\CORE\*.ps .\emulators\ZXSpectrumEmulator\ /Y
 COPY .\projects\CORE\*.ps .\monitors\RZXSpectrumConsole\ /Y
 Echo ZXSpectrumEmulatorQt files...
-call :StageZXSpectrumQt ".\emulators\ZXSpectrumEmulatorQt" Release || exit /b 1
+if not exist ".\emulators\ZXSpectrumEmulatorQt\bios\" (
+	MKDIR ".\emulators\ZXSpectrumEmulatorQt\bios" || exit /b 1
+)
+if not exist ".\emulators\ZXSpectrumEmulatorQt\platforms\" (
+	MKDIR ".\emulators\ZXSpectrumEmulatorQt\platforms" || exit /b 1
+)
+COPY .\exe\x86\ZXSpectrumEmulatorQt.exe .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\emulators\ZXSpectrumCommons\bios\48Standard-ENG.rom .\emulators\ZXSpectrumEmulatorQt\bios\ /Y || exit /b 1
+COPY .\emulators\ZXSpectrumCommons\bios\48Standard-ESP.rom .\emulators\ZXSpectrumEmulatorQt\bios\ /Y || exit /b 1
+COPY .\emulators\ZXSpectrumCommons\bios\48Standard-NOR.rom .\emulators\ZXSpectrumEmulatorQt\bios\ /Y || exit /b 1
+COPY .\emulators\ZXSpectrumCommons\bios\48Standard-ARA.rom .\emulators\ZXSpectrumEmulatorQt\bios\ /Y || exit /b 1
+COPY .\projects\ZXSpectrum\ZXSpectrum.fmt .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\ZXSpectrum\ZXSpectrum.hlp .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\docs\ZXSpectrumData\ZXSpectrumEmulator_UserGuide.docx .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\ZXSpectrum\console.def .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\ZXSpectrum\ZXSpectrumSysVars.txt .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\SINCLAIR\*.fmt .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\SINCLAIR\*.hlp .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\SINCLAIR\*.ps .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.fmt .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.hlp .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.fmt .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.hlp .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.ps .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\projects\ASSEMBLER\blkFormatter.fmt .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\RakNet_VS2008_DLL_Release_Win32.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Core.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\ZXSpectrumEmulatorQt\platforms\ /Y || exit /b 1
+COPY .\setups\ZXSpectrum\qt.conf .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+COPY .\setups\Commons\vc_redist.x86.exe .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+if "%SDLVERSION%"=="2" (
+	COPY ..\commonlibs\SDL2.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_image.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_mixer.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_ttf.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+) else (
+	COPY ..\commonlibs\SDL3.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_gfx.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_image.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_mixer.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_ttf.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
+)
 Echo ********************************************************************
 Echo ********************************************************************
 Echo 1.7: MSX
@@ -594,6 +675,7 @@ Echo 3.4: ZX81
 Echo ********************************************************************
 COPY .\exe\x86\ZX81EmulatorC.exe .\setups\ZX81\ /Y
 COPY .\exe\x86\ZX81Emulator.exe .\setups\ZX81\ /Y
+COPY .\exe\x86\ZX81EmulatorQt.exe .\setups\ZX81\ /Y || exit /b 1
 COPY .\exe\x86\RZX81Console.exe .\setups\ZX81\ /Y
 COPY .\exe\x86\Z80Compiler.exe .\setups\ZX81\ /Y
 COPY .\exe\x86\TestZ80.exe .\setups\ZX81\ /Y
@@ -615,9 +697,9 @@ COPY .\projects\ZX81\ZX80SysVars.txt .\setups\ZX81\ /Y
 COPY .\projects\ZX81\ZX81SysVars.txt .\setups\ZX81\ /Y
 COPY .\docs\ZX81Data\ZX81Emulator_UserGuide.docx .\setups\ZX81\ /Y
 if "%SDLVERSION%"=="2" (
-	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZX81\ZX81SDL2.iss"
+	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZX81\ZX81SDL2.iss" || exit /b 1
 ) else (
-	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZX81\ZX81SDL3.iss"
+	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZX81\ZX81SDL3.iss" || exit /b 1
 )	
 Echo ********************************************************************
 Echo ********************************************************************
@@ -686,72 +768,3 @@ Echo
 Echo
 Echo Finished!
 exit /b
-
-:StageZXSpectrumQt
-setlocal
-set "QTDEST=%~1"
-set "QTSUFFIX="
-set "EXESUFFIX="
-set "SDLSUFFIX="
-set "QTBIN=..\commonlibs\Qt5Win32"
-set "QTPLUGIN=..\commonlibs\Qt5Win32\platforms"
-if /I "%~2"=="Debug" (
-	set "QTSUFFIX=d"
-	set "EXESUFFIX=D"
-	set "QTBIN=%~3\bin"
-	set "QTPLUGIN=%~3\plugins\platforms"
-	if "%SDLVERSION%"=="2" set "SDLSUFFIX=D"
-)
-set "QTEXE=ZXSpectrumEmulatorQt%EXESUFFIX%.exe"
-if not exist ".\exe\x86\%QTEXE%" (
-	echo ERROR: Build %QTEXE% for %~2 Win32 with SDL %SDLVERSION% first.
-	exit /b 1
-)
-if not exist "%QTBIN%\Qt5Widgets%QTSUFFIX%.dll" (
-	echo ERROR: Qt 5 Win32 runtime not found in "%QTBIN%".
-	exit /b 1
-)
-if not exist "%QTDEST%\bios\" (
-	mkdir "%QTDEST%\bios" || exit /b 1
-)
-if not exist "%QTDEST%\platforms\" (
-	mkdir "%QTDEST%\platforms" || exit /b 1
-)
-for %%F in (
-	".\projects\ZXSpectrum\ZXSpectrum.fmt"
-	".\projects\ZXSpectrum\ZXSpectrum.hlp"
-	".\projects\ZXSpectrum\ZXSpectrumSysVars.txt"
-	".\projects\ZXSpectrum\console.def"
-	".\projects\SINCLAIR\*.fmt"
-	".\projects\SINCLAIR\*.hlp"
-	".\projects\SINCLAIR\*.ps"
-	".\projects\CONSOLE\*.fmt"
-	".\projects\CONSOLE\*.hlp"
-	".\projects\CORE\*.fmt"
-	".\projects\CORE\*.hlp"
-	".\projects\CORE\*.ps"
-	".\projects\ASSEMBLER\blkFormatter.fmt"
-	".\docs\ZXSpectrumData\ZXSpectrumEmulator_UserGuide.docx"
-	".\setups\ZXSpectrum\qt.conf"
-	"..\commonlibs\RakNet_VS2008_DLL_%~2_Win32.dll"
-) do (
-	copy "%%~F" "%QTDEST%\" /Y || exit /b 1
-)
-for %%L in (ENG ESP NOR ARA) do (
-	copy ".\emulators\ZXSpectrumCommons\bios\48Standard-%%L.rom" "%QTDEST%\bios\" /Y || exit /b 1
-)
-for %%Q in (Core Gui Widgets) do (
-	copy "%QTBIN%\Qt5%%Q%QTSUFFIX%.dll" "%QTDEST%\" /Y || exit /b 1
-)
-copy "%QTPLUGIN%\qwindows%QTSUFFIX%.dll" "%QTDEST%\platforms\" /Y || exit /b 1
-copy "..\commonlibs\SDL%SDLVERSION%%SDLSUFFIX%.dll" "%QTDEST%\" /Y || exit /b 1
-for %%S in (gfx image mixer ttf) do (
-	copy "..\commonlibs\SDL%SDLVERSION%_%%S%SDLSUFFIX%.dll" "%QTDEST%\" /Y || exit /b 1
-)
-if /I "%~2"=="Release" (
-	copy ".\setups\Commons\vc_redist.x86.exe" "%QTDEST%\" /Y || exit /b 1
-)
-copy ".\exe\x86\%QTEXE%" "%QTDEST%\" /Y || exit /b 1
-echo ZX Spectrum Qt ready in "%QTDEST%".
-endlocal
-exit /b 0

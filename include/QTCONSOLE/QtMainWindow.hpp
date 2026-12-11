@@ -133,6 +133,7 @@ namespace MCHEmul
 			QString _resource;
 			bool _replaceOnCheck = false;
 			Attributes _attributes;
+			bool _available = true;
 		};
 
 		/** Resolves the resource and configuration for this ID before the selector applies

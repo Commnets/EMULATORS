@@ -2,8 +2,8 @@
 #include <ZX81/ULA.hpp>
 
 // ---
-ZX81::Screen::Screen (double hz, int w, int h, const MCHEmul::Attributes& attrs)
-	: MCHEmul::Screen ("ZX81", _ID, w, h, 2.0f, 2.0f, hz, attrs)
+ZX81::Screen::Screen (double hz, int w, int h, const MCHEmul::Attributes& attrs, void* nativeWindow)
+	: MCHEmul::Screen ("ZX81", _ID, w, h, 2.0f, 2.0f, hz, attrs, nativeWindow)
 {
 	bool e;
 	MCHEmul::DataMemoryBlock dt = MCHEmul::DataMemoryBlock::loadBinaryFile 
@@ -51,24 +51,24 @@ void ZX81::Screen::drawAdditional ()
 }
 
 // ---
-ZX81::ScreenNTSC::ScreenNTSC ()
+ZX81::ScreenNTSC::ScreenNTSC (void* nativeWindow)
 	: ZX81::Screen (60.03f, 
 		(int) ZX81::ULA_NTSC::_HRASTERDATA.visiblePositions (), 
 		(int) ZX81::ULA_NTSC::_VRASTERDATA.visiblePositions (),
 		{ { "Name", "Screen NTSC" },
 		  { "Type", "Output" },
-		  { "Frequency", "60.03Hz" } })
+		  { "Frequency", "60.03Hz" } }, nativeWindow)
 { 
 	// Nothing else to do...
 }
 
-ZX81::ScreenPAL::ScreenPAL ()
+ZX81::ScreenPAL::ScreenPAL (void* nativeWindow)
 	: ZX81::Screen (50.04f,
 		(int) ZX81::ULA_PAL::_HRASTERDATA.visiblePositions (), 
 		(int) ZX81::ULA_PAL::_VRASTERDATA.visiblePositions (),
 		{ { "Name", "Screen PAL" },
 		  { "Type", "Output" },
-		  { "Frequency", "50.04Hz" } })
+		  { "Frequency", "50.04Hz" } }, nativeWindow)
 { 
 	// Nothing else to do
 }

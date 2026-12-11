@@ -123,7 +123,8 @@ void MCHEmul::QtMainWindow::PeripheralSelector::accept ()
 // ---
 void MCHEmul::QtMainWindow::PeripheralSelector::addPeripheral (const MCHEmul::IOPeripheral::Info& peripheral)
 {
-	if (_rows.count (peripheral._id) != 0)
+	if (_rows.count (peripheral._id) != 0 ||
+		!_window.peripheralConnectionOptions (_emulator, peripheral._id)._available)
 		return;
 
 	const auto name = peripheral._attributes.find ("Name");

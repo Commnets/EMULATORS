@@ -92,7 +92,7 @@ MCHEmul::Computer* ZX81::ZX81Emulator::createComputer () const
 					asciiToCodeConverter (),
 					ZX81::Memory::Configuration::_NOEXPANDED /** No expansion admitted. */,
 					ZX81::SinclairZX81::VisualSystem::_PAL /** PAL is always mandatory in this emulation. */,
-					ZX81::Type::_ZX80);
+					ZX81::Type::_ZX80, _nativeWindow);
 
 				if (NTSCSystem ())
 					_LOG ("ZX80 emulation is ready only for PAL systems");
@@ -119,7 +119,7 @@ MCHEmul::Computer* ZX81::ZX81Emulator::createComputer () const
 					asciiToCodeConverter (),
 					(ZX81::Memory::Configuration) cM,
 					ZX81::SinclairZX81::VisualSystem::_PAL /** PAL is always mandatory in this emulation. */,
-					t);
+					t, _nativeWindow);
 
 				if (NTSCSystem ())
 					_LOG ("ZX81 (any type) emulation is ready only for PAL systems");

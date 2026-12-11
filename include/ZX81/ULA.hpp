@@ -129,6 +129,8 @@ namespace ZX81
 							{ return (_raster); }
 
 		/** To activate or desactivate the visualization of events. */
+		bool showEvents () const
+							{ return (_showEvents); }
 		void setShowEvents (bool sE)
 							{ _showEvents = sE; }
 

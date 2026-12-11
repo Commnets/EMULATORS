@@ -13,13 +13,13 @@
 ZX81::SinclairZX81::SinclairZX81 (
 		const MCHEmul::ASCIIToCodeConverter* cvs,
 		ZX81::Memory::Configuration cfg, 
-		ZX81::SinclairZX81::VisualSystem vS, ZX81::Type t)
+		ZX81::SinclairZX81::VisualSystem vS, ZX81::Type t, void* nativeWindow)
 	: SINCLAIR::Computer 
 		(new ZX81::CZ80 (0,
 			{ }), // Some other ports (the ones related with chips) are added later...
 		 ZX81::SinclairZX81::standardChips (vS, t), // The chips can vary depending on the type of model...
 		 new ZX81::Memory (cfg, t), // Depending on the configuration...
-		 ZX81::SinclairZX81::standardDevices (vS, t), // The devices can vary depending on the type of model...
+		 ZX81::SinclairZX81::standardDevices (vS, t, nativeWindow), // The devices can vary depending on the type of model...
 		 loadSystemVariablesFrom ((t == ZX81::Type::_ZX80) ? "ZX80SysVars.txt" : "ZX81SysVars.txt"),
 		 _CLOCK, // In ZX81 the speed is constant as the CPU is aimed also to draw!
 		 cvs,
@@ -250,7 +250,7 @@ MCHEmul::Chips ZX81::SinclairZX81::standardChips
 
 // ---
 MCHEmul::IODevices ZX81::SinclairZX81::standardDevices 
-	(ZX81::SinclairZX81::VisualSystem vS, ZX81::Type t)
+	(ZX81::SinclairZX81::VisualSystem vS, ZX81::Type t, void* nativeWindow)
 {
 	MCHEmul::IODevices result;
 
@@ -258,7 +258,7 @@ MCHEmul::IODevices ZX81::SinclairZX81::standardDevices
 	// They are really part of the system, with no simulated connections at all!
 	result.insert (MCHEmul::IODevices::value_type (ZX81::Screen::_ID, 
 		(MCHEmul::IODevice*) ((vS == ZX81::SinclairZX81::VisualSystem::_NTSC) 
-			? (ZX81::Screen*) new ZX81::ScreenNTSC : (ZX81::Screen*) new ZX81::ScreenPAL)));
+			? (ZX81::Screen*) new ZX81::ScreenNTSC (nativeWindow) : (ZX81::Screen*) new ZX81::ScreenPAL (nativeWindow))));
 	result.insert (MCHEmul::IODevices::value_type (ZX81::InputOSSystem::_ID, new ZX81::InputOSSystem));
 
 	// The Edge Connector

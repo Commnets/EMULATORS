@@ -194,32 +194,15 @@ bool ZX81::OAndPFileTypeIO::canRead (const std::string& fN) const
 		ext != "P" && ext != "81" && ext != "P81")
 		return (false); // ...no
 
-	// Is a P81 type of file 
-	// (these one have name at the header, so they are longer than the others))
-	bool p81 = (ext == "P81");
-
-	// Possible to be opened?
 	std::ifstream f (fN, std::ios::in | std::ios::binary);
 	if (!f)
-		return (false); // ...no
-
-	// The right size of the file?
-	f.seekg (0, std::ios::end);
-	std::streamoff s = f.tellg ();
-	if (s < (std::streamoff) (p81 ? 127 /** 126 name + last bye = 0x80. */ : 0))
 		return (false);
 
-	if (!p81)
+	if (ext != "P81")
 		return (true);
 
-	// If the type of file is P81, the last byte has to be = 0x80...
-	char dt [1];
-	f.seekg (s - 1, std::ios::beg);
-	f.read (dt, 1);
-	if (dt [0] != 0x80)
-		return (false);
-
-	return (true);
+	std::string name;
+	return (readP81Name (f, name) && f.peek () != std::char_traits <char>::eof ());
 }
 
 // ---
@@ -227,46 +210,49 @@ MCHEmul::FileData* ZX81::OAndPFileTypeIO::readFile (const std::string& fN, bool 
 {
 	std::ifstream f (fN, std::ios::in | std::ios::binary);
 	if (!f)
-		return (nullptr); // Impossible to be open... 
-						  // At this point it shouldn't happen but just in case...
+		return (nullptr);
 
-	char data [256] = { };
-	MCHEmul::FileData* result = new ZX81::OAndPFileData;
-	ZX81::OAndPFileData* op = 
-		static_cast <ZX81::OAndPFileData*> (result); // To better manipulation...
+	const std::string ext = MCHEmul::upper (fN.substr (fN.find_last_of ('.') + 1));
+	std::string name;
+	if (ext == "P81" && !readP81Name (f, name))
+		return (nullptr);
 
-	// First of all the number of bytes within the file is given...
+	// Measure the payload after the optional tape filename.
+	const std::streampos start = f.tellg ();
 	f.seekg (0, std::ios::end);
-	std::streamoff s = f.tellg ();
-	f.seekg (0, std::ios::beg); // back to the beginning...
+	const std::streamoff size = f.tellg () - start;
+	if (size <= 0 || !f.seekg (start))
+		return (nullptr);
 
-	// The computer which the information is for, 
-	// depends on the extension of the file...
-	bool p81 = false;
-	std::string ext = MCHEmul::upper (fN.substr (fN.find_last_of ('.') + 1));
-	op -> _initialAddress = (ext == "P" || ext == "81" || (p81 = (ext == "P81")))
-		? MCHEmul::Address ({ 0x09, 0x40 }, false)
-		: MCHEmul::Address ({ 0x00, 0x40 }, false);
+	std::vector <char> bytes ((size_t) size);
+	if (!f.read (bytes.data (), size))
+		return (nullptr);
 
-	// If the type of file is P81, 
-	// ...then the name of the file is at the header!
-	if (p81)
-	{
-		f.read (data, 127); data [128] = 0; // End of char...
-		op -> _name = std::string (data);
-		s -= 128; // 127 with the name + 1 (last code) = 0x80!
-	}
-
-	// Then now the data is read!
-	char* prgData = new char [(size_t) s];
-	f.read (prgData, s);
-	for (size_t i = 0; i < (size_t) s; 
-		op -> _bytes.emplace_back (prgData [i++]));
-	delete [] prgData;
-
-	f.close ();
+	auto* result = new ZX81::OAndPFileData;
+	result -> _name = std::move (name);
+	result -> _initialAddress = (ext == "O" || ext == "80")
+		? MCHEmul::Address ({ 0x00, 0x40 }, false)
+		: MCHEmul::Address ({ 0x09, 0x40 }, false);
+	result -> _bytes.assign (bytes.begin (), bytes.end ());
 
 	return (result);
+}
+
+// ---
+bool ZX81::OAndPFileTypeIO::readP81Name (std::istream& stream, std::string& name)
+{
+	for (size_t i = 0; i < 127; i++)
+	{
+		char byte;
+		if (!stream.get (byte))
+			return (false);
+
+		name += (char) (byte & 0x7f);
+		if ((byte & 0x80) != 0)
+			return (true);
+	}
+
+	return (false);
 }
 
 // ---

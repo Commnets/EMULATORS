@@ -30,9 +30,9 @@
     25
   ],
   "template_sha256": "5e17d131537a43c7f893b3e9cb064ee4049fc3bf498828e9ace3163d486b822d",
-  "document_sha256": "03dd1e24f099db8156a15b5b46550cecb5041a7f5e3b384bff3c2df9d3258792",
+  "document_sha256": "2733163f94513c2299f39773c92428490b4e8eff40eac4aa05c9b3388cfe6d72",
   "fields_updated_with": "Microsoft Word",
   "rendered_with": "Microsoft Word PDF export and Poppler",
   "compile_or_runtime_test_performed": false,
-  "scope": "Documented Visual Studio integration, Debug staging and Release setup for ZX Spectrum Qt."
+  "scope": "Document explicit Sinclair Qt staging and the common Visual Studio Debug workflow."
 }

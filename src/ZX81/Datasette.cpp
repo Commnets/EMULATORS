@@ -27,10 +27,13 @@ ZX81::DatasetteInjection::DatasetteInjection (ZX81::Type t)
 // ---
 bool ZX81::DatasetteInjection::connectData (MCHEmul::FileData* dt)
 {
-	if (dynamic_cast <ZX81::OAndPFileData*> (dt) == nullptr)
-		return (false); // That type of info is not valid from the datasette...
+	const auto* program = dynamic_cast <const ZX81::OAndPFileData*> (dt);
+	// The two ROM families save different ranges of RAM.
+	const unsigned int start = (_type == ZX81::Type::_ZX80) ? 0x4000 : 0x4009;
+	if (program == nullptr || program -> _bytes.empty () || program -> _initialAddress.value () != start)
+		return (false);
 
-	_data = std::move (dt -> asMemoryBlocks ());
+	_data = program -> asMemoryBlocks ();
 	
 	return (true); 
 }

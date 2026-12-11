@@ -21,4 +21,4 @@ Parameters: None.
 To print out the characters data.
 Parameters:
 => None: Draw all characters.
-=> [c1 c2 c3 ...] (optional): Draw just the characters listed. From 0 to 127.
+=> [c1 c2 c3 ...] (optional): Draw just the characters listed. From 0 to 63.

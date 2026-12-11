@@ -38,7 +38,7 @@ namespace ZX81
 
 		SinclairZX81 (
 			const MCHEmul::ASCIIToCodeConverter* cvs,
-			Memory::Configuration cfg, VisualSystem vS, Type t);
+			Memory::Configuration cfg, VisualSystem vS, Type t, void* nativeWindow = nullptr);
 
 		VisualSystem visualSystem () const
 							{ return (_visualSystem); }
@@ -112,7 +112,7 @@ namespace ZX81
 
 		// Implementation
 		static MCHEmul::Chips standardChips (VisualSystem vS, Type t);
-		static MCHEmul::IODevices standardDevices (VisualSystem vS, Type t);
+		static MCHEmul::IODevices standardDevices (VisualSystem vS, Type t, void* nativeWindow);
 
 		private:
 		/** The video system used by ZX81 emulation. */
@@ -141,7 +141,9 @@ namespace ZX81
 		MCHEmul::Address dFI = D_FILE ();
 		MCHEmul::Address dFE = DF_END ();
 
-		assert (dFE.value () >= dFI.value ());
+		// The ROM can leave these pointers unordered during boot or a reset.
+		if (dFE.value () < dFI.value ())
+			return (MCHEmul::UBytes ());
 
 		return (memory () -> values (dFI, (size_t) (dFE.value () - dFI.value ())));
 	}

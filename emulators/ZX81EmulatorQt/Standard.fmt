@@ -1,0 +1,548 @@
+#General Formats
+#Usually attached to Standard Commands
+#(C) 2022 Ignacio Cea Fornies
+?./Default.fmt
+#---
+;Author
+@NAME@
+From @CITY@ (@COUNTRY@) At @DATE@
+email:@EMAIL@
+I hope you like this emulator!
+What I really love is @LOVE@
+#---
+#---
+;Architecture
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+@NBYTES@ bytes, @NBITS@ bits, @NBYTESPERINST@ bytes per instruction
+Big Endian:@ENDIAN@
+#---
+#---
+;Interrupt
+Id:@ID{length=5}@, Active:@ACTIVE{length=3}@, In Execution:@EXECUTION{length=3}@
+#---
+#---
+;CPUInterruptSystem
+@INTERRUPTS?{fmter=.CLASS,empty=no interruptions}\n@
+#---
+#---
+;CPU
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+@Architecture>@
+@REGS?{key=NO,equal=:,empty=no registers,blocksize=4}\t@
+@PC@
+@SR@
+Bus:@BUSADDRESS@,@BUSDATA@
+->Interrupts:
+@CPUInterruptSystem>@
+CLK:@CLK@ ticks
+State:@STATE@ (Cycles Stopped:@CLKSTOP@)
+#---
+#---
+;ClockFactor
+#---
+#---
+;PhysicalStorageSubsetDUMP
+Storage Id:@ID@ (@NAME@)
+RAM:@RAM@
+From:$@FROM@, To:$@TO@
+Active:@ACTIVE@, Read:@READ@
+@BYTES{blocksize=16,listsep=\,,tablesep=\ ,minsize=2}@
+#---
+#---
+;PhysicalStorageSubset
+Id:@ID@ (@NAME@) Address:$@ADDRESS@, Size:@SIZE@
+Active:@ACTIVE@, Read:@READ@
+@BYTES{blocksize=16,listsep=\,,tablesep=\ ,minsize=2}@
+#---
+#---
+;PhysicalStorageSubset256
+Id:@ID@ (@NAME@) Address:$@ADDRESS@, Size:@SIZE@
+Active:@ACTIVE@, Read:@READ@
+@BYTES{blocksize=16,listsep=\,,tablesep=\ ,minsize=2,maxelements=256}@
+#---
+#---
+;MemoryViewDUMP
+View Id:@ID@
+->Storages:
+@DATA?{fmter=.CLASS,empty=no data}\n---\n@
+#---
+#---
+;MemoryView
+@STORAGES?{key=NO,equal=:,empty=no storages}\n---\n@
+#---
+#---
+;MemoryDUMP
+Memory Id:@ID@
+->Views:
+@DATA?{fmter=.CLASS,empty=no data,indent=\t}\n---\n@
+#---
+#---
+;MemoryStrStorage
+Storage Id:@ID{length=5}@(@NAME{length=26}@) From:$@FROM{length=5}@ To:$@TO{length=5}@ Size:@SIZE{length=5}@bytes Active:@ACTIVE{length=3}@ RAM:@RAM{length=3}@ Read:@READ{length=3}@
+#---
+#---
+;MemoryStrView
+View Id:@ID@
+->Storages:
+@DATA?{fmter=MemoryStrStorage,empty=no storages}\n@
+#---
+#---
+;MemoryStructure
+Memory Id:@ID@
+->Views:
+@DATA?{fmter=MemoryStrView,empty=no storages,indent=\t}\n---\n@
+#---
+#---
+;Memory
+@STORAGES?{key=NO,equal=:,empty=no storages}\n@
+#---
+#---
+;Stack
+Last 256 bytes...
+@PhysicalStorageSubset256>@
+From Back:@BACK@, Last Point:@LAST@
+Overflow:@OVERFLOW@
+Empty:@EMPTY@
+Position:@POSITION@
+Address:$@ADDRESS@
+#---
+#---
+;Chip
+Id:@ID@
+@ATTRS?\n@
+->Memory:
+@Memory>@
+#---
+;Computer
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->Memory Structure:
+@MemoryStructure>@
+->CPU:
+@CPU>@
+->Stack:
+@Stack>@
+->Chips:
+@CHIPS?{fmter=.CLASS,empty=no chips,indent=\t}\n---\n@
+->Devices:
+@DEVICES?{fmter=.CLASS,empty=no devices,indent=\t}\n---\n@
+#---
+#---
+;InfoPeripheral
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+#---
+#---
+;Peripheral
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+COMMANDS:
+@COMMANDS@
+#---
+#---
+;DatasetteData
+Id:@ID@(Size:@SIZE@)
+@BYTES{blocksize=32,listsep=\,,tablesep=\ ,minsize=2}@
+#@FBYTES{blocksize=32,listsep=\,,tablesep=\ ,minsize=2}@
+#Include the command above to show all data when the size is bigger than 256 bytes...
+#---
+#---
+;Datasette
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+COMMANDS:
+@COMMANDS@
+Keys Pressed:@KEYS@
+Motor on:@MOTOR@
+->Data:
+Name:@DATANAME@
+Size:@DATASIZE@
+@DATA?{fmter=DatasetteData,empty=no data}\n---\n@
+NOTE: Only the first 256 bytes are shown
+NOTE: Change to FBYTES attribute in DatasetteData structure instead
+#---
+#---
+;StdDatasette
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+COMMANDS:@COMMANDS@
+Keys Pressed:@KEYS@
+Motor on:@MOTOR@
+IO Emulation: @IOEMULATION@
+->Data:
+Name:@DATANAME@
+Size:@DATASIZE@
+@DATA?{fmter=DatasetteData,empty=no data}\n---\n@
+NOTE: Only the first 256 bytes are shown
+NOTE: Change to FBYTES attribute in DatasetteData structure instead
+Position:@DATACOUNTER@,@ELEMENTCOUNTER@
+#---
+#---
+;Typewriter
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+COMMANDS:@COMMANDS@
+Running:@RUNNING@ (Position:@POSITION@)
+#---
+#---
+;IODevice
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->Peripherals:
+@IOPERIPHERALS?{fmter=.CLASS,empty=no peripherals,indent=\t}\n@
+#---
+#---
+;IOSystem
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+Joysticks:@JOYSTICKS@
+->Peripherals:
+@IOPERIPHERALS?{fmter=.CLASS,empty=no peripherals,indent=\t}\n@
+#---
+#---
+;Screen
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+@NAME@(@HERTZS@Hz)@COLUMNS@x@ROWS@
+->Peripherals:
+@IOPERIPHERALS?{fmter=.CLASS,empty=no peripherals,indent=\t}\n@
+#---
+#---
+;SoundSystem
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+Data Form:@TYPE@ Frequency:@FREQUENCY@kHz Channels:@CHANNELS@
+->Peripherals:
+@IOPERIPHERALS?{fmter=.CLASS,empty=no peripherals,indent=\t}\n@
+#---
+#---
+;SoundLibWrapper
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->Voices:
+@VOICES?{fmter=.CLASS,empty=no voices,indent=\t}\n---\n@
+#---
+#---
+;SoundEnvelope
+ADSR:@ATTACK@/@DECAY@/@SUSTAIN@/@RELEASE@(@ADSR@)
+#---
+#---
+;SoundFilter
+Type:@TYPE@(LF:@LOWCUTFREQUENCY@,HF:@HIGHCUTFREQUENCY@,CF:@CENTERFREQUENCY@,Q:@Q@,SF:@SAMPLINGFREQUENCY@)
+#---
+#---
+;BiquadSoundFilter
+Type:@TYPE@(LF:@LOWCUTFREQUENCY@,HF:@HIGHCUTFREQUENCY@,CF:@CENTERFREQUENCY@,Q:@Q@,SF:@SAMPLINGFREQUENCY@)
+B0:@B0@,B1:@B1@,B2:@B2@,A1:@A1@,A2:@A2@
+#---
+#---
+;SoundVoice
+ID:@ID@
+Active:@ACTIVE@
+@SoundEnvelope>@
+->Filters:
+@FILTERS?{fmter=.CLASS,empty=no filter}\n@
+->Waves:
+@WAVES?{fmter=.CLASS,empty=no waves}\n@
+#---
+#---
+;SoundWave
+Active:@ACTIVE@, Type:@TYPE@, Frequency:@FREQUENCY@
+#---
+#---
+;SoundPulseWave
+Active:@ACTIVE@, Type:@TYPE@, Frequency:@FREQUENCY@(@PULSEUP@)
+#---
+#---
+;SoundSquareWave
+Active:@ACTIVE@, Type:@TYPE@, Frequency:@FREQUENCY@(@PULSEUP@)
+#---
+#---
+;SoundNoiseWave
+Active:@ACTIVE@, Type:@TYPE@, Frequency:@FREQUENCY@
+#---
+#---
+;MatrixEmulationPaper
+Paper Size:@PAPERWIDTH@' x @PAPERHEIGHT@' (inch)
+Paper Border:@PAPERBORDER@' (inch)
+#---
+#---
+;MatrixEmulationConfiguration
+Name:@MATRIXEMULATIONDES@
+Char Size:@CHARWIDTH@ x @CHARHEIGHT@
+Chars per line:@CHARSPERLINE@
+Chars per page:@CHARSPERPAGE@
+#---
+#---
+;MatrixPrinterEmulation
+->Configuration:
+@MatrixEmulationConfiguration>@
+->Paper:
+@MatrixEmulationPaper>@
+Output File:@PRINTERFILE@
+#---
+#---
+;ComputerHook
+Id:@ID@, Type:@TYPE@, Action:@ACTION@
+Detail:@INFO@
+#---
+#---
+;ComputerHooksPool
+@Hooks?{fmter=.CLASS,empty=no hooks}\n---\n@
+#---
+#---
+;CRESTART
+#---
+#---
+;CAUTHOR
+@Author>@
+#---
+#---
+;CHELP
+@HELP?{key=YES,equal=:\n,empty=no help}\n@
+#---
+#---
+;CINTERRUPTS
+@INTERRUPTS?{fmter=.CLASS,empty=no interruptions}\n@
+#---
+#---
+#---
+;CINTSET
+->Errors:
+@ERROR@
+#---
+;CIDEBUGON
+->Errors:
+@ERROR@
+#---
+#---
+;CIDEBUGOFF
+->Errors:
+@ERROR@
+#---
+#---
+;CSTATUS
+@SR@
+#---
+#---
+;CREGISTERS
+@REGS?{key=NO,equal=:,empty=no registers,blocksize=4}\t@
+#---
+#---
+;CCHANGEREG
+->Errors:
+@ERROR@
+#---
+#---
+;CPC
+@PC@
+#---
+#---
+;CSETPC
+->Errors:
+@ERROR@
+#---
+#---
+;CSTACK
+@Stack>@
+#---
+#---
+;CCPUSTATUS
+State:@STATE@ (Cycles Stopped:@CLKSTOP@)
+Last:@INST@
+@PC@
+@REGS?{key=NO,equal=:,empty=no registers,blocksize=4}\t@
+@SR@
+->Stack:
+@Stack>@
+->Interrupts:
+@INTERRUPTS?{fmter=.CLASS,empty=no interruptions}\n@
+#---
+#---
+;CCPUSSTATUS
+State:@STATE@ (Cycles Stopped:@CLKSTOP@)
+Last:@INST@
+@PC@
+@REGS?{key=NO,equal=:,empty=no registers,blocksize=4}\t@
+@SR@
+->Interrupts:
+@INTERRUPTS?{fmter=.CLASS,empty=no interruptions}\n@
+#---
+#---
+;CCPUSTATE
+State:@STATE@ (Cycles Stopped:@CLKSTOP@)
+#---
+#---
+;CCPUINFO
+@CPU>@
+#---
+#---
+;CACTIVATEDEEPDEBUG
+->Errors:
+@ERROR@
+#---
+#---
+;CDESACTIVATEDEEPDEBUG
+->Errors:
+@ERROR@
+#---
+#---
+;CCLOCKFACTOR
+#---
+#---
+;CCHIPS
+@CHIPS?{key=YES,equal=:,empty=no chips}\n@
+#---
+#---
+;CMEMORY
+@BYTES{blocksize=16,listsep=\,,tablesep=\ ,minsize=2}@
+#---
+#---
+;CSETMEMORY
+->Errors:
+@ERROR@
+#---
+#---
+;CMEMORYDUMP
+@MemoryDUMP>@
+#---
+#---
+;CMEMORYSTR
+@MemoryStructure>@
+#---
+#---
+;CMEMORYANALYSIS
+->Result:
+@MEMORYANALYSIS@
+#---
+#---
+;CSTOP
+@PC@
+Last:@INST@
+@REGS?{key=NO,equal=:,empty=no registers,blocksize=4}\t@
+@SR@
+#---
+#---
+;CRUN
+@PC@
+Current:@INST@
+@REGS?{key=NO,equal=:,empty=no registers,blocksize=4}\t@
+@SR@
+#---
+#---
+;CNEXT
+#---
+#---
+;CNEXTSTACK
+#---
+#---
+;CSHOWNEXT
+@CODELINES?{key=NO,equal=:,empty=no code\n}\n@
+#---
+#---
+;CINST
+@INST@
+@CYCLES@ Cycles (Clock at:@CLK@)
+#---
+#---
+;CBREAKS
+@BREAKPOINTS@
+#---
+#---
+;CSETBREAK
+->Errors:
+@ERROR@
+#---
+#---
+;CREMOVEBREAK
+->Errors:
+@ERROR@
+#---
+#---
+;CREMOVEBREAKS
+#---
+#---
+;CSPEED
+CPU:@SPEED@ cycles/second (%@PSPEED@)
+Screen Speed:@HERTZS@ cycles/second (%@PHERTZS@)
+#---
+#---
+;CLOADBIN
+Program loaded=@RESULT@
+#---
+#---
+;CSAVEBIN
+Program saved=@RESULT@
+#---
+#---
+;CDEVICES
+@DEVICES?{fmter=.CLASS,empty=no devices,indent=\t}\n---\n@
+#---
+#---
+;CDATASETTE
+@Datasette>@
+#---
+#---
+;CPERIPHERALS
+@PERIPHERALS?{fmter=.CLASS,empty=no peripherals,indent=\t}\n---\n@
+#---
+#---
+;CPERCMD
+->Errors:
+@ERROR@
+#---
+#---
+;CASSIGNJ
+Assignements:@ASSIGNEMENTS@
+->Errors:
+@ERROR@
+#---
+#---
+;CSOUNDON
+#---
+#---
+;CSOUNDOFF
+#---
+#---
+;CCRTON
+#---
+#---
+;CCRTOFF
+#---
+#---
+;CANSWER
+@RESULT@
+#---
+#---
+;CGRIDON
+#---
+#---
+;CGRIDOFF
+#---
+#---
+;CMOVEPARAMS
+#---
+#---
+;CPICTURE
+->Errors:
+@ERROR@
+#---
+#---
+;CSETHOOK
+->Errors:
+@ERROR@
+#---
+#---
+;CREMOVEHOOK
+@ERROR@
+#---
+#---
+;HOOKSPOOL
+@Hooks?{fmter=.CLASS,empty=no hooks}\n---\n@
+#---
+#---
+;CHOOKS
+@HOOKSPOOL>@
+#---
+#---
+;CHOOKSHELP
+@HOOKSHELP@
+#---

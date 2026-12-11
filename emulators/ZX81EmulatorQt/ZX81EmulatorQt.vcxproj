@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{3F4620B9-E1F8-4798-B951-3A4787B9C1FC}</ProjectGuid>
+    <Keyword>QtVS_v304</Keyword>
+    <RootNamespace>ZX81EmulatorQt</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+    <WholeProgramOptimization Condition="'$(Configuration)'=='Release'">true</WholeProgramOptimization>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(QtMsBuild)\qt_defaults.props" Condition="Exists('$(QtMsBuild)\qt_defaults.props')" />
+  <PropertyGroup>
+    <!-- The selected kit supplies these libraries through Qt/MSBuild. -->
+    <Qt_LIBS_ />
+  </PropertyGroup>
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <QtInstall>5.15.2_msvc2019</QtInstall>
+    <QtModules>core;gui;widgets</QtModules>
+    <QtBuildConfig>debug</QtBuildConfig>
+  </PropertyGroup>
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <QtInstall>5.15.2_msvc2019</QtInstall>
+    <QtModules>core;gui;widgets</QtModules>
+    <QtBuildConfig>release</QtBuildConfig>
+  </PropertyGroup>
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <QtInstall>6.2.4_msvc2019_64</QtInstall>
+    <QMakeCodeLines>CONFIG += no_utf8_source</QMakeCodeLines>
+    <QtExcludedOptions>-utf-8</QtExcludedOptions>
+    <QtModules>core;gui;widgets</QtModules>
+    <QtBuildConfig>debug</QtBuildConfig>
+  </PropertyGroup>
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <QtInstall>6.2.4_msvc2019_64</QtInstall>
+    <QMakeCodeLines>CONFIG += no_utf8_source</QMakeCodeLines>
+    <QtExcludedOptions>-utf-8</QtExcludedOptions>
+    <QtModules>core;gui;widgets</QtModules>
+    <QtBuildConfig>release</QtBuildConfig>
+  </PropertyGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="Exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="$(QtMsBuild)\qt.props" Condition="Exists('$(QtMsBuild)\qt.props')" />
+  </ImportGroup>
+  <PropertyGroup Label="EmulatorsSDLRequirements">
+    <EmulatorsSDLLink>true</EmulatorsSDLLink>
+    <EmulatorsSDLLinkImage>true</EmulatorsSDLLinkImage>
+  </PropertyGroup>
+  <Import Project="..\..\build\SDL.props" />
+  <PropertyGroup>
+    <OutDir>..\..\exe\$(PlatformShortName)\</OutDir>
+    <IntDir>..\..\obj\$(ProjectName)\$(PlatformShortName)\$(Configuration)\</IntDir>
+    <ZX81QtLibrarySuffix Condition="'$(Configuration)'=='Debug'">D</ZX81QtLibrarySuffix>
+    <QtConsoleProject>$(MSBuildProjectDirectory)\..\..\projects\QtConsole\QtConsole.vcxproj</QtConsoleProject>
+    <QtConsoleLibrary>$(MSBuildProjectDirectory)\..\..\lib\$(PlatformShortName)\QtConsole$(ZX81QtLibrarySuffix).lib</QtConsoleLibrary>
+    <TargetName>$(ProjectName)$(ZX81QtLibrarySuffix)</TargetName>
+    <LocalDebuggerWorkingDirectory>$(MSBuildProjectDirectory)\..\ZX81EmulatorC</LocalDebuggerWorkingDirectory>
+    <LocalDebuggerEnvironment>PATH=$(QtInstallDir)\bin;$(EmulatorsSDLLibraryDirectories);$(RAKNET_HOME)\Lib;%PATH%&#x0D;&#x0A;QT_PLUGIN_PATH=$(QtInstallDir)\plugins</LocalDebuggerEnvironment>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>QT_NO_KEYWORDS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>..\..\include;..\..\thirdparties;$(RAKNET_HOME)\Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>..\..\lib\$(PlatformShortName)\;$(RAKNET_HOME)\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>$(QtConsoleLibrary);SINCLAIR$(ZX81QtLibrarySuffix).lib;ZX81$(ZX81QtLibrarySuffix).lib;FZ80$(ZX81QtLibrarySuffix).lib;ASSEMBLER$(ZX81QtLibrarySuffix).lib;COMMS$(ZX81QtLibrarySuffix).lib;EMULS$(ZX81QtLibrarySuffix).lib;CORE$(ZX81QtLibrarySuffix).lib;RakNet_VS2008_DLL_$(Configuration)_$(Platform).lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)'=='Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="ZX81MainWindow.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClInclude Include="ZX81MainWindow.hpp" />
+    <ResourceCompile Include="ZX81EmulatorQt.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(QtConsoleProject)">
+      <Project>{9EFC67B2-E447-4DBB-9DB7-7DF1C2156DCD}</Project>
+      <BuildReference>false</BuildReference>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="$(QtMsBuild)\qt.targets" Condition="Exists('$(QtMsBuild)\qt.targets')" />
+  <!-- Build the library for this configuration even when the solution excludes it. -->
+  <Target Name="BuildQtConsole" BeforeTargets="Link" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(QtConsoleProject)" Targets="Build"
+             Properties="Configuration=$(Configuration);Platform=$(Platform);QtInstall=$(QtInstall);EmulatorsSDLVersion=$(EmulatorsSDLVersion)"
+             RemoveProperties="BuildingInsideVisualStudio;BuildingSolutionFile;BuildProjectReferences;CurrentSolutionConfigurationContents;OutDir;IntDir;TargetName;TargetExt" />
+    <Error Condition="!Exists('$(QtConsoleLibrary)')" Text="QtConsole did not produce $(QtConsoleLibrary)." />
+  </Target>
+  <Target Name="CopyZX81UserGuide" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\..\docs\ZX81Data\ZX81Emulator_UserGuide.docx"
+          DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="ValidateZX81EmulatorQt" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(QtMsBuild)\qt.targets')" Text="Install Qt VS Tools and make its QtMsBuild directory available." />
+  </Target>
+</Project>

@@ -17,6 +17,7 @@
 #include <CORE/incs.hpp>
 #include <SINCLAIR/incs.hpp>
 #include <ZX81/Type.hpp>
+#include <istream>
 
 namespace ZX81
 {
@@ -60,6 +61,10 @@ namespace ZX81
 		/** This type of information can not be written back to the file. */
 		virtual bool writeFile (MCHEmul::FileData* fD, const std::string& fN, bool bE = true) const override
 							{ return (false); }
+
+		private:
+		/** Reads the ZX81 filename bytes through the character marked with bit 7. */
+		static bool readP81Name (std::istream& stream, std::string& name);
 	};
 
 	/** In a ZX81/ZX80 the way the tokens are read and 

@@ -34,6 +34,9 @@ namespace ZX81
 
 		ThermalPrinterSimulation (MCHEmul::MatrixPrinterEmulation* mPE);
 
+		const MCHEmul::MatrixPrinterEmulation& emulation () const
+							{ return (*_emulation); }
+
 		/** Open & close the output file. */
 		virtual bool initialize () override
 							{ return (_emulation -> initialize ()); }

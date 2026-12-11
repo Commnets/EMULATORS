@@ -16,6 +16,12 @@ UninstallDisplayIcon={app}\ZX81Logo.ico
 [Files]
 Source: "ZX81EmulatorC.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ZX81Emulator.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "ZX81EmulatorQt.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "qt.conf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Gui.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Widgets.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\platforms\qwindows.dll"; DestDir: "{app}\platforms"; Flags: ignoreversion
 Source: "RZX81Console.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Z80Compiler.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "TestZ80.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -52,6 +58,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [CustomMessages]
 
 [Icons]
+Name: "{group}\ZX80-ZX81 Emulator Qt"; Filename: "{app}\ZX81EmulatorQt.exe"; WorkingDir: "{app}"
 
 [Code]
 { Begin of code }
