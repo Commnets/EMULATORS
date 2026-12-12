@@ -266,13 +266,13 @@ def add_configuration(anchor, occurrence: int) -> None:
     SUPPORT.insert_labeled(anchor, "Meaning: ", "Requests a model memory configuration.")
     SUPPORT.insert_labeled(anchor, "General form: ", "")
     SUPPORT.insert_before(anchor, "/wCONF", "Code")
-    ZX.bullet(anchor, "0 or omitted: the only configuration currently admitted by every defined model.")
-    ZX.bullet(anchor, "Other values: rejected by the selected model and adjusted back to configuration 0.")
-    ZX.bullet(anchor, "Configuration 0 provides 16 KiB RAM for MSXSTD, SVI728, SONYHB10P and the incomplete SVI738; 32 KiB for PHILIPSVG8010; and 64 KiB for CANONV20.")
+    ZX.bullet(anchor, "0 or omitted: factory configuration. The SVI-728 has 64 KiB of internal RAM in slot 1.")
+    ZX.bullet(anchor, "1 on the SVI-728: adds the 64 KiB SVI-747 cartridge in slot 2, for 128 KiB installed.")
+    ZX.bullet(anchor, "Other models use configuration 0. An unsupported value falls back to 0.")
     SUPPORT.insert_labeled(anchor, "Examples: ", "")
     SUPPORT.insert_before(anchor, f"{executable(occurrence)} /mSVI728 /w0", "Code")
-    SUPPORT.insert_before(anchor, f"{executable(occurrence)} /mCANONV20 /w0", "Code")
-    SUPPORT.insert_labeled(anchor, "Consequence: ", "The model validates the request and uses its only basic mapping. /w does not currently change RAM capacity; /m selects the model and therefore the installed RAM.")
+    SUPPORT.insert_before(anchor, f"{executable(occurrence)} /mSVI728 /w1", "Code")
+    SUPPORT.insert_labeled(anchor, "Consequence: ", "The selected memory is installed at startup. On the SVI-728, the Z80 selects which slots it can see one page at a time.")
 
 
 def add_machine(anchor, occurrence: int) -> None:
@@ -280,12 +280,12 @@ def add_machine(anchor, occurrence: int) -> None:
     SUPPORT.insert_labeled(anchor, "General form: ", "")
     SUPPORT.insert_before(anchor, "/mMACHINE", "Code")
     for text in (
-        "SVI728: Spectravideo SVI-728 MSX1, 16 KiB RAM; English or Spanish ROM.",
+        "SVI728: Spectravideo SVI-728 MSX1 with 64 KiB of internal RAM and English or Spanish ROM. /w1 adds the SVI-747.",
         "SONYHB10P: Sony HB-10P MSX1, 16 KiB RAM; English ROM.",
         "PHILIPSVG8010: Philips VG-8010 MSX1, 32 KiB RAM; English or French ROM.",
         "CANONV20: Canon V-20 MSX1, 64 KiB RAM; English ROM.",
         "SVI738: advertised as Spectravideo SVI-738/MSX2 with 16 KiB RAM, but its VDP and PSG factories return null and the implementation is not operational.",
-        "Omitted or unknown: MSXSTD, a PAL-only standard MSX1 model equivalent to an English SVI728 with 16 KiB RAM. Unknown names are logged.",
+        "Omitted or unknown: MSXSTD, a PAL-only generic MSX1 with 16 KiB of RAM and the English SVI-728 BIOS. Unknown names are logged.",
     ):
         ZX.bullet(anchor, text)
     SUPPORT.insert_labeled(anchor, "Examples: ", "")

@@ -449,6 +449,45 @@ MCHEmul::Attributes MSX::SVI728::attributes () const
 }
 
 // ---
+MCHEmul::Memory::Content MSX::SVI728::memoryContent (unsigned int cfg) const
+{
+	MCHEmul::Memory::Content result = MSX::MSXModel::memoryContent ();
+	MCHEmul::MemoryView*& cpuView = result._views.find (MSX::Memory::_CPU_VIEW) -> second;
+
+	delete cpuView;
+
+	for (int slot = 0; slot <= (cfg == 1 ? 2 : 1); slot++)
+	{
+		MCHEmul::PhysicalStorage* storage = result._physicalStorages.find (
+			slot == 0 ? MSX::Memory::_ROM_SET : MSX::Memory::_RAM_SET + slot) -> second;
+
+		for (int page = (slot == 0 ? 2 : 0); page < 4; page++)
+		{
+			int id = MSX::Memory::_SLOTSUBSLOTBASE_SUBSET + (slot * 100) + page;
+			size_t address = (size_t) (page * 0x4000);
+			size_t offset = (slot == 0 ? address - 0x8000 : address);
+
+			MCHEmul::PhysicalStorageSubset*& subset = result._subsets.find (id) -> second;
+			delete subset;
+
+			MCHEmul::Stack::Configuration stackCfg (true, false, false, -1);
+			subset = (page == 3)
+				? (MCHEmul::Stack*) new MSX::LastPagePhysicalStorageSubset (
+					id, storage, offset, MCHEmul::Address (2, address), 0x4000, stackCfg)
+				: new MCHEmul::Stack (
+					id, storage, offset, MCHEmul::Address (2, address), 0x4000, stackCfg);
+			subset -> setName ("Page " + std::to_string (page) +
+				",Slot " + std::to_string (slot) + ",Subslot 0:" +
+				(slot == 0 ? "ROM BIOS Mirror" : "RAM 16K"));
+		}
+	}
+
+	cpuView = new MCHEmul::MemoryView (MSX::Memory::_CPU_VIEW, result._subsets);
+
+	return (result);
+}
+
+// ---
 bool MSX::SVI728::loadROMOverForLanguage (MCHEmul::PhysicalStorage* fs,
 	const std::string& lang)
 {
@@ -466,19 +505,20 @@ bool MSX::SVI728::loadROMOverForLanguage (MCHEmul::PhysicalStorage* fs,
 }
 
 // ---
-void MSX::SVI728::configureMemory (MSX::Memory* m, unsigned int cfg)
+void MSX::SVI728::configureMemory (MSX::Memory* m, unsigned int)
 {
 	assert (m != nullptr);
 
-	// Disactive all elements, but maintain the standard ones...
 	m -> desactivateAllMemoryElements (true);
-	// ...and only the basic elements are connected...
 	m -> connectMemoryElements ({
 		MSX::Memory::_ROMBIOS_SUBSET_0,
 		MSX::Memory::_ROMBIOS_SUBSET_1,
-		MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET });
-	// ...and also fix the stack subset...
-	m -> setStackSubset (MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET);
+		MSX::Memory::_SLOT1SUBSLOT0BASE_SUBSET,
+		MSX::Memory::_SLOT1SUBSLOT0BASE_SUBSET + 1,
+		MSX::Memory::_SLOT1SUBSLOT0BASE_SUBSET + 2,
+		MSX::Memory::_SLOT1SUBSLOT0BASE_SUBSET + 3 });
+
+	m -> setStackSubset (MSX::Memory::_SLOT1SUBSLOT0BASE_SUBSET + 3);
 }
 
 // ---

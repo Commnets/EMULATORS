@@ -32,7 +32,8 @@ void MSX::MSXEmulator::printOutParameters (std::ostream& o) const
 		 "SVI738:\tMSX2 Spectravideo 738" << std::endl;
 	o << "CONFIGURATIONS (depends on type of machine) allowed under command line /w:" << std::endl <<
 		 "When Machine is SVI728:" << std::endl <<
-		 "=>0:\tBasic Machine 16K RAM" << std::endl <<
+		 "=>0:\t64K internal RAM" << std::endl <<
+		 "=>1:\t128K RAM with the SVI-747 cartridge" << std::endl <<
 		 "When Machine is SONYHB10P:" << std::endl <<
 		 "=>0:\tBasic Machine 16K RAM" << std::endl <<
 		 "When Machine is PHILIPSVG8010:" << std::endl <<

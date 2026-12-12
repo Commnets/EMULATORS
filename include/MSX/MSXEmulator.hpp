@@ -38,7 +38,7 @@ namespace MSX
 		  *	The basic parameters for any MSX emulator are (apart of the ones defined by the parent: \n
 		  *	/n				: To indicate if the visualization system is NTSC. PAL by default. \n
 		  *	/b[COLOR]		: To draw a black box around the writable part of the screen. The color is optional. \n
-		  * /w[CONF]		: To define the configuration of the machine when starting: 0 (16K RAM), 1 (32K RAM). \n
+		  * /w[CONF]		: To select the model's startup memory configuration. Defaults to 0. \n
 		  * /m[MACHINE]		: To define the type of ROM loaded: SVI728 (MSX1), SVI738 (MSX2). \n
 		  * @param cS		: A reference to the communication system. It can be nullptr if no required.
 		  */

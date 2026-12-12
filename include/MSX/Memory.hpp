@@ -41,6 +41,8 @@ namespace MSX
 							{ delete (_instance); _instance = nullptr; }
 
 		inline void setSubSlotRegister (size_t nR, const MCHEmul::UByte& v);
+		bool slotExpanded (size_t nR) const
+							{ return (_slotsExpanded [nR]); }
 		/** When the slot is expanded, the value returned is always the complement of the value kept. \n
 			This is the way that the ROM will know whether the slot is or not expanded. \n
 			In other case, the value returned is just the value kept. */
@@ -84,19 +86,14 @@ namespace MSX
 	// ---
 	inline void SubSlotRegisters::setSubSlotRegister (size_t nR, const MCHEmul::UByte& v)
 	{
-		// Keep the previous value...
-		MCHEmul::UByte oV = _subSlotRegister [nR];
-		// ...then the value is changed...
-		_subSlotRegister [nR] = v;
-		// ...but only if the slot is expanded the change will have effect in the configuration...
-		// The changed in analyzed in the specificCyle of the Computer (@see MSXComputer class)...
-		if (_slotsExpanded [nR])
-			_changed = (v != oV);
+		if (_slotsExpanded [nR] && _subSlotRegister [nR] != v)
+		{
+			_subSlotRegister [nR] = v;
+			_changed = true;
+		}
 	}
 
-	/** Any RAM memory setting the last page (0xc000 - 0xffff),
-		has to manage carefully the position 0xffff because it is special. \n
-		This class is used to represent that last page of RAM memory. */
+	/** The last page exposes the secondary slot register at $FFFF when the slot is expanded. */
 	class LastPagePhysicalStorageSubset : public MCHEmul::Stack
 	{
 		public:
@@ -104,7 +101,10 @@ namespace MSX
 				MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s,
 				const Configuration& cfg = MCHEmul::Stack::Configuration ());
 
+		virtual void initialize () override;
+
 		protected:
+		inline bool isSubSlotRegister (size_t nB) const;
 		virtual void setValue (size_t nB, const MCHEmul::UByte& v) override;
 		virtual const MCHEmul::UByte& readValue (size_t nB) const override;
 
@@ -113,6 +113,13 @@ namespace MSX
 		// Implementation
 		mutable MCHEmul::UByte _lastValueRead;
 	};
+
+	// ---
+	inline bool LastPagePhysicalStorageSubset::isSubSlotRegister (size_t nB) const
+	{
+		return (nB == (size () - 1) &&
+			MSX::SubSlotRegisters::instance () -> slotExpanded (_slotNumber));
+	}
 
 	/** Create a special empty phisical storage that can work as a stack. \n
 		This makes no sense from a theoretical point of view, but in a MSX the stack could be located in that places. \n
@@ -148,7 +155,11 @@ namespace MSX
 				MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s,
 				const Configuration& cfg = MCHEmul::Stack::Configuration ());
 
+		virtual void initialize () override
+							{ reset (); }
+
 		private:
+		void setValue (size_t nB, const MCHEmul::UByte& v) override;
 		virtual const MCHEmul::UByte& readValue (size_t nB) const override;
 
 		private:
@@ -166,7 +177,7 @@ namespace MSX
 		In every slot, the position 0xffff is presented from the page 3 of the slot to indicate
 		the active subslots per page of memoty when the slot has a expander. \n
 		e.g. 0xffff will have 0b00000001 to indicate that the subslot 0 is active for pages 3,2 and 1 and the subslot 1 is active for page 0. \n
-		Reading that position returns the value inverted when written. So reading it when there is no expansion will return 0x00. */
+		Reading the register returns its inverted value. Without expansion, $FFFF behaves like the rest of the mapped page. */
 	class Memory final : public MCHEmul::Memory
 	{
 		public:

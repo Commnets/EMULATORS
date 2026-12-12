@@ -21,21 +21,32 @@ MSX::LastPagePhysicalStorageSubset::LastPagePhysicalStorageSubset
 }
 
 // ---
+void MSX::LastPagePhysicalStorageSubset::initialize ()
+{
+	// Restore the storage without accessing the secondary slot register.
+	for (size_t i = 0; i < size (); i++)
+		MCHEmul::Stack::setValue (i, _defaultData [i]);
+
+	reset ();
+}
+
+// ---
 void MSX::LastPagePhysicalStorageSubset::setValue (size_t nB, const MCHEmul::UByte& v)
 {
-	MCHEmul::Stack::setValue (nB, v); // First, store the value normally...
-	if (nB == (size () - 1)) // The last register in the page? (usually == 0xffff)
+	if (isSubSlotRegister (nB))
 		MSX::SubSlotRegisters::instance () -> setSubSlotRegister (_slotNumber, v);
-	// In other case, it does nothing because it is an empty storage!
+	else
+		MCHEmul::Stack::setValue (nB, v);
 }
 
 // ---
 const MCHEmul::UByte& MSX::LastPagePhysicalStorageSubset::readValue (size_t nB) const
 {
-	return (_lastValueRead = 
-		(nB == (size () - 1)) 
-			? MSX::SubSlotRegisters::instance () -> subSlotRegister (_slotNumber) 
-			: MCHEmul::Stack::readValue (nB));
+	if (isSubSlotRegister (nB))
+		return (_lastValueRead =
+			MSX::SubSlotRegisters::instance () -> subSlotRegister (_slotNumber));
+
+	return (MCHEmul::Stack::readValue (nB));
 }
 
 // ---
@@ -60,18 +71,25 @@ MSX::EmptyPhysicalStorageLastPageSubset::EmptyPhysicalStorageLastPageSubset
 }
 
 // ---
+void MSX::EmptyPhysicalStorageLastPageSubset::setValue (size_t nB, const MCHEmul::UByte& v)
+{
+	if (isSubSlotRegister (nB))
+		MSX::SubSlotRegisters::instance () -> setSubSlotRegister (_slotNumber, v);
+}
+
+// ---
 const MCHEmul::UByte& MSX::EmptyPhysicalStorageLastPageSubset::readValue (size_t nB) const
-{ 
-	return (_lastValueRead = 
-		(nB == (size () - 1)) 
-			? MSX::SubSlotRegisters::instance () -> subSlotRegister (_slotNumber) 
-			: _fixValue);
+{
+	if (isSubSlotRegister (nB))
+		return (MSX::LastPagePhysicalStorageSubset::readValue (nB));
+
+	return (_fixValue);
 }
 
 // ---
 MSX::Memory::Memory (MSX::MSXModel* m, unsigned int cfg, 
 		const std::string& lang)
-	: MCHEmul::Memory (0, m -> memoryContent (), { }),
+	: MCHEmul::Memory (0, m -> memoryContent (cfg), { }),
 	  _model (m),
 	  _configuration (cfg),
 	  _ROM0 (nullptr), _ROM1 (nullptr), _BASICRAM (nullptr), _EMPTYBASICRAM (nullptr),
@@ -91,8 +109,10 @@ MSX::Memory::Memory (MSX::MSXModel* m, unsigned int cfg,
 		{ _error = MCHEmul::_INIT_ERROR; return; }
 	if (!_model -> loadROMOverForLanguage (physicalStorage (_ROM_SET), lang)) 
 		{ _error = MCHEmul::_INIT_ERROR; return; }
-	subset (_ROMBIOS_SUBSET_0) -> fixDefaultValues (); // Fix the values in the ROM...
-	subset (_ROMBIOS_SUBSET_1) -> fixDefaultValues (); // Fix the values in the ROM...
+	// All mappings of the BIOS restore the same ROM bytes on initialization.
+	for (const auto& entry : view (_CPU_VIEW) -> subsets ())
+		if (entry.second -> physicalStorage () == physicalStorage (_ROM_SET))
+			entry.second -> fixDefaultValues ();
 
 	// The basic elements...
 	_ROM0 = subset (_ROMBIOS_SUBSET_0);

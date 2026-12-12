@@ -24,6 +24,16 @@ MSX::PPI8255::~PPI8255 ()
 }
 
 // ---
+void MSX::PPI8255::setRegister (unsigned char rId, const MCHEmul::UByte& v)
+{
+	_PPI8255Registers -> setRegister (rId, v);
+
+	// Apply the slot map before the Z80 executes the next instruction.
+	if (rId == 0x00 && _PPI8255Registers -> primarySlotChanged ())
+		notify (MCHEmul::Event (MSX::PPI8255::_PRIMARYSLOTCHANGED, (int) v.value ()));
+}
+
+// ---
 bool MSX::PPI8255::initialize ()
 {
 	assert (_PPI8255Registers != nullptr);
@@ -50,7 +60,8 @@ bool MSX::PPI8255::simulate (MCHEmul::CPU* cpu)
 	// IN this case it is not needed to iterate over all cycles executed at CPU level...
 	_IFDEBUG debugPPI8255Cycle (cpu);
 
-	if (_PPI8255Registers -> primarySlotChanged ()) // The changes in the values are not buffered...
+	// Publish the initial slot selection after reset.
+	if (_PPI8255Registers -> primarySlotChanged ())
 		notify (MCHEmul::Event (MSX::PPI8255::_PRIMARYSLOTCHANGED, 
 			(int) _PPI8255Registers -> peekRegister (0).value ()));
 

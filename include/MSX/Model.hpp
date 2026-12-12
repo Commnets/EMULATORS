@@ -157,6 +157,8 @@ namespace MSX
 			and slot 0, subslot 2 that will contain RAM (the minumum that the standard accepts). \n
 			Other models could add additional components. */
 		virtual MCHEmul::Memory::Content memoryContent () const;
+		virtual MCHEmul::Memory::Content memoryContent (unsigned int) const
+							{ return (memoryContent ()); }
 		/** Load the ROM with the right data, considering the language. \n
 			If it were not possible false should be returned, and true if everythings went ok. */
 		virtual bool loadROMOverForLanguage (MCHEmul::PhysicalStorage* fs, 
@@ -232,10 +234,13 @@ namespace MSX
 		virtual std::string name () const override
 							{ return ("SVI728"); }
 
+		virtual bool admitConfiguration (unsigned int cfg) const override
+							{ return (cfg == 0 || cfg == 1); }
+
 		virtual MCHEmul::Attributes attributes () const;
 
 		private:
-		// No need to create a memory structure different that the basic one!
+		virtual MCHEmul::Memory::Content memoryContent (unsigned int cfg) const override;
 		virtual bool loadROMOverForLanguage (MCHEmul::PhysicalStorage* fs, 
 			const std::string& lang) override;
 		virtual void configureMemory (Memory* m, unsigned int cfg) override;

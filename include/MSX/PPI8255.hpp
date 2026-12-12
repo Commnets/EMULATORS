@@ -42,8 +42,7 @@ namespace MSX
 							{ return (_PPI8255Registers -> readRegister (rId)); }
 		MCHEmul::UByte peekRegister (unsigned char rId) const // Same that previous but not changind the content...
 							{ return (_PPI8255Registers-> peekRegister (rId)); }
-		void setRegister (unsigned char rId, const MCHEmul::UByte& v)
-							{ _PPI8255Registers -> setRegister (rId, v); }
+		void setRegister (unsigned char rId, const MCHEmul::UByte& v);
 
 		virtual bool initialize () override;
 
