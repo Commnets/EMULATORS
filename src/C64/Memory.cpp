@@ -432,9 +432,9 @@ MCHEmul::Memory::Content C64::Memory::standardMemoryContent ()
 		(_PAGEZERO_SUBSET, RAM, 0x0002, MCHEmul::Address ({ 0x02, 0x00 }, false), 0x00fe);
 	
 	// 0.25K: Stack
-	MCHEmul::Stack* Stack = new MCHEmul::Stack 
+	MCHEmul::PhysicalStorageStackSubset* Stack = new MCHEmul::PhysicalStorageStackSubset 
 		(_STACK_SUBSET, RAM, 0x0100, MCHEmul::Address ({ 0x00, 0x01 }, false), 0x0100,
-			MCHEmul::Stack::Configuration (true, true /** Pointing always to the empty position. */, 
+			MCHEmul::Stack::Behaviour (true, true /** Pointing always to the empty position. */, 
 				false /** No owverflow detection. */, -1));
 	
 	// 39.5k: RAM

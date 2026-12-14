@@ -5,9 +5,8 @@ MSX::SubSlotRegisters* MSX::SubSlotRegisters::_instance = nullptr;
 // ---
 MSX::LastPagePhysicalStorageSubset::LastPagePhysicalStorageSubset 
 		(int id,
-		 MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s, 
-		 const Configuration& cfg)
-	: MCHEmul::Stack (id, ps, pp, iA, s, cfg),
+		 MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s)
+	: MCHEmul::PhysicalStorageSubset (id, ps, pp, iA, s),
 	  _slotNumber (0), // Assigned later...
 	  _lastValueRead (MCHEmul::UByte::_0)
 {
@@ -25,9 +24,7 @@ void MSX::LastPagePhysicalStorageSubset::initialize ()
 {
 	// Restore the storage without accessing the secondary slot register.
 	for (size_t i = 0; i < size (); i++)
-		MCHEmul::Stack::setValue (i, _defaultData [i]);
-
-	reset ();
+		MCHEmul::PhysicalStorageSubset::setValue (i, _defaultData [i]);
 }
 
 // ---
@@ -36,7 +33,7 @@ void MSX::LastPagePhysicalStorageSubset::setValue (size_t nB, const MCHEmul::UBy
 	if (isSubSlotRegister (nB))
 		MSX::SubSlotRegisters::instance () -> setSubSlotRegister (_slotNumber, v);
 	else
-		MCHEmul::Stack::setValue (nB, v);
+		MCHEmul::PhysicalStorageSubset::setValue (nB, v);
 }
 
 // ---
@@ -46,25 +43,14 @@ const MCHEmul::UByte& MSX::LastPagePhysicalStorageSubset::readValue (size_t nB) 
 		return (_lastValueRead =
 			MSX::SubSlotRegisters::instance () -> subSlotRegister (_slotNumber));
 
-	return (MCHEmul::Stack::readValue (nB));
-}
-
-// ---
-MSX::EmptyPhysicalStorageSubset::EmptyPhysicalStorageSubset (int id, const MCHEmul::UByte& fV, 
-		MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s, 
-		const MCHEmul::Stack::Configuration& cfg)
-	: MCHEmul::Stack (id, ps, pp, iA, s, cfg),
-	  _fixValue (fV)
-{
-		// Nothing else...
+	return (MCHEmul::PhysicalStorageSubset::readValue (nB));
 }
 
 // ---
 MSX::EmptyPhysicalStorageLastPageSubset::EmptyPhysicalStorageLastPageSubset 
 		(int id, const MCHEmul::UByte& fV,
-		 MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s, 
-		 const Configuration& cfg)
-	: LastPagePhysicalStorageSubset (id, ps, pp, iA, s, cfg),
+		 MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s)
+	: LastPagePhysicalStorageSubset (id, ps, pp, iA, s),
 	  _fixValue (fV)
 {
 	// Nothing else...
@@ -89,12 +75,13 @@ const MCHEmul::UByte& MSX::EmptyPhysicalStorageLastPageSubset::readValue (size_t
 // ---
 MSX::Memory::Memory (MSX::MSXModel* m, unsigned int cfg, 
 		const std::string& lang)
-	: MCHEmul::Memory (0, m -> memoryContent (cfg), { }),
+	: MCHEmul::MemoryStack (0, m -> memoryContent (cfg), { },
+		MCHEmul::Stack::Behaviour (true, false /** Pointing to the last written. */,
+			false /** No overflow detection. */, -1)),
 	  _model (m),
 	  _configuration (cfg),
 	  _ROM0 (nullptr), _ROM1 (nullptr), _BASICRAM (nullptr), _EMPTYBASICRAM (nullptr),
 	  _memoryElements (),
-	  _STACK_SUBSET (0), // Initially the version not expanded...
 	  _slotSubSlotActive { { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } } // The default values...
 {
 	// Just to create it...
@@ -137,93 +124,66 @@ MSX::Memory::~Memory ()
 }
 
 // ---
-MCHEmul::PhysicalStorageSubset* MSX::Memory::activeMemoryElementInSlotSubSlotAndPage 
+void MSX::Memory::activeMemoryElementInSlotSubSlotAndPage
 	(unsigned char slot, unsigned char sslot, unsigned char page)
 {
-	MCHEmul::PhysicalStorageSubset* result = nullptr;
-
 	for (size_t i = 0; i < 4; i++)
 	for (size_t j = 0; j < 4; j++)
 	{
-		bool oneE = (_memoryElements [i][j][page].size () == 1); // Many elements?
-		for (const auto& k : _memoryElements [i][j][page]) // A maximum of 2...
+		const auto& elements = _memoryElements [i][j][page];
+		const bool selected = (i == slot && j == sslot);
+		for (const auto& k : elements)
 		{
-			// Is it different than Empty?
-			bool eps = (dynamic_cast <MSX::EmptyPhysicalStorageSubset*> (k) != nullptr); 
-			bool a = 
-				// If there is only one element...
-				// and the requested slot/subslot are the current one,
-				(oneE && (i == slot && j == sslot)) || 
-				// ...or there are 2, the element is the basic one and the counter is not at the right slot/subslot...
-				(!oneE && eps && (i != slot || j != sslot) ||
-				// ...or there are 2, the element is the not the basic one and the counter is on the right slot/subslot...
-				(!oneE && !eps && (i == slot && j == sslot)));
-				// Ative...Otherwise No active...
+			// An empty page is visible only when selected and not covered by another element.
+			const bool a = selected && (elements.size () == 1 ||
+				(dynamic_cast <MCHEmul::EmptyPhysicalStorageSubset*> (k) == nullptr &&
+				 dynamic_cast <MSX::EmptyPhysicalStorageLastPageSubset*> (k) == nullptr));
 
 			k -> setActive (a);
 			k -> setActiveForReading (a);
-
-			if (a && (i == slot && j == sslot))
-				result = k;
 		}
 	}
-
-	return (result);
 }
 
 // ---
 void MSX::Memory::activateSlotsPerPage (unsigned char spage0, unsigned char spage1, unsigned char spage2, unsigned spage3)
 {
-	unsigned char bStack = (unsigned char) 
-		(stack () -> initialAddress ().value () / 0x4000); // In which page is the stack now?
+	// Changing the visible memory leaves the Z80 stack pointer in place.
+	// Each page uses the corresponding two bits of its primary slot's subslot register.
+	activeMemoryElementInSlotSubSlotAndPage
+		(_slotSubSlotActive [0]._slot = spage0,
+		 _slotSubSlotActive [0]._subSlot =
+			(MSX::SubSlotRegisters::instance () -> justSubSlotRegister (spage0).value () & 0x03), 0);
 
-	// Active the different slots in the different pages....
-	// The subslot to consider is the one defined in the subslot registers of each slot...
-	// By default these subslots will be the 0 in each of the slots (no extension admitted)....
-	MCHEmul::PhysicalStorageSubset* nSS [4] = { };
-	MCHEmul::Stack* nStack = nullptr;
-	nSS [0] = activeMemoryElementInSlotSubSlotAndPage (_slotSubSlotActive [0]._slot = spage0, // Slot to be active in the page 0...
-		_slotSubSlotActive [0]._subSlot = (MSX::SubSlotRegisters::instance () -> justSubSlotRegister (spage0).value () & 0x03), 0);
-	nSS [1] = activeMemoryElementInSlotSubSlotAndPage (_slotSubSlotActive [1]._slot = spage1, // Slot to be active in the page 1...
-		_slotSubSlotActive [1]._subSlot = (MSX::SubSlotRegisters::instance () -> justSubSlotRegister (spage1).value () & 0x0c) >> 2, 1);
-	nSS [2] = activeMemoryElementInSlotSubSlotAndPage (_slotSubSlotActive [2]._slot = spage2, // Slot to be active in the page 2...
-		_slotSubSlotActive [2]._subSlot = (MSX::SubSlotRegisters::instance () -> justSubSlotRegister (spage2).value () & 0x30) >> 4, 2);
-	nSS [3] = activeMemoryElementInSlotSubSlotAndPage (_slotSubSlotActive [3]._slot = spage3, // Slot to be active in the page 3...
-		_slotSubSlotActive [3]._subSlot = (MSX::SubSlotRegisters::instance () -> justSubSlotRegister (spage3).value () & 0xc0) >> 6, 3);
+	activeMemoryElementInSlotSubSlotAndPage
+		(_slotSubSlotActive [1]._slot = spage1,
+		 _slotSubSlotActive [1]._subSlot =
+			(MSX::SubSlotRegisters::instance () -> justSubSlotRegister (spage1).value () & 0x0c) >> 2, 1);
 
-	// The memory activated in the place where the stack was defined, must be also of the type stack! 
-	nStack = dynamic_cast <MCHEmul::Stack*> (nSS [bStack]);
-	// ..and if the stack exists...
-	if (nStack != nullptr)
-	{
-		// Get the position where the stack was (absolute)...
-		unsigned int osPos = stack () -> currentAddress ().value (); 
-		// Reset the stack...
-		resetStack ();
-		// ...and this should be the id of the new one...
-		_STACK_SUBSET = nStack -> id (); 
-		// ...and where a new location based on where the stack is...
-		// This command also loads the new stack!
-		stack () -> setPosition ((int) osPos, false /** Absolute. */);
-	}
-	else
-	{
-		_LOG ("Stack not possible in this configurarion");
+	activeMemoryElementInSlotSubSlotAndPage
+		(_slotSubSlotActive [2]._slot = spage2,
+		 _slotSubSlotActive [2]._subSlot =
+			(MSX::SubSlotRegisters::instance () -> justSubSlotRegister (spage2).value () & 0x30) >> 4, 2);
 
-		// In debug mode, the system stops... 
-		assert (false);
-	}
+	activeMemoryElementInSlotSubSlotAndPage
+		(_slotSubSlotActive [3]._slot = spage3,
+		 _slotSubSlotActive [3]._subSlot =
+			(MSX::SubSlotRegisters::instance () -> justSubSlotRegister (spage3).value () & 0xc0) >> 6, 3);
 }
 
 // ---
 bool MSX::Memory::initialize ()
 {
-	bool result = MCHEmul::Memory::initialize ();
+	bool result = MCHEmul::MemoryStack::initialize ();
 	if (!result)
 		return (false);
 
+	// The Z80 can pull data already in memory before the first push.
+	setNotUsed (false);
+
 	// slot, subslot active per page = 0...
-	for (size_t i = 0; i < 4; _slotSubSlotActive [i++] = { 0, 0 })
+	for (size_t i = 0; i < 4; i++)
+		_slotSubSlotActive [i] = { 0, 0 };
 
 	// The active view has to be initially the CPU view...
 	setCPUView ();
@@ -250,7 +210,7 @@ bool MSX::Memory::createMemoryElementsEntity ()
 	}
 
 	// There must be only a maximum of two elements per slot, subslot and page...
-	// ...and one of them and only one of them has to be a EmptyPhysicalStorageStack (or inheriting from it)
+	// ...and when there are two elements, exactly one of them must represent empty memory.
 	// The other has to be either RAM or ROM reflecting on top another element like a disk or a cartridge....
 	// When adding a new element to the memory this method has to be executed again!
 	bool result = true;
@@ -260,7 +220,7 @@ bool MSX::Memory::createMemoryElementsEntity ()
 	{
 		unsigned cnt = 0;
 		for (const auto& l : _memoryElements [i][j][k])
-			if (dynamic_cast <MSX::EmptyPhysicalStorageSubset*> (l) != nullptr ||
+			if (dynamic_cast <MCHEmul::EmptyPhysicalStorageSubset*> (l) != nullptr ||
 				dynamic_cast <MSX::EmptyPhysicalStorageLastPageSubset*> (l) != nullptr) cnt++;
 		result = (_memoryElements [i][j][k].size () == 1) ||
 				 (_memoryElements [i][j][k].size () == 2 && cnt == 1);

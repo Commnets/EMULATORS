@@ -4,15 +4,16 @@
 // ---
 ZXSPECTRUM::Memory::Memory (ZXSPECTRUM::Memory::Configuration cfg, 
 		ZXSPECTRUM::Type t, const std::string& lang)
-	: MCHEmul::Memory (0, ZXSPECTRUM::Memory::standardMemoryContent (), { }),
+	: MCHEmul::MemoryStack (0, ZXSPECTRUM::Memory::standardMemoryContent (), { },
+		MCHEmul::Stack::Behaviour (true, false /** Pointing to the last written. */,
+				false /** No overflow detection. */, -1)),
 	  _type (t),
 	  _configuration (cfg),
 	  _ROMBasic (nullptr),
 	  _RAM16k (nullptr),
 	  _RAM32k_E (nullptr), 
 	  _RAM48k (nullptr),
-	  _RAMULA (nullptr),
-	  _STACK_SUBSET (_RAM16K_SUBSET) // Initially the version not expanded...
+	  _RAMULA (nullptr)
 {
 	// In the content...
 	if (error () != MCHEmul::_NOERROR)
@@ -33,9 +34,9 @@ ZXSPECTRUM::Memory::Memory (ZXSPECTRUM::Memory::Configuration cfg,
 
 	// Gets a pointer to the main pieces of the memory that are activable...
 	_ROMBasic = subset (_ROM48KBASIC_SUBSET);
-	_RAM16k = dynamic_cast <MCHEmul::Stack*> (subset (_RAM16K_SUBSET));
+	_RAM16k = dynamic_cast <ZXSPECTRUM::ContendedMemory*> (subset (_RAM16K_SUBSET));
 	_RAM32k_E = dynamic_cast <MCHEmul::EmptyPhysicalStorageSubset*> (subset (_RAM32KE_SUBSET));
-	_RAM48k = dynamic_cast <MCHEmul::Stack*> (subset (_RAM48K_SUBSET));
+	_RAM48k = dynamic_cast <ZXSPECTRUM::ContendedMemory*> (subset (_RAM48K_SUBSET));
 	_RAMULA = subset (_RAMULA_SUBSET);
 
 	// None of them can be null...
@@ -52,8 +53,8 @@ ZXSPECTRUM::Memory::Memory (ZXSPECTRUM::Memory::Configuration cfg,
 // ---
 void ZXSPECTRUM::Memory::linkToCPU (ZXSPECTRUM::CZ80* c)
 {
-	static_cast <ZXSPECTRUM::ContendedMemory*> (_RAM16k) -> linkToCPU (c);
-	static_cast <ZXSPECTRUM::ContendedMemory*> (_RAM48k) -> linkToCPU (c);
+	_RAM16k -> linkToCPU (c);
+	_RAM48k -> linkToCPU (c);
 }
 
 // ---
@@ -68,7 +69,7 @@ void ZXSPECTRUM::Memory::setConfiguration (ZXSPECTRUM::Memory::Configuration cfg
 		// The very classic ZXSpectrum!...
 		case ZXSPECTRUM::Type::_STANDARD:
 			{
-				switch (cfg)
+				switch (_configuration = cfg)
 				{
 					case ZXSPECTRUM::Memory::Configuration::_16K:
 						{
@@ -79,9 +80,6 @@ void ZXSPECTRUM::Memory::setConfiguration (ZXSPECTRUM::Memory::Configuration cfg
 							_RAM32k_E -> setActiveForReading (true);
 							_RAM48k -> setActive (false);
 							_RAM48k -> setActiveForReading (false);
-
-							_STACK_SUBSET = _RAM16k -> id ();
-							_stack = nullptr; // To reload the stack!
 						}
 
 						break;
@@ -95,9 +93,6 @@ void ZXSPECTRUM::Memory::setConfiguration (ZXSPECTRUM::Memory::Configuration cfg
 							_RAM32k_E -> setActiveForReading (false);
 							_RAM48k -> setActive (true);
 							_RAM48k -> setActiveForReading (true);
-
-							_STACK_SUBSET = _RAM48k -> id ();
-							_stack = nullptr; // To reaload the stack!
 						}
 
 						break;
@@ -131,9 +126,12 @@ void ZXSPECTRUM::Memory::setConfiguration (ZXSPECTRUM::Memory::Configuration cfg
 // ---
 bool ZXSPECTRUM::Memory::initialize ()
 {
-	bool result = MCHEmul::Memory::initialize ();
+	bool result = MCHEmul::MemoryStack::initialize ();
 	if (!result)
 		return (false);
+
+	// The Z80 can pull data already in memory before the first push.
+	setNotUsed (false);
 
 	// Initialize the RAM with random values...
 	// ...as it is described mainñy in  the ZXSpectrum documentation...
@@ -177,17 +175,13 @@ MCHEmul::Memory::Content ZXSPECTRUM::Memory::standardMemoryContent ()
 		(_ROM48KBASIC_SUBSET, ROM, 0x0000, MCHEmul::Address ({ 0x00, 0x00 }, false), 0x4000);
 	// RAMS: 
 	// 16K version: From 0x4000 to 0x7fff. 16k.
-	MCHEmul::Stack* RAM16k = new ZXSPECTRUM::ContendedMemory
-		(_RAM16K_SUBSET, RAM, 0x4000, MCHEmul::Address ({ 0x00, 0x40 }, false), 0x4000,
-			MCHEmul::Stack::Configuration (true, false /** Pointing to the last written. */, 
-				false /** No overflow detection. */, -1));
+	ZXSPECTRUM::ContendedMemory* RAM16k = new ZXSPECTRUM::ContendedMemory
+		(_RAM16K_SUBSET, RAM, 0x4000, MCHEmul::Address ({ 0x00, 0x40 }, false), 0x4000);
 	MCHEmul::EmptyPhysicalStorageSubset* RAM32k_E = new MCHEmul::EmptyPhysicalStorageSubset
 		(_RAM32KE_SUBSET, MCHEmul::UByte::_0, RAM, 0x8000, MCHEmul::Address ({ 0x00, 0x80 }, false), 0x8000); // When not expanded, the rest is empty...
-	// 48k version: From 0x4000 to 0xffff. 32k.
-	MCHEmul::Stack* RAM48k = new ZXSPECTRUM::ContendedMemory
-		(_RAM48K_SUBSET, RAM, 0x4000, MCHEmul::Address ({ 0x00, 0x40 }, false), 0xc000,
-			MCHEmul::Stack::Configuration (true, false /** Pointing to the last written. */, 
-				false /** No overflow detection. */, -1));
+	// 48k version: From 0x4000 to 0xffff. 48k.
+	ZXSPECTRUM::ContendedMemory* RAM48k = new ZXSPECTRUM::ContendedMemory
+		(_RAM48K_SUBSET, RAM, 0x4000, MCHEmul::Address ({ 0x00, 0x40 }, false), 0xc000);
 	// ------
 
 	ROMBasic -> setName ("ROM Basic");

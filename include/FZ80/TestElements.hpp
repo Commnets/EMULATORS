@@ -35,46 +35,42 @@ namespace FZ80
 								{ /** does nothing. */ }
 	};
 
-	/** A plain memory for simulation. \n
-		64 KBytes with nothing. \n
-		It is usually used for functional testings. */
-	class PlainMemoryTest final : public MCHEmul::Memory
+	/** A single 64K RAM subset for functional testing. */
+	class PlainMemoryTest final : public MCHEmul::MemoryStack
 	{
 		public:
-		static const int _STACKSUBSET = 0;
-
 		PlainMemoryTest ()
-			: MCHEmul::Memory (0, basicContent ())
+			: MCHEmul::MemoryStack (0, basicContent (), { },
+				MCHEmul::Stack::Behaviour (true, false /** Pointing to the last written. */,
+					false /** No overflow detection. */, -1))
 								{ }
 
+		virtual bool initialize () override;
+
 		private:
-		virtual MCHEmul::Stack* lookForStack () override
-							{ return (dynamic_cast <MCHEmul::Stack*> (subset (_STACKSUBSET))); }
 		virtual MCHEmul::MemoryView* lookForCPUView () override
 							{ return (view (0)); }
 
-		// Implementation
-		MCHEmul::Memory::Content basicContent ();
+		static MCHEmul::Memory::Content basicContent ();
 	};
 
-	/** A Memory very fragmentated. */
-	class FragmentatedMemoryTest final : public MCHEmul::Memory
+	/** 64K RAM for performance testing. The first 4K consist of sixteen 256-byte subsets. */
+	class FragmentatedMemoryTest final : public MCHEmul::MemoryStack
 	{
 		public:
-		static const int _STACKSUBSET = 0;
-
 		FragmentatedMemoryTest ()
-			: MCHEmul::Memory (0, basicContent ())
+			: MCHEmul::MemoryStack (0, basicContent (), { },
+				MCHEmul::Stack::Behaviour (true, false /** Pointing to the last written. */,
+					false /** No overflow detection. */, -1))
 								{ }
 
+		virtual bool initialize () override;
+
 		private:
-		virtual MCHEmul::Stack* lookForStack () override
-							{ return (dynamic_cast <MCHEmul::Stack*> (subset (_STACKSUBSET))); }
 		virtual MCHEmul::MemoryView* lookForCPUView () override
 							{ return (view (0)); }
 
-		// Implementation...
-		MCHEmul::Memory::Content basicContent ();
+		static MCHEmul::Memory::Content basicContent ();
 	};
 
 	/** A CPU with the previous basic elements. \n

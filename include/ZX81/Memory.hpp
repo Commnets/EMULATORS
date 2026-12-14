@@ -22,15 +22,14 @@ namespace ZX81
 	class SinclairZX81;
 	class ULA;
 
-	/** 16K RAM expansion retaining the framework stack behavior. \n
+	/** 16K RAM expansion. \n
 	  * Refresh reads represent the hardware capability required by WRX. \n
 	  * Enabling this capability does not activate a video mode by itself. */
-	class RAM16K final : public MCHEmul::Stack
+	class RAM16K final : public MCHEmul::PhysicalStorageSubset
 	{
 		public:
 		RAM16K (int id, MCHEmul::PhysicalStorage* ps, size_t pp,
-			const MCHEmul::Address& iA,
-			const MCHEmul::Stack::Configuration& cfg);
+			const MCHEmul::Address& iA);
 
 		/** Whether the expansion can supply data during memory refresh. */
 		bool refreshReadEnabled () const
@@ -75,9 +74,8 @@ namespace ZX81
 		static ULA* _ula;
 	};
 
-
 	/** The memory itself for the ZX81. */
-	class Memory final : public MCHEmul::Memory
+	class Memory final : public MCHEmul::MemoryStack
 	{
 		public:
 		/** The different memory configurations. */
@@ -147,8 +145,6 @@ namespace ZX81
 		virtual bool initialize () override;
 
 		private:
-		virtual MCHEmul::Stack* lookForStack () override
-							{ return (dynamic_cast <MCHEmul::Stack*> (subset (_STACK_SUBSET))); }
 		virtual MCHEmul::MemoryView* lookForCPUView () override
 							{ return (view (_CPU_VIEW)); }
 
@@ -166,14 +162,14 @@ namespace ZX81
 		MCHEmul::PhysicalStorageSubset* _ROMCS1	;	// When ROM_CS1 == 0
 		// Block 2/4: RAM
 		// Either this 2... (and their equivalents in the video zone)
-		MCHEmul::Stack* _RAM1K;
+		MCHEmul::PhysicalStorageSubset* _RAM1K;
 		MCHEmul::MirrorPhysicalStorageSubset* _RAM1K_S;
 		ZX81::MemoryVideoCode* _RAM1K_V;
 		std::vector <MCHEmul::MirrorPhysicalStorageSubset*> _RAM15K_UC;
 		std::vector <MCHEmul::MirrorPhysicalStorageSubset*> _RAM15K_UC_S;
-		ZX81::RAM16K* _RAM16K_CS1; // Same, but when RAM_CS == 0
 		std::vector <ZX81::MemoryVideoCode*> _RAM15K_V;
 		// ...or this one (and their equivalents in the video zone)
+		ZX81::RAM16K* _RAM16K_CS1; // Same, but when RAM_CS == 0
 		MCHEmul::MirrorPhysicalStorageSubset* _RAM16K_S;
 		ZX81::MemoryVideoCode* _RAM16K_V;
 		// Block 3: ROM
@@ -182,9 +178,6 @@ namespace ZX81
 		MCHEmul::PhysicalStorageSubset* _ROMCS2; // When ROM_CS == 0
 		ZX81::MemoryVideoCode* _ROM_V2;
 		ZX81::MemoryVideoCode* _ROM_V3;
-		// The id of the subset used for the stack...
-		// that will depend on the configuration!
-		int _STACK_SUBSET;
 	};
 }
 

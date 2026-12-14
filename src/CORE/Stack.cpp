@@ -1,27 +1,17 @@
 #include <CORE/Stack.hpp>
-#include <CORE/FmterBuilder.hpp>
-#include <CORE/Formatter.hpp>
 
 // ---
 void MCHEmul::Stack::reset ()
 { 
-	_position = _configuration._fromBack 
-		? ((_configuration._maxSize == -1) 
-			? (int) (size () - 1) 
-			: (_configuration._maxSize - 1))
+	_position = _behaviour._fromBack 
+		? ((_behaviour._maxSize == -1) 
+			? (int) (_stackSize - 1) 
+			: (_behaviour._maxSize - 1))
 		: 0;
 
 	_overflow = false; 
 
 	_notUsed = true; // No elements considered so far at the beginning...
-}
-
-// ---
-void MCHEmul::Stack::initialize ()
-{ 
-	MCHEmul::PhysicalStorageSubset::initialize ();
-
-	reset ();
 }
 
 // ---
@@ -38,18 +28,18 @@ void MCHEmul::Stack::push (const MCHEmul::UBytes& v)
 		// The overflow is only detected if configured, otherwise the pointer starts back
 		if (!_overflow)
 		{
-			if (_configuration._pointToEmpty)
+			if (_behaviour._pointToEmpty)
 			{
-				set (initialAddress () + (size_t) _position, (*i));
-				if (_configuration._fromBack) decrementStackPosition ();
-				else incrementStackPosition (); // overflow could come here...
+				keep (_baseAddress + (size_t) _position, (*i));
+				if (_behaviour._fromBack) decrementStackBehaviourPosition ();
+				else incrementStackBehaviourPosition (); // overflow could come here...
 			}
 			else
 			{
-				if (_configuration._fromBack) decrementStackPosition ();
-				else incrementStackPosition (); // overflow could come here...
+				if (_behaviour._fromBack) decrementStackBehaviourPosition ();
+				else incrementStackBehaviourPosition (); // overflow could come here...
 				if (!_overflow)
-					set (initialAddress () + (size_t) _position, (*i));
+					keep (_baseAddress + (size_t) _position, (*i));
 			}
 		}
 
@@ -72,18 +62,18 @@ MCHEmul::UBytes MCHEmul::Stack::pull (size_t nV)
 		// The overflow is only detected if configured, otherwise the pointer starts back
 		if (!_overflow)
 		{
-			if (_configuration._pointToEmpty)
+			if (_behaviour._pointToEmpty)
 			{
-				if (_configuration._fromBack) incrementStackPosition ();
-				else decrementStackPosition (); // overflow could come here...
+				if (_behaviour._fromBack) incrementStackBehaviourPosition ();
+				else decrementStackBehaviourPosition (); // overflow could come here...
 				if (!_overflow)
-					dt.push_back (value (initialAddress () + (size_t) _position));
+					dt.push_back (recover (_baseAddress + (size_t) _position));
 			}
 			else
 			{
-				dt.push_back (value (initialAddress () + (size_t) _position));
-				if (_configuration._fromBack) incrementStackPosition ();
-				else decrementStackPosition (); // overflow could come here...
+				dt.push_back (recover (_baseAddress + (size_t) _position));
+				if (_behaviour._fromBack) incrementStackBehaviourPosition ();
+				else decrementStackBehaviourPosition (); // overflow could come here...
 			}
 		}
 	}
@@ -97,14 +87,12 @@ MCHEmul::UBytes MCHEmul::Stack::pull (size_t nV)
 // ---
 MCHEmul::InfoStructure MCHEmul::Stack::getInfoStructure () const
 {
-	// Take into account that InfoClass method is invoked instead the parent one,
-	// as the info from parent class is included in the informatiomn added as a subset...
-	MCHEmul::InfoStructure result = std::move (MCHEmul::InfoClass::getInfoStructure ());
+	MCHEmul::InfoStructure result;
 
-	result.add ("PhysicalStorageSubset256", 
-		std::move (MCHEmul::PhysicalStorageSubset::getInfoStructure ())); // Elements limited to last 256 bytes...
-	result.add ("BACK",						_configuration._fromBack );
-	result.add ("LAST",						_configuration._pointToEmpty );
+	result.add ("BASE",						_baseAddress);
+	result.add ("SIZE",						_stackSize);
+	result.add ("BACK",						_behaviour._fromBack );
+	result.add ("LAST",						_behaviour._pointToEmpty );
 	result.add ("OVERFLOW",					_overflow );
 	result.add ("EMPTY",					_notUsed );
 	result.add ("POSITION",					_position);

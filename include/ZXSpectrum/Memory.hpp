@@ -20,10 +20,11 @@
 namespace ZXSPECTRUM
 {
 	class CZ80;
+	class ContendedMemory;
 	class SinclairZXSpectrum;
 
 	/** The memory itself for the ZXSpectrum. */
-	class Memory final : public MCHEmul::Memory
+	class Memory final : public MCHEmul::MemoryStack
 	{
 		public:
 		/** The different memory configurations. */
@@ -69,8 +70,6 @@ namespace ZXSPECTRUM
 		virtual bool initialize () override;
 
 		private:
-		virtual MCHEmul::Stack* lookForStack () override
-							{ return (dynamic_cast <MCHEmul::Stack*> (subset (_STACK_SUBSET))); }
 		virtual MCHEmul::MemoryView* lookForCPUView () override
 							{ return (view (_CPU_VIEW)); }
 
@@ -83,15 +82,11 @@ namespace ZXSPECTRUM
 		// Implementation
 		// From the CPU view...
 		MCHEmul::PhysicalStorageSubset* _ROMBasic;
-		MCHEmul::Stack* _RAM16k;
+		ZXSPECTRUM::ContendedMemory* _RAM16k;
 		MCHEmul::EmptyPhysicalStorageSubset* _RAM32k_E;
-		MCHEmul::Stack* _RAM48k;
+		ZXSPECTRUM::ContendedMemory* _RAM48k;
 		// From the ULA view...
 		MCHEmul::PhysicalStorageSubset* _RAMULA;
-	
-		// The id of the subset used for the stack...
-		// that will depend on the configuration!
-		int _STACK_SUBSET;
 	};
 }
 

@@ -114,6 +114,9 @@ namespace MCHEmul
 		Number of values to be replaced and number of values replaced have to be same size. */
 	std::string replaceStrings (const std::string& oS, const Strings& v1, const Strings& v2);
 
+	/** Just to count the number of bytes needed to represent a number. */
+	size_t bytesToRepresent (size_t n);
+
 	/** General functions to manage Attributes. */
 	bool isThereAttribute (const std::string& attr, const Attributes& attrs);
 	const std::string getAttribute (const std::string& attr, const Attributes& attrs); // _EMPTY if not found...

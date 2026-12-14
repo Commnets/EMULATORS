@@ -7,9 +7,8 @@ ZX81::ULA* ZX81::MemoryVideoCode::_ula = nullptr;
 
 // ---
 ZX81::RAM16K::RAM16K (int id, MCHEmul::PhysicalStorage* ps, size_t pp,
-	const MCHEmul::Address& iA,
-	const MCHEmul::Stack::Configuration& cfg)
-	: MCHEmul::Stack (id, ps, pp, iA, 0x4000, cfg),
+	const MCHEmul::Address& iA)
+	: MCHEmul::PhysicalStorageSubset (id, ps, pp, iA, 0x4000),
 	  _refreshReadEnabled (false)
 {
 	// Nothing else...
@@ -42,7 +41,9 @@ const MCHEmul::UByte& ZX81::MemoryVideoCode::readValue (size_t nB) const
 
 // ---
 ZX81::Memory::Memory (ZX81::Memory::Configuration cfg, ZX81::Type t)
-	: MCHEmul::Memory (0, ZX81::Memory::standardMemoryContent (t), { }),
+	: MCHEmul::MemoryStack (0, ZX81::Memory::standardMemoryContent (t), { },
+		MCHEmul::Stack::Behaviour (true, false /** Pointing always to the last written. */,
+				false /** No overflow detection. */, -1)),
 	  _type (t),
 	  _configuration (cfg),
 	  _ROM (nullptr), 
@@ -61,8 +62,7 @@ ZX81::Memory::Memory (ZX81::Memory::Configuration cfg, ZX81::Type t)
 	  _ROM_S3 (nullptr),
 	  _ROMCS2 (nullptr), 
 	  _ROM_V2 (nullptr),
-	  _ROM_V3 (nullptr),
-	  _STACK_SUBSET (0)
+	  _ROM_V3 (nullptr)
 {
 	// In the content...
 	if (error () != MCHEmul::_NOERROR)
@@ -110,7 +110,7 @@ ZX81::Memory::Memory (ZX81::Memory::Configuration cfg, ZX81::Type t)
 	_ROM_S1				= dynamic_cast <MCHEmul::MirrorPhysicalStorageSubset*> (subset (_ROMSHADOW1_SUBSET));
 	_ROMCS1				= subset (_ROMCS1_SUBSET);
 	// Block 2/4: RAM and Video RAM
-	_RAM1K				= dynamic_cast <MCHEmul::Stack*> (subset (_RAM1K_SUBSET)); // 2nd
+	_RAM1K				= subset (_RAM1K_SUBSET); // 2nd
 	_RAM1K_S			= dynamic_cast <MCHEmul::MirrorPhysicalStorageSubset*> (subset (_RAM1KSHADOW_SUBSET)); // 4th from ULA
 	_RAM1K_V			= dynamic_cast <ZX81::MemoryVideoCode*> (subset (_RAM1K_V_SUBSET)); // 4th from CPU
 	for (size_t i = 1; i <= 15; i++)
@@ -154,11 +154,6 @@ ZX81::Memory::Memory (ZX81::Memory::Configuration cfg, ZX81::Type t)
 // ---
 void ZX81::Memory::setConfiguration (ZX81::Memory::Configuration cfg, ZX81::Type t)
 {
-	// In any of the configurations, 
-	// the stack will behave as already used from the early beginning...
-	_RAM1K -> setNotUsed (false);
-	_RAM16K_CS1 -> setNotUsed (false);
-
 	// Reapply the hardware capability on every configuration change.
 	// Leaving the WRX configuration must disable refresh reads.
 	_RAM16K_CS1 -> setRefreshReadEnabled (false);
@@ -190,10 +185,6 @@ void ZX81::Memory::setConfiguration (ZX81::Memory::Configuration cfg, ZX81::Type
 				_RAM16K_CS1		-> setActive (false);
 				_RAM16K_S		-> setActive (false);
 				_RAM16K_V		-> setActive (false);
-
-				// The stack is in the 1k zone...
-				_STACK_SUBSET = _RAM1K -> id ();
-				_stack = nullptr; // To reload the stack...
 			}
 
 			break;
@@ -226,16 +217,12 @@ void ZX81::Memory::setConfiguration (ZX81::Memory::Configuration cfg, ZX81::Type
 					for (size_t i = 0; i < 15; _RAM15K_V [i++] -> setActive (false));
 					// ...and expansion active!
 					_RAM16K_CS1		-> setActive (true);
-					// Both expansions share the same address map and stack.
+					// Both expansions share the same address map.
 					// Only the WRX-compatible hardware supplies data during refresh.
 					_RAM16K_CS1		-> setRefreshReadEnabled
 						(cfg == ZX81::Memory::Configuration::_16KEXPANSIONWRX);
 					_RAM16K_S		-> setActive (true);
 					_RAM16K_V		-> setActive (true);
-
-					// The stack is in the 16k zone
-					_STACK_SUBSET = _RAM16K_CS1 -> id ();
-					_stack = nullptr; // To reload the stack!
 				}
 			}
 
@@ -274,9 +261,12 @@ bool ZX81::Memory::canReadRAM16KDuringRefresh
 // ---
 bool ZX81::Memory::initialize ()
 {
-	bool result = MCHEmul::Memory::initialize ();
+	bool result = MCHEmul::MemoryStack::initialize ();
 	if (!result)
 		return (false);
+
+	// The Z80 can pull data already in memory before the first push.
+	setNotUsed (false);
 
 	// Initialize the RAM with random values...
 	// ...as it is described mainñy in  the ZXSpectrum documentation...
@@ -337,15 +327,9 @@ MCHEmul::Memory::Content ZX81::Memory::standardMemoryContent (ZX81::Type t)
 	// ----- 16k
 
 	// Second block is RAM
-	// The RAM, that can also behave as an stack...
-	// As Z80 documentation describes, the stack behaves like "pointing to not an empty place" because
-	// before keeping something, the pointer of the stack is decremented and then the value kept.
-	// and it starts from the back to the front...
-	// Then we have 1k (the standard one)
-	MCHEmul::Stack* RAM1S = new MCHEmul::Stack
-		(_RAM1K_SUBSET, RAM, 0x4000, MCHEmul::Address ({ 0x00, 0x40 }, false), 0x0400, 
-			MCHEmul::Stack::Configuration (true, false /** Pointing always to the last written. */, 
-				false /** No overflow detection. */, -1));	// 1k that can behave as Stack...
+	// The standard machine has 1K of RAM.
+	MCHEmul::PhysicalStorageSubset* RAM1S = new MCHEmul::PhysicalStorageSubset
+		(_RAM1K_SUBSET, RAM, 0x4000, MCHEmul::Address ({ 0x00, 0x40 }, false), 0x0400);
 	RAM1S -> setName ("Standard 1K RAM");
 	// ...and the rest (up to 16k) is not accesible and mirrored the previous one in 1k blocks-size...
 	std::vector <MCHEmul::MirrorPhysicalStorageSubset*> RAM1S_S;
@@ -361,8 +345,7 @@ MCHEmul::Memory::Content ZX81::Memory::standardMemoryContent (ZX81::Type t)
 	// But these previous 16k could be fully accesible externally when the RAM_CS = 0...
 	ZX81::RAM16K* RAM16SCS1 = new ZX81::RAM16K
 		(_RAM16KCS1_SUBSET, RAM, 0x4000,
-			MCHEmul::Address ({ 0x00, 0x40 }, false),
-			MCHEmul::Stack::Configuration (true, false, true, -1));
+			MCHEmul::Address ({ 0x00, 0x40 }, false));
 	RAM16SCS1 -> setName ("16K RAM");
 	// ----- 16k
  

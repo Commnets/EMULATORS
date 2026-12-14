@@ -70,7 +70,7 @@ void MCHEmul::TestCPUSpeed::testAllInstructionSet (std::ostream& o, unsigned int
 	// Fill up the memory with random values...
 	for (size_t i = 0; i < _cpu -> memoryRef () -> size (); 
 		_cpu -> memoryRef () -> put (MCHEmul::Address (_cpu -> architecture ().instructionLength (), (unsigned int) i++), std::rand () % 256));
-	_cpu -> memoryRef () -> stack () -> initialize (); // To put it back to 0!
+	_cpu -> memoryRef () -> stack () -> reset (); // To put it back to 0!
 
 	std::map <unsigned int, unsigned int> _execInstructions;
 	std::map <unsigned int, unsigned int> _clockInstructions;

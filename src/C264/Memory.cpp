@@ -667,9 +667,9 @@ MCHEmul::PhysicalStorage* RAM =
 	pageZero -> setName ("Page Zero");
 	// $0100-$01FF: Page 1.Stack, Where the CPU stores info...
 	// This subset exists always too...
-	MCHEmul::Stack* stack = new MCHEmul::Stack 
+	MCHEmul::PhysicalStorageStackSubset* stack = new MCHEmul::PhysicalStorageStackSubset 
 		(_STACK_SUBSET, RAM, 0x0100, MCHEmul::Address ({ 0x00, 0x01 }, false), 0x0100,							// 256 bytes
-			MCHEmul::Stack::Configuration (true, true /** Pointing to the first empty position. */, 
+			MCHEmul::Stack::Behaviour (true, true /** Pointing to the first empty position. */, 
 				false /** No overflow detection. */, -1));
 	stack -> setName ("Stack");
 	// After the stack a set of RAM is followed, divided in two blocks...

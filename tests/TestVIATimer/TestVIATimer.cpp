@@ -158,7 +158,7 @@ class VIATimedMemory final : public MCHEmul::Memory
 
 	private:
 	virtual MCHEmul::Stack* lookForStack () override
-							{ return (static_cast <MCHEmul::Stack*> (subset (1))); }
+							{ return (dynamic_cast <MCHEmul::Stack*> (subset (1))); }
 	virtual MCHEmul::MemoryView* lookForCPUView () override
 							{ return (view (0)); }
 	static MCHEmul::Memory::Content basicContent ();
@@ -177,8 +177,8 @@ MCHEmul::Memory::Content VIATimedMemory::basicContent ()
 	result._physicalStorages = { { 0, ram }, { 1, via1 }, { 2, via2 } };
 	result._subsets = {
 		{ 0, new MCHEmul::PhysicalStorageSubset (0, ram, 0, MCHEmul::Address (2, 0), 0x100) },
-		{ 1, new MCHEmul::Stack (1, ram, 0x100, MCHEmul::Address (2, 0x100), 0x100,
-			MCHEmul::Stack::Configuration (true, true, false, 0x100)) },
+		{ 1, new MCHEmul::PhysicalStorageStackSubset (1, ram, 0x100, MCHEmul::Address (2, 0x100), 0x100,
+			MCHEmul::Stack::Behaviour (true, true, false, 0x100)) },
 		{ 2, new MCHEmul::PhysicalStorageSubset (2, ram, 0x200, MCHEmul::Address (2, 0x200), 0x8f10) },
 		{ 3, new MCHEmul::PhysicalStorageSubset (3, ram, 0x9130, MCHEmul::Address (2, 0x9130), 0x6ed0) },
 		{ 2100, new VIATimedRegisters (2100, via1, 0x9110) },

@@ -4,9 +4,8 @@
 // ---
 ZXSPECTRUM::ContendedMemory::ContendedMemory
 	(int id, MCHEmul::PhysicalStorage* ps, size_t pp,
-	 const MCHEmul::Address& iA, size_t s,
-	 const MCHEmul::Stack::Configuration& cfg)
-	: MCHEmul::Stack (id, ps, pp, iA, s, cfg),
+	 const MCHEmul::Address& iA, size_t s)
+	: MCHEmul::PhysicalStorageSubset (id, ps, pp, iA, s),
 	  _cpu (nullptr)
 {
 	// Nothing else...

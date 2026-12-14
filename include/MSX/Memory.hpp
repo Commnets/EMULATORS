@@ -94,12 +94,11 @@ namespace MSX
 	}
 
 	/** The last page exposes the secondary slot register at $FFFF when the slot is expanded. */
-	class LastPagePhysicalStorageSubset : public MCHEmul::Stack
+	class LastPagePhysicalStorageSubset : public MCHEmul::PhysicalStorageSubset
 	{
 		public:
 		LastPagePhysicalStorageSubset (int id,
-				MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s,
-				const Configuration& cfg = MCHEmul::Stack::Configuration ());
+				MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s);
 
 		virtual void initialize () override;
 
@@ -121,45 +120,18 @@ namespace MSX
 			MSX::SubSlotRegisters::instance () -> slotExpanded (_slotNumber));
 	}
 
-	/** Create a special empty phisical storage that can work as a stack. \n
-		This makes no sense from a theoretical point of view, but in a MSX the stack could be located in that places. \n
-		This class is used to repesent a part of the memory (usually of 0x4000 bytes long or a multiple) that has nothing. \n
-		There must be one and only one of this (or someone inheriting from this) present at every page of memory. \n
-		This situation is verified at construction time one the element _memoryElements is created. \n
-		The id received as parameter is very very special. \n
-		Has to be built using the method "firstIdMemoryElementFreeSlotSubSlot" that creates the id from the slot and subslot
-		which the memory element belongs to. */
-	class EmptyPhysicalStorageSubset final : public MCHEmul::Stack
-	{
-		public:
-		EmptyPhysicalStorageSubset (int id, const MCHEmul::UByte& fV,
-				MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s,
-				const Configuration& cfg = MCHEmul::Stack::Configuration ());
-
-		private:
-		virtual void setValue (size_t nB, const MCHEmul::UByte& v) override
-							{  } // Does nothing...
-		virtual const MCHEmul::UByte& readValue (size_t nB) const override
-							{ return (_fixValue); } // ...and always returns the same value...
-
-		private:
-		MCHEmul::UByte _fixValue;
-	};
-
-	/** This class is simular to the previous one but representing the last accesible part of the memory. \n
-		This is special to be able to read the position 0xffff and other ones special when nothing is connected. */
+	/** An empty last page still exposes the secondary slot register in an expanded slot. */
 	class EmptyPhysicalStorageLastPageSubset final : public LastPagePhysicalStorageSubset
 	{
 		public:
 		EmptyPhysicalStorageLastPageSubset (int id, const MCHEmul::UByte& fV,
-				MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s,
-				const Configuration& cfg = MCHEmul::Stack::Configuration ());
+				MCHEmul::PhysicalStorage* ps, size_t pp, const MCHEmul::Address& iA, size_t s);
 
 		virtual void initialize () override
-							{ reset (); }
+							{ /** No storage to restore. */ }
 
 		private:
-		void setValue (size_t nB, const MCHEmul::UByte& v) override;
+		virtual void setValue (size_t nB, const MCHEmul::UByte& v) override;
 		virtual const MCHEmul::UByte& readValue (size_t nB) const override;
 
 		private:
@@ -178,7 +150,7 @@ namespace MSX
 		the active subslots per page of memoty when the slot has a expander. \n
 		e.g. 0xffff will have 0b00000001 to indicate that the subslot 0 is active for pages 3,2 and 1 and the subslot 1 is active for page 0. \n
 		Reading the register returns its inverted value. Without expansion, $FFFF behaves like the rest of the mapped page. */
-	class Memory final : public MCHEmul::Memory
+	class Memory final : public MCHEmul::MemoryStack
 	{
 		public:
 		struct SlotSublotActive { unsigned char _slot, _subSlot; };
@@ -298,11 +270,8 @@ namespace MSX
 							{ return (_slotSubSlotActive); }
 
 		// To change the memory configuration...
-		/** Active the memory element is a page, slot and sublot.
-			Because there can be only a maximum of two elements in that situation and
-			only one of them can be different than empty, activates it if that situation exists. \n
-			The method returns a reference to the element returned. */
-		MCHEmul::PhysicalStorageSubset* activeMemoryElementInSlotSubSlotAndPage
+		/** Activate the memory element selected for this slot, subslot and page. */
+		void activeMemoryElementInSlotSubSlotAndPage
 			(unsigned char slot, unsigned char sslot, unsigned char page);
 		/** Change the slot active per page of memory. \n
 			The subslot finally selected (expanded) will depend on the last memory structure active.
@@ -319,16 +288,10 @@ namespace MSX
 								 _slotSubSlotActive [2]._slot,
 								 _slotSubSlotActive [3]._slot); }
 
-		/** Change the stack subset. */
-		void setStackSubset (int id)
-							{ resetStack (); _STACK_SUBSET = id; }
-
 		/** To activate the right subsets in the CPU view. */
 		virtual bool initialize () override;
 
 		private:
-		virtual MCHEmul::Stack* lookForStack () override
-							{ return (dynamic_cast <MCHEmul::Stack*> (subset (_STACK_SUBSET))); }
 		virtual MCHEmul::MemoryView* lookForCPUView () override
 							{ return (view (_CPU_VIEW)); }
 
@@ -352,9 +315,6 @@ namespace MSX
 			This class is not the owner of the elements in this cube. \n
 			The variable is filled up at construction time. */
 		MCHEmul::PhysicalStorageSubsetsList _memoryElements [4][4][4];
-		/** The id of the subset used for the stack...
-			that will depend on the configuration! */
-		int _STACK_SUBSET;
 		/** To indicate what slot and subslot is active per page.
 			e.g. _slotSubSlotActive [0] will keep the slot/subslot active in the page 0 ($0000 - $40000).
 			At construction time, all pages pointed out to slot and subslot 0. */
@@ -424,7 +384,7 @@ namespace MSX
 			for (const auto& i : _memoryElements [slot][sslot][page])
 			{
 				bool a = std && // Activate the basic element when it is selected!
-					(dynamic_cast <MSX::EmptyPhysicalStorageSubset*> (i) != nullptr &&
+					(dynamic_cast <MCHEmul::EmptyPhysicalStorageSubset*> (i) != nullptr ||
 					 dynamic_cast <MSX::EmptyPhysicalStorageLastPageSubset*> (i) != nullptr);
 
 				i -> setActive (a);

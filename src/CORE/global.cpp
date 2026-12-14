@@ -387,6 +387,23 @@ std::string MCHEmul::replaceStrings (const std::string& oS,
 }
 
 // ---
+size_t MCHEmul::bytesToRepresent (size_t n)
+{
+	if (n == 0) 
+		return (1);
+
+	size_t result = 0;
+	while (n > 0) 
+	{
+		n >>= 8; 
+
+		++result;
+	}
+
+	return (result);
+}
+
+// ---
 bool MCHEmul::isThereAttribute (const std::string& attr, const MCHEmul::Attributes& attrs)
 {
 	return (attrs.find (attr) != attrs.end ());

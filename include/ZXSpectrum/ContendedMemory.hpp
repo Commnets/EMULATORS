@@ -14,23 +14,21 @@
 #ifndef __ZXSPECTRUM_CONTENDEDMEMORY__
 #define __ZXSPECTRUM_CONTENDEDMEMORY__
 
-#include <CORE/Stack.hpp>
+#include <CORE/incs.hpp>
 
 namespace ZXSPECTRUM
 {
 	class CZ80;
 
-	/** CPU-visible RAM preserving Stack behavior. \n
+	/** CPU-visible RAM. \n
 		Access notifications are forwarded to the linked Spectrum CPU. \n
 		The CPU determines which addresses belong to the contended range. */
-	class ContendedMemory final : public MCHEmul::Stack
+	class ContendedMemory final : public MCHEmul::PhysicalStorageSubset
 	{
 		public:
 		ContendedMemory
 			(int id, MCHEmul::PhysicalStorage* ps, size_t pp,
-			 const MCHEmul::Address& iA, size_t s,
-			 const MCHEmul::Stack::Configuration& cfg =
-				MCHEmul::Stack::Configuration ());
+			 const MCHEmul::Address& iA, size_t s);
 
 		/** Non-owning connection established by the computer before execution. */
 		void linkToCPU (CZ80* c)

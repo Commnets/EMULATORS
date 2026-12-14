@@ -270,17 +270,15 @@ MCHEmul::Memory::Content MSX::MSXModel::memoryContent () const
 			0x4000, MCHEmul::Address ({ 0x00, 0x40 }, false), 0x4000); // 16k (HIGH)
 	ROMBIOS_1 -> setName ("Page 1,Slot 0,Subslot 0:ROM BIOS HIGH");
 	// An empty subset of 16k in the page 2 of the slot 0, subslot 0
-	MSX::EmptyPhysicalStorageSubset* ERAMB2_SLOT0SUBSLOT0 =
-		new MSX::EmptyPhysicalStorageSubset (MSX::Memory::_ERAM16KSLOT0SUBSLOT0_SUBSET, MCHEmul::UByte::_0, RAM_SLOTS [0],
+	MCHEmul::EmptyPhysicalStorageSubset* ERAMB2_SLOT0SUBSLOT0 =
+		new MCHEmul::EmptyPhysicalStorageSubset (MSX::Memory::_ERAM16KSLOT0SUBSLOT0_SUBSET, MCHEmul::UByte::_0, RAM_SLOTS [0],
 			0x8000, MCHEmul::Address ({ 0x00, 0x80 }, false), 0x4000); // 16k
 	ERAMB2_SLOT0SUBSLOT0 -> setName ("Page 2,Slot 0,Subslot 0:RAM Empty 16k");
 	// The basic subset of 16k in the page 3 of the slot 0, subslot 0
-	// That basic subset of 16k RAM includes the access to the last written access to change the behaviour...
+	// The last page handles the secondary slot register when the slot is expanded.
 	MCHEmul::PhysicalStorageSubset* RAMB3_SLOT0SUBSLOT0 =
 		new MSX::LastPagePhysicalStorageSubset (MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET, RAM_SLOTS [0],
-			0xc000, MCHEmul::Address ({ 0x00, 0xc0 }, false), 0x4000,
-				MCHEmul::Stack::Configuration (true, false /** Pointing to the last written. */,
-					false /** No overflow detection. */, -1)); // 16k
+			0xc000, MCHEmul::Address ({ 0x00, 0xc0 }, false), 0x4000); // 16K
 	RAMB3_SLOT0SUBSLOT0 -> setName ("Page 3,Slot 0,Subslot 0:RAM 16k");
 
 	// The rest of the memory is created with empty subsets...
@@ -296,20 +294,15 @@ MCHEmul::Memory::Content MSX::MSXModel::memoryContent () const
 			(((i % 16) / 4) * 10) + /** Subslot: From 0 to 3 * 10. */
 			(i % 4); /** Page: From 0 to 3. */
 		MCHEmul::Address add (2, 0x0000 + ((i % 4) << 14 /** Multiply by 16. */));
-		MCHEmul::Stack* empty =
-			(add.value () == 0xc000)
-				? (MCHEmul::Stack*) new MSX::EmptyPhysicalStorageLastPageSubset
-					(mId, MCHEmul::UByte::_0, RAM_SLOTS [(size_t) (i / 16)], /** From 0 to 3. */
-					 add.value (), add, 0x4000,
-					 MCHEmul::Stack::Configuration (true, false /** Pointing to the last written. */,
-						false /** No overflow detection. */, -1))
-				  // 16k memory but with registers controlling things...
-				: (MCHEmul::Stack*) new MSX::EmptyPhysicalStorageSubset
-					(mId, MCHEmul::UByte::_0, RAM_SLOTS [(size_t) (i / 16)], /** From 0 to 3. */
-					 add.value (), add, 0x4000,
-					 MCHEmul::Stack::Configuration (true, false /** Pointing to the last written. */,
-						false /** No overflow detection. */, -1));
-				  // 16k of no memory!
+		MCHEmul::PhysicalStorageSubset* empty = nullptr;
+		if (add.value () == 0xc000)
+			empty = new MSX::EmptyPhysicalStorageLastPageSubset
+				(mId, MCHEmul::UByte::_0, RAM_SLOTS [(size_t) (i / 16)],
+				 add.value (), add, 0x4000);
+		else
+			empty = new MCHEmul::EmptyPhysicalStorageSubset
+				(mId, MCHEmul::UByte::_0, RAM_SLOTS [(size_t) (i / 16)],
+				 add.value (), add, 0x4000);
 		ERAMB_SLOTSSUBSLOTS.emplace_back (empty);
 		empty -> setName (
 			"Page " + std::to_string (i % 4) +
@@ -397,15 +390,13 @@ void MSX::MSXStdModel::configureMemory (MSX::Memory* m, unsigned int cfg)
 {
 	assert (m != nullptr);
 
-	// Disactive all elements, but maintain the standard ones...
-	m -> desactivateAllMemoryElements (true);
+	// Start with all pages disabled, including empty pages in other slots.
+	m -> desactivateAllMemoryElements ();
 	// ...and only the basic elements are connected...
 	m -> connectMemoryElements ({
 		MSX::Memory::_ROMBIOS_SUBSET_0,
 		MSX::Memory::_ROMBIOS_SUBSET_1,
 		MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET });
-	// ...and also fix the stack subset...
-	m -> setStackSubset (MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET);
 }
 
 // ---
@@ -470,12 +461,11 @@ MCHEmul::Memory::Content MSX::SVI728::memoryContent (unsigned int cfg) const
 			MCHEmul::PhysicalStorageSubset*& subset = result._subsets.find (id) -> second;
 			delete subset;
 
-			MCHEmul::Stack::Configuration stackCfg (true, false, false, -1);
 			subset = (page == 3)
-				? (MCHEmul::Stack*) new MSX::LastPagePhysicalStorageSubset (
-					id, storage, offset, MCHEmul::Address (2, address), 0x4000, stackCfg)
-				: new MCHEmul::Stack (
-					id, storage, offset, MCHEmul::Address (2, address), 0x4000, stackCfg);
+				? new MSX::LastPagePhysicalStorageSubset (
+					id, storage, offset, MCHEmul::Address (2, address), 0x4000)
+				: new MCHEmul::PhysicalStorageSubset (
+					id, storage, offset, MCHEmul::Address (2, address), 0x4000);
 			subset -> setName ("Page " + std::to_string (page) +
 				",Slot " + std::to_string (slot) + ",Subslot 0:" +
 				(slot == 0 ? "ROM BIOS Mirror" : "RAM 16K"));
@@ -509,7 +499,7 @@ void MSX::SVI728::configureMemory (MSX::Memory* m, unsigned int)
 {
 	assert (m != nullptr);
 
-	m -> desactivateAllMemoryElements (true);
+	m -> desactivateAllMemoryElements ();
 	m -> connectMemoryElements ({
 		MSX::Memory::_ROMBIOS_SUBSET_0,
 		MSX::Memory::_ROMBIOS_SUBSET_1,
@@ -517,8 +507,6 @@ void MSX::SVI728::configureMemory (MSX::Memory* m, unsigned int)
 		MSX::Memory::_SLOT1SUBSLOT0BASE_SUBSET + 1,
 		MSX::Memory::_SLOT1SUBSLOT0BASE_SUBSET + 2,
 		MSX::Memory::_SLOT1SUBSLOT0BASE_SUBSET + 3 });
-
-	m -> setStackSubset (MSX::Memory::_SLOT1SUBSLOT0BASE_SUBSET + 3);
 }
 
 // ---
@@ -615,15 +603,13 @@ void MSX::SVI738::configureMemory (MSX::Memory* m, unsigned int cfg)
 {
 	assert (m != nullptr);
 
-	// Disactive all elements, but maintain the standard ones...
-	m -> desactivateAllMemoryElements (true);
+	// Start with all pages disabled, including empty pages in other slots.
+	m -> desactivateAllMemoryElements ();
 	// ...and only the basic elements are connected...
 	m -> connectMemoryElements ({
 		MSX::Memory::_ROMBIOS_SUBSET_0,
 		MSX::Memory::_ROMBIOS_SUBSET_1,
 		MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET });
-	// ...and also fix the stack subset...
-	m -> setStackSubset (MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET);
 }
 
 // ---
@@ -660,15 +646,13 @@ void MSX::SonyHB10P::configureMemory (MSX::Memory* m, unsigned int cfg)
 {
 	assert (m != nullptr);
 
-	// Disactive all elements, but maintain the standard ones...
-	m -> desactivateAllMemoryElements (true);
+	// Start with all pages disabled, including empty pages in other slots.
+	m -> desactivateAllMemoryElements ();
 	// ...and only the basic elements are connected...
 	m -> connectMemoryElements ({
 		MSX::Memory::_ROMBIOS_SUBSET_0,
 		MSX::Memory::_ROMBIOS_SUBSET_1,
 		MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET });
-	// ...and also fix the stack subset...
-	m -> setStackSubset (MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET);
 }
 
 // ---
@@ -707,16 +691,14 @@ void MSX::PhilipsVG8010::configureMemory (MSX::Memory* m, unsigned int cfg)
 {
 	assert (m != nullptr);
 
-	// Disactive all elements, but maintain the standard ones...
-	m -> desactivateAllMemoryElements (true);
+	// Start with all pages disabled, including empty pages in other slots.
+	m -> desactivateAllMemoryElements ();
 	// ...and only the basic elements are connected...
 	m -> connectMemoryElements ({
 		MSX::Memory::_ROMBIOS_SUBSET_0,
 		MSX::Memory::_ROMBIOS_SUBSET_1,
 		_RAMB216KSLOT0SUBSLOT0_SUBSET,
 		MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET });
-	// ...and also fix the stack subset...
-	m -> setStackSubset (MSX::Memory::_RAM16KSLOT0SUBSLOT0_SUBSET);
 }
 
 //  ---
@@ -738,10 +720,8 @@ MCHEmul::Memory::Content MSX::PhilipsVG8010::memoryContent () const
 	// Creates the 16K Additional RAM in page 2...
 	MCHEmul::PhysicalStorage* rS0S0 = (*result._physicalStorages.find (MSX::Memory::_RAM_SET)).second;
 	MCHEmul::PhysicalStorageSubset* RAMB2_SLOT0SUBSLOT0 =
-		new MCHEmul::Stack (_RAMB216KSLOT0SUBSLOT0_SUBSET, rS0S0,
-			0x8000, MCHEmul::Address ({ 0x00, 0x80 }, false), 0x4000,
-				MCHEmul::Stack::Configuration (true, false /** Pointing to the last written. */,
-					false /** No overflow detection. */, -1)); // 16K
+		new MCHEmul::PhysicalStorageSubset (_RAMB216KSLOT0SUBSLOT0_SUBSET, rS0S0,
+			0x8000, MCHEmul::Address ({ 0x00, 0x80 }, false), 0x4000); // 16K
 	RAMB2_SLOT0SUBSLOT0 -> setName ("Page 2,Slot 0,Subslot 0:RAM 16K");
 	// That is added to the content...
 	result._subsets.insert (MCHEmul::PhysicalStorageSubsets::value_type
@@ -786,8 +766,8 @@ void MSX::CanonV20::configureMemory (MSX::Memory* m, unsigned int cfg)
 {
 	assert (m != nullptr);
 
-	// Disactive all elements, but maintain the standard ones...
-	m -> desactivateAllMemoryElements (true);
+	// Start with all pages disabled, including empty pages in other slots.
+	m -> desactivateAllMemoryElements ();
 	// ...and only the basic elements are connected...
 	m -> connectMemoryElements ({
 		MSX::Memory::_ROMBIOS_SUBSET_0,
@@ -796,8 +776,6 @@ void MSX::CanonV20::configureMemory (MSX::Memory* m, unsigned int cfg)
 		_RAMB116KSLOT3SUBSLOT0_SUBSET,
 		_RAMB216KSLOT3SUBSLOT0_SUBSET,
 		_RAMB316KSLOT3SUBSLOT0_SUBSET });
-	// ...and also fix the stack subset...
-	m -> setStackSubset (_RAMB316KSLOT3SUBSLOT0_SUBSET);
 }
 
 //  ---
@@ -844,20 +822,19 @@ MCHEmul::Memory::Content MSX::CanonV20::memoryContent () const
 		(*result._physicalStorages.find (MSX::Memory::_RAM_SET + 3)).second;
 	for (int i = 0; i < 4; i++)
 	{
+		int id = _RAMBASESLOT3SUBSLOT0_SUBSET + i;
+		size_t address = (size_t) (0x4000 * i);
+
 		MCHEmul::PhysicalStorageSubset* RAM_SLOT3SUBSLOT0 =
 			(i == 3)
-			? (MCHEmul::Stack*) new MSX::LastPagePhysicalStorageSubset (_RAMBASESLOT3SUBSLOT0_SUBSET + i, rS3S0,
-				(size_t) (0x0000 + (0x4000 * i)), MCHEmul::Address ({ 0x00, 0x00 }, false) + (size_t) (0x4000 * i), 0x4000,
-					MCHEmul::Stack::Configuration (true, false /** Pointing to the last written. */,
-						false /** No overflow detection. */, -1)) // 16k
-			: new MCHEmul::Stack (_RAMBASESLOT3SUBSLOT0_SUBSET + (int) i, rS3S0,
-				(size_t) (0x0000 + (0x4000 * i)), MCHEmul::Address ({ 0x00, 0x00 }, false) + (size_t) (0x4000 * i), 0x4000,
-					MCHEmul::Stack::Configuration (true, false /** Pointing to the last written. */,
-						false /** No overflow detection. */, -1)); // 16k
+				? new MSX::LastPagePhysicalStorageSubset (
+					id, rS3S0, address, MCHEmul::Address (2, address), 0x4000)
+				: new MCHEmul::PhysicalStorageSubset (
+					id, rS3S0, address, MCHEmul::Address (2, address), 0x4000);
 		RAM_SLOT3SUBSLOT0 -> setName ("Page " + std::to_string ((unsigned int) i) + ",Slot 3,Subslot 0:RAM 16K");
 		// That is added to the content, and to the CPU view...
 		result._subsets.insert (MCHEmul::PhysicalStorageSubsets::value_type
-			(_RAMBASESLOT3SUBSLOT0_SUBSET + i, RAM_SLOT3SUBSLOT0));
+			(id, RAM_SLOT3SUBSLOT0));
 		CPUView -> addSubset (RAM_SLOT3SUBSLOT0);
 	}
 
