@@ -35,6 +35,8 @@ namespace MSX
 			(const MCHEmul::IOPeripheral& peripheral) const override;
 		void peripheralFileLoaded (MCHEmul::Emulator& emulator, int id) override;
 
+		void fillGridColors (QComboBox& colors) const override;
+
 		private:
 		//-----
 		void showVDPStatus ()

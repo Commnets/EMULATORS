@@ -34,10 +34,9 @@ void MSX::Screen::drawAdditional ()
 {
 	if (drawGrid ())
 	{
-		// The color...
-		// 16 are available...
-		unsigned int bC = (gridColor () > 15) ? 0 : gridColor ();
-		unsigned int gC = ((bC + 1) > 15) ? 0 : (bC + 1);
+		// GRIDON selects the grid color. Use the next visible color for the text.
+		unsigned int gC = (gridColor () > 15) ? 0 : gridColor ();
+		unsigned int bC = ((gC + 1) > 15) ? 1 : (gC + 1);
 
 		// Where is the screen...
 		unsigned short x1, y1, x2, y2;

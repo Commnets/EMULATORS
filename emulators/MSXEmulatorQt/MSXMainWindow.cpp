@@ -7,12 +7,17 @@
 #include <MSX/MSX.hpp>
 #include <MSX/OSIO.hpp>
 #include <MSX/PSG.hpp>
+#include <QtGui/QColor>
+#include <QtGui/QIcon>
+#include <QtGui/QPixmap>
 #include <QtWidgets/QCheckBox>
+#include <QtWidgets/QComboBox>
 #include <QtWidgets/QDialogButtonBox>
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QSpinBox>
 #include <algorithm>
+#include <utility>
 
 // ---
 MSX::MSXMainWindow::MSXMainWindow ()
@@ -104,6 +109,38 @@ void MSX::MSXMainWindow::peripheralFileLoaded (MCHEmul::Emulator& emulator, int 
 	auto* typewriter = dynamic_cast <MCHEmul::Typewriter*> (emulator.computer () -> peripheral (id));
 	if (typewriter != nullptr)
 		typewriter -> executeCommand (MCHEmul::InputOSSystemPeripheral::_PLAY, { });
+}
+
+// ---
+void MSX::MSXMainWindow::fillGridColors (QComboBox& colors) const
+{
+	// Keep the TMS99xx palette indices used by GRIDON.
+	// Color 0 is transparent and is omitted from the selector.
+	const std::pair <QString, unsigned int> palette [] =
+		{ { tr ("Black"),        0x000000 },
+		  { tr ("Medium Green"), 0x3eb849 },
+		  { tr ("Light Green"),  0x74d07d },
+		  { tr ("Dark Blue"),    0x5955e0 },
+		  { tr ("Light Blue"),   0x8076f1 },
+		  { tr ("Dark Red"),     0xb95e51 },
+		  { tr ("Cyan"),         0x65dbef },
+		  { tr ("Medium Red"),   0xdb6569 },
+		  { tr ("Light Red"),    0xff897d },
+		  { tr ("Dark Yellow"),  0xccc35e },
+		  { tr ("Light Yellow"), 0xded087 },
+		  { tr ("Dark Green"),   0x3aa242 },
+		  { tr ("Magenta"),      0xb766b5 },
+		  { tr ("Gray"),         0xcccccc },
+		  { tr ("White"),        0xffffff } };
+
+	QPixmap swatch (16, 16);
+	unsigned int index = 1;
+	for (const auto& color : palette)
+	{
+		swatch.fill (QColor::fromRgb (color.second));
+		colors.addItem (QIcon (swatch), color.first, index);
+		index++;
+	}
 }
 
 // ---
