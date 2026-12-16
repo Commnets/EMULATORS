@@ -18,6 +18,7 @@
 #include <CORE/CmdExecuter.hpp>
 #include <CORE/IOPeripheral.hpp>
 #include <QAction>
+#include <QtCore/QAbstractNativeEventFilter>
 #include <QtCore/QPointer>
 #include <QtCore/QStringList>
 #include <QtWidgets/QMainWindow>
@@ -58,7 +59,8 @@ namespace MCHEmul
 		cycles on the Qt thread, and its Screen presents through SDL in that panel. \n
 		Derived windows supply the machine-specific command builder, input decisions and
 		peripheral rules. Menu handlers, dialogs and emulation slices share the same thread. */
-	class QtMainWindow : public QMainWindow
+	class QtMainWindow : public QMainWindow,
+		public QAbstractNativeEventFilter
 	{
 		public:
 		/** The result window takes ownership of the supplied command builder so repeated
@@ -81,10 +83,24 @@ namespace MCHEmul
 		/** Routes input addressed to the SDL host panel. Events outside the panel
 			follow normal Qt dispatch so menus and dialogs retain their own input. */
 		virtual bool eventFilter (QObject* object, QEvent* evnt) override;
+		/** Intercepts Windows dead keys before Qt translates them. */
+#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
+		virtual bool nativeEventFilter
+			(const QByteArray& eventType, void* message, qintptr* result) override;
+#else
+		virtual bool nativeEventFilter
+			(const QByteArray& eventType, void* message, long* result) override;
+#endif
 		/** Machine-specific gates for forwarding physical keys and pointer events to SDL. */
 		virtual bool acceptsEmulatedKey (SDL_Scancode key) const = 0;
 		virtual bool acceptsEmulatedMouse () const
 							{ return (false); }
+
+		/** Zero keeps the unrestricted joystick assignment interface. */
+		virtual unsigned int joystickPortCount () const
+							{ return (0); }
+		/** Called after the dialog changes the destination of a joystick. */
+		virtual void joystickAssignmentChanged (Emulator&, int, int) { }
 
 		const Computer* computer () const
 							{ return ((_emulator == nullptr) ? nullptr : _emulator -> computer ()); }
@@ -480,6 +496,8 @@ namespace MCHEmul
 			bool refresh ();
 
 			private:
+			QString destinationText (int source, int destination) const;
+			void selectDestination (int source, int destination);
 			void applyAssignment ();
 
 			private:
@@ -519,7 +537,7 @@ namespace MCHEmul
 		bool pushMouse (bool movement, bool pressed, float x, float y) const;
 		void releasePanelInput ();
 
-		static SDL_Scancode windowsScancode (const QKeyEvent& evnt);
+		static SDL_Scancode windowsScancode (unsigned int scancode);
 		static bool pushSDLEvent (SDL_Event& evnt);
 #if MCHEMUL_SDL_VERSION == 2
 		static int SDLCALL filterNativeInput (void*, SDL_Event* evnt);
@@ -573,6 +591,8 @@ namespace MCHEmul
 		QPointer <PrintersWindow> _printersWindow;
 		QPointer <JoystickAssignmentWindow> _joystickAssignmentWindow;
 		std::set <SDL_Scancode> _pressedKeys;
+		// Dead keys intercepted before Qt receives their physical press.
+		std::set <SDL_Scancode> _nativeDeadKeys;
 		bool _leftButtonPressed;
 		unsigned int _preferredGridColor;
 		int _customSpeedPercent; // Zero when a preset is selected.

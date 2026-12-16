@@ -510,8 +510,8 @@ COPY .\exe\x86\MSXEmulatorC.exe .\emulators\MSXEmulatorC\ /Y
 COPY .\exe\x86\MSXEmulatorCD.exe .\emulators\MSXEmulatorC\ /Y
 COPY .\exe\x86\RMSXConsole.exe .\monitors\RMSXConsole\ /Y
 COPY .\exe\x86\RMSXConsoleD.exe .\monitors\RMSXConsole\ /Y
-COPY .\exe\x86\MSXCRTGenerator.exe .\projects\MSXCRTGenerator\ /Y
-COPY .\exe\x86\MSXCRTGeneratorD.exe .\projects\MSXCRTGenerator\ /Y
+if exist .\exe\x86\MSXCRTGenerator.exe COPY .\exe\x86\MSXCRTGenerator.exe .\projects\MSXCRTGenerator\ /Y
+if exist .\exe\x86\MSXCRTGeneratorD.exe COPY .\exe\x86\MSXCRTGeneratorD.exe .\projects\MSXCRTGenerator\ /Y
 Echo Configuration files...
 DEL  .\emulators\MSXEmulator\*.fmt
 DEL  .\emulators\MSXEmulatorC\*.fmt
@@ -557,6 +557,58 @@ COPY .\projects\CORE\*.hlp .\monitors\RMSXConsole\ /Y
 COPY .\projects\CORE\*.ps .\emulators\MSXEmulatorC\ /Y
 COPY .\projects\CORE\*.ps .\emulators\MSXEmulator\ /Y
 COPY .\projects\CORE\*.ps .\monitors\RMSXConsole\ /Y
+if not exist ".\emulators\MSXEmulator\bios\" (
+	MKDIR ".\emulators\MSXEmulator\bios" || exit /b 1
+)
+COPY .\emulators\MSXCommons\bios\*.rom .\emulators\MSXEmulator\bios\ /Y || exit /b 1
+if not exist ".\emulators\MSXEmulatorC\bios\" (
+	MKDIR ".\emulators\MSXEmulatorC\bios" || exit /b 1
+)
+COPY .\emulators\MSXCommons\bios\*.rom .\emulators\MSXEmulatorC\bios\ /Y || exit /b 1
+Echo MSXEmulatorQt files...
+if not exist ".\emulators\MSXEmulatorQt\bios\" (
+	MKDIR ".\emulators\MSXEmulatorQt\bios" || exit /b 1
+)
+if not exist ".\emulators\MSXEmulatorQt\platforms\" (
+	MKDIR ".\emulators\MSXEmulatorQt\platforms" || exit /b 1
+)
+COPY .\exe\x86\MSXEmulatorQt.exe .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\emulators\MSXCommons\bios\*.rom .\emulators\MSXEmulatorQt\bios\ /Y || exit /b 1
+COPY .\projects\MSX\MSX.fmt .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\MSX\MSX.hlp .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\docs\MSXData\MSXEmulator_UserGuide.docx .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\MSX\console.def .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\MSX\MSXSysVars.txt .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\TEXASINSTRUMENTS\*.fmt .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\TEXASINSTRUMENTS\*.hlp .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\GENERALINSTRUMENTS\*.fmt .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\GENERALINSTRUMENTS\*.hlp .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.fmt .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.hlp .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.fmt .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.hlp .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.ps .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\projects\ASSEMBLER\blkFormatter.fmt .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\RakNet_VS2008_DLL_Release_Win32.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Core.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\MSXEmulatorQt\platforms\ /Y || exit /b 1
+COPY .\setups\MSX\qt.conf .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+COPY .\setups\Commons\vc_redist.x86.exe .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+if "%SDLVERSION%"=="2" (
+	COPY ..\commonlibs\SDL2.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_image.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_mixer.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_ttf.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+) else (
+	COPY ..\commonlibs\SDL3.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_gfx.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_image.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_mixer.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_ttf.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
+)
 Echo ********************************************************************
 Echo
 Echo
@@ -736,32 +788,36 @@ Echo ********************************************************************
 Echo ********************************************************************
 Echo 3.6: MSX
 Echo ********************************************************************
-COPY .\exe\x86\MSXEmulatorC.exe .\setups\MSX\ /Y
-COPY .\exe\x86\MSXEmulator.exe .\setups\MSX\ /Y
-COPY .\exe\x86\RMSXConsole.exe .\setups\MSX\ /Y
-COPY .\exe\x86\Z80Compiler.exe .\setups\MSX\ /Y
-COPY .\exe\x86\TestZ80.exe .\setups\MSX\ /Y
-COPY .\exe\x86\MSXCRTGenerator.exe .\setups\MSX\ /Y
-COPY .\emulators\MSXCommons\*.* .\setups\MSX\ /Y
-COPY .\projects\MSX\*.fmt .\setups\MSX\ /Y
-COPY .\projects\MSX\*.hlp .\setups\MSX\ /Y
-COPY .\projects\MSX\*.def .\setups\MSX\ /Y
-COPY .\projects\TEXASINSTRUMENTS\*.fmt .\setups\MSX\ /Y
-COPY .\projects\TEXASINSTRUMENTS\*.hlp .\setups\MSX\ /Y
-COPY .\projects\GENERALINSTRUMENTS\*.fmt .\setups\MSX\ /Y
-COPY .\projects\GENERALINSTRUMENTS\*.hlp .\setups\MSX\ /Y
-COPY .\projects\CONSOLE\*.fmt .\setups\MSX\ /Y
-COPY .\projects\CONSOLE\*.hlp .\setups\MSX\ /Y
-COPY .\projects\CORE\*.fmt .\setups\MSX\ /Y
-COPY .\projects\CORE\*.hlp .\setups\MSX\ /Y
-COPY .\projects\CORE\*.ps .\setups\MSX\ /Y
-COPY .\projects\ASSEMBLER\*.fmt .\setups\MSX\ /Y
-COPY .\projects\MSX\MSXSysVars.txt .\setups\MSX\ /Y
-COPY .\docs\MSXData\MSXEmulator_UserGuide.docx .\setups\MSX\ /Y
+COPY .\exe\x86\MSXEmulatorQt.exe .\setups\MSX\ /Y || exit /b 1
+COPY .\exe\x86\MSXEmulatorC.exe .\setups\MSX\ /Y || exit /b 1
+COPY .\exe\x86\MSXEmulator.exe .\setups\MSX\ /Y || exit /b 1
+COPY .\exe\x86\RMSXConsole.exe .\setups\MSX\ /Y || exit /b 1
+COPY .\exe\x86\Z80Compiler.exe .\setups\MSX\ /Y || exit /b 1
+COPY .\exe\x86\TestZ80.exe .\setups\MSX\ /Y || exit /b 1
+if exist .\exe\x86\MSXCRTGenerator.exe COPY .\exe\x86\MSXCRTGenerator.exe .\setups\MSX\ /Y
+if not exist ".\setups\MSX\bios\" (
+	MKDIR ".\setups\MSX\bios" || exit /b 1
+)
+COPY .\emulators\MSXCommons\bios\*.rom .\setups\MSX\bios\ /Y || exit /b 1
+COPY .\projects\MSX\*.fmt .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\MSX\*.hlp .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\MSX\*.def .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\TEXASINSTRUMENTS\*.fmt .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\TEXASINSTRUMENTS\*.hlp .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\GENERALINSTRUMENTS\*.fmt .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\GENERALINSTRUMENTS\*.hlp .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.fmt .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.hlp .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\CORE\*.fmt .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\CORE\*.hlp .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\CORE\*.ps .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\ASSEMBLER\*.fmt .\setups\MSX\ /Y || exit /b 1
+COPY .\projects\MSX\MSXSysVars.txt .\setups\MSX\ /Y || exit /b 1
+COPY .\docs\MSXData\MSXEmulator_UserGuide.docx .\setups\MSX\ /Y || exit /b 1
 if "%SDLVERSION%"=="2" (
-	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\MSX\MSXSDL2.iss"
+	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\MSX\MSXSDL2.iss" || exit /b 1
 ) else (
-	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\MSX\MSXSDL3.iss"
+	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\MSX\MSXSDL3.iss" || exit /b 1
 )	
 Echo ********************************************************************
 Echo

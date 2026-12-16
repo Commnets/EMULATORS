@@ -76,6 +76,7 @@ namespace MSX
 			This is something accesed from outside and the specific implementation
 			will depend on the real implementation of the chip. */
 		virtual void setShowEvents (bool sE) = 0;
+		virtual bool showEvents () const = 0;
 
 		/** To get, without wrapping it in another structure, the information
 			produced by the specific graphical chip behind the VDP. */
@@ -136,6 +137,8 @@ namespace MSX
 
 		virtual void setShowEvents (bool sE) override
 							{ _TMS99xxFamily -> setShowEvents (sE); }
+		virtual bool showEvents () const override
+							{ return (_TMS99xxFamily -> showEvents ()); }
 
 		private:
 		TEXASINSTRUMENTS::TMS99xxFamily* _TMS99xxFamily;

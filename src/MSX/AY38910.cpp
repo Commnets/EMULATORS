@@ -42,6 +42,16 @@ bool MSX::AY38910::initialize ()
 }
 
 // ---
+void MSX::AY38910::releaseJoystick (int id)
+{
+	if (id < 0 || id > 1)
+		return;
+
+	_joystickStatus [(size_t) id] = MCHEmul::UByte (0x3f);
+	refreshPortAInput ();
+}
+
+// ---
 MCHEmul::InfoStructure MSX::AY38910::getInfoStructure () const
 {
 	MCHEmul::InfoStructure result =

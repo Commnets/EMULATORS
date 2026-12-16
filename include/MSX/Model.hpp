@@ -110,9 +110,10 @@ namespace MSX
 			Never forget to include the graphical chip created with the VDP. */
 		const MCHEmul::Chips& chips () const
 							{ return (_chips.empty () ? (_chips = createChips ()) : _chips); }
-		/** Same for the IO devices. */
-		const MCHEmul::IODevices& ioDevices (const std::string& lang) const
-							{ return (_ioDevices.empty () ? (_ioDevices = createIODevices (lang)) : _ioDevices); }
+		/** The native window is only used when the devices are first created. */
+		const MCHEmul::IODevices& ioDevices (const std::string& lang, void* nativeWindow = nullptr) const
+							{ return (_ioDevices.empty ()
+								? (_ioDevices = createIODevices (lang, nativeWindow)) : _ioDevices); }
 		/** To get the map of keys of the model. */
 		const InputOSSystem::KeystrockesMap& keystrockedMap (const std::string& lang) const
 							{ return (_keystrockesMap.empty () ? (_keystrockesMap = createKeystrockesMap (lang)) : _keystrockesMap); }
@@ -141,7 +142,7 @@ namespace MSX
 		virtual MCHEmul::Chips createChips () const;
 		/** The default version creates the basic io devices: Screen, Speakers and Keyboard. \n
 			It can be overloaded anyway. */
-		virtual MCHEmul::IODevices createIODevices (const std::string& lang) const;
+		virtual MCHEmul::IODevices createIODevices (const std::string& lang, void* nativeWindow) const;
 		/** To create the specific keystrockes. */
 		virtual InputOSSystem::KeystrockesMap createKeystrockesMap (const std::string& lang) const;
 		/** To create the specific typewriterKeys, that are used in that specific IO device. \n
@@ -240,6 +241,11 @@ namespace MSX
 		virtual MCHEmul::Attributes attributes () const;
 
 		private:
+		virtual InputOSSystem::KeystrockesMap createKeystrockesMap
+			(const std::string& lang) const override;
+		virtual const std::map <char, MCHEmul::Strings>
+			createTypewriterSpecialKeys (const std::string& lang) const override;
+
 		virtual MCHEmul::Memory::Content memoryContent (unsigned int cfg) const override;
 		virtual bool loadROMOverForLanguage (MCHEmul::PhysicalStorage* fs, 
 			const std::string& lang) override;
@@ -270,7 +276,7 @@ namespace MSX
 		virtual VDP* createVDP () const override;
 		virtual PSG* createPSG () const override;
 		virtual MCHEmul::Chips createChips () const override;
-		virtual MCHEmul::IODevices createIODevices (const std::string& lang) const override;
+		virtual MCHEmul::IODevices createIODevices (const std::string& lang, void* nativeWindow) const override;
 		virtual InputOSSystem::KeystrockesMap createKeystrockesMap (const std::string& lang) const override;
 	
 		virtual MCHEmul::Memory::Content memoryContent () const override;
@@ -325,11 +331,16 @@ namespace MSX
 							{ return (_visualSystem); }
 
 		virtual std::string name () const override
-							{ return ("SonyHB10P"); }
+							{ return ("PhilipsVG8010"); }
 
 		virtual MCHEmul::Attributes attributes () const;
 
 		private:
+		virtual InputOSSystem::KeystrockesMap createKeystrockesMap
+			(const std::string& lang) const override;
+		virtual const std::map <char, MCHEmul::Strings>
+			createTypewriterSpecialKeys (const std::string& lang) const override;
+
 		// No need to create a memory structure different that the basic one!
 		virtual bool loadROMOverForLanguage (MCHEmul::PhysicalStorage* fs, 
 			const std::string& lang) override;

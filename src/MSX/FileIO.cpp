@@ -6,25 +6,27 @@ const std::vector <MCHEmul::UByte> MSX::CASFileData::_SIGNATURE =
 // ---
 MCHEmul::Strings MSX::KeystrokeTypeIO::generateKeystrokeForToken (const std::string& t) const
 {
-	// If the token received is just "complex"
-	// because the combination of the keys was done...
+	// A complex keystroke is already a token.
 	if (t.length () > 1)
-		return (MCHEmul::Strings { t }); // The keystroke is already the token!
+		return (MCHEmul::Strings { t });
 
-	MCHEmul::Strings result;
+	if (t.empty ())
+		return (MCHEmul::Strings { });
 
-	// In the MSX system there is upper case letter and normal case ones...
-	// so, if a upper case one is detected the LSHIFT keystroke must be selected!
-	if (std::isalpha (t [0]) && std::isupper (t [0]))
-		result.emplace_back ("LSHIFT+" + std::string ({ t [0] }));
-	else
-	{
-		std::map <char, MCHEmul::Strings>::const_iterator sp;
-		if ((sp = _SPECIALKEYS.find (t [0])) != _SPECIALKEYS.end ()) result = (*sp).second;
-		else result = MCHEmul::Strings { t };
-	}
+	// Model-specific key translations take precedence over the default letter mapping.
+	std::map <char, MCHEmul::Strings>::const_iterator sp = _SPECIALKEYS.find (t [0]);
+	if (sp != _SPECIALKEYS.end ())
+		return ((*sp).second);
 
-	return (result);
+	// Letter keys are always identified by their uppercase names.
+	// Uppercase characters also require the SHIFT key.
+	if (t [0] >= 'A' && t [0] <= 'Z')
+		return (MCHEmul::Strings { "LSHIFT+" + t });
+
+	if (t [0] >= 'a' && t [0] <= 'z')
+		return (MCHEmul::Strings { MCHEmul::upper (t) });
+
+	return (MCHEmul::Strings { t });
 }
 
 // ---

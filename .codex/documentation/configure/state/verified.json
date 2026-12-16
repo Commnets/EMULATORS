@@ -30,9 +30,9 @@
     25
   ],
   "template_sha256": "5e17d131537a43c7f893b3e9cb064ee4049fc3bf498828e9ace3163d486b822d",
-  "document_sha256": "2733163f94513c2299f39773c92428490b4e8eff40eac4aa05c9b3388cfe6d72",
+  "document_sha256": "1ecad300752453dd8f14b93edc8222355af12e4dad27bc486f6a44f1cc29237a",
   "fields_updated_with": "Microsoft Word",
   "rendered_with": "Microsoft Word PDF export and Poppler",
   "compile_or_runtime_test_performed": false,
-  "scope": "Document explicit Sinclair Qt staging and the common Visual Studio Debug workflow."
+  "scope": "MSX Qt deployment, shared BIOS, Windows runtime and shortcut."
 }

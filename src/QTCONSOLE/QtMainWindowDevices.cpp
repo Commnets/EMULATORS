@@ -412,8 +412,20 @@ MCHEmul::QtMainWindow::JoystickAssignmentWindow::JoystickAssignmentWindow (QtMai
 
 	_joysticks -> setRootIsDecorated (false);
 	_joysticks -> setHeaderLabels ({ tr ("Source"), tr ("Detected"), tr ("Destination") });
-	_source -> setRange (INT_MIN, INT_MAX);
-	_destination -> setRange (INT_MIN, INT_MAX);
+	const unsigned int ports = _window.joystickPortCount ();
+	if (ports == 0)
+	{
+		_source -> setRange (INT_MIN, INT_MAX);
+		_destination -> setRange (INT_MIN, INT_MAX);
+	}
+	else
+	{
+		// Zero restores the source's default mapping. Ports are numbered from one in the dialog.
+		_source -> setRange (0, INT_MAX);
+		_destination -> setRange (0, (int) ports);
+		_destination -> setSpecialValueText (tr ("Default"));
+		_destination -> setPrefix (tr ("Port "));
+	}
 	_status -> setWordWrap (true);
 
 	QFormLayout* form = new QFormLayout;
@@ -435,13 +447,41 @@ MCHEmul::QtMainWindow::JoystickAssignmentWindow::JoystickAssignmentWindow (QtMai
 		{
 			if (item != nullptr)
 			{
-				_source -> setValue (item -> data (0, Qt::UserRole).toInt ());
-				_destination -> setValue (item -> data (2, Qt::UserRole).toInt ());
+				const int source = item -> data (0, Qt::UserRole).toInt ();
+				_source -> setValue (source);
+				selectDestination (source, item -> data (2, Qt::UserRole).toInt ());
 			}
 		});
 	connect (apply, &QPushButton::clicked, this, &JoystickAssignmentWindow::applyAssignment);
 	connect (reload, &QPushButton::clicked, this, [this] () { refresh (); });
 	connect (buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+}
+
+// ---
+QString MCHEmul::QtMainWindow::JoystickAssignmentWindow::destinationText
+	(int source, int destination) const
+{
+	const unsigned int ports = _window.joystickPortCount ();
+	if (ports == 0)
+		return ((source == destination)
+			? tr ("Default (%1)").arg (source) : QString::number (destination));
+
+	const QString port = (destination >= 0 && destination < (int) ports)
+		? tr ("Port %1").arg (destination + 1) : tr ("Unused");
+
+	return ((source == destination) ? tr ("Default (%1)").arg (port) : port);
+}
+
+// ---
+void MCHEmul::QtMainWindow::JoystickAssignmentWindow::selectDestination
+	(int source, int destination)
+{
+	const unsigned int ports = _window.joystickPortCount ();
+	if (ports == 0)
+		_destination -> setValue (destination);
+	else
+		_destination -> setValue ((source == destination || destination < 0 ||
+			destination >= (int) ports) ? 0 : destination + 1);
 }
 
 // ---
@@ -495,13 +535,16 @@ bool MCHEmul::QtMainWindow::JoystickAssignmentWindow::refresh ()
 		QTreeWidgetItem* row = new QTreeWidgetItem (_joysticks);
 		row -> setText (0, QString::number (source));
 		row -> setText (1, detected.count (source) != 0 ? tr ("Yes") : tr ("No"));
-		row -> setText (2, assignment == assignments.end ()
-			? tr ("Default (%1)").arg (source) : QString::number (destination));
+		row -> setText (2, destinationText (source, destination));
 		row -> setData (0, Qt::UserRole, source);
 		row -> setData (2, Qt::UserRole, destination);
 
 		if (source == _source -> value ())
+		{
 			_joysticks -> setCurrentItem (row);
+			if (_window.joystickPortCount () != 0)
+				selectDestination (source, destination);
+		}
 	}
 
 	if (sources.empty ())
@@ -514,7 +557,22 @@ bool MCHEmul::QtMainWindow::JoystickAssignmentWindow::refresh ()
 void MCHEmul::QtMainWindow::JoystickAssignmentWindow::applyAssignment ()
 {
 	const int source = _source -> value ();
-	const int destination = _destination -> value ();
+	const int value = _destination -> value ();
+	const int destination = (_window.joystickPortCount () == 0)
+		? value : ((value == 0) ? source : value - 1);
+
+	const MCHEmul::Computer* machine = _window.computer ();
+	const MCHEmul::InputOSSystem* input =
+		(machine == nullptr) ? nullptr : machine -> inputOSSystem ();
+	if (input == nullptr)
+	{
+		_status -> setText (tr ("The emulator has no input device."));
+		return;
+	}
+
+	const auto& assignments = input -> conversionJoystick ();
+	const auto assignment = assignments.find (source);
+	const int oldDestination = (assignment == assignments.end ()) ? source : assignment -> second;
 
 	MCHEmul::InfoStructure result;
 	const bool executed = _window._resultWindow -> executeAction
@@ -529,10 +587,13 @@ void MCHEmul::QtMainWindow::JoystickAssignmentWindow::applyAssignment ()
 		return;
 	}
 
+	if (oldDestination != destination && _window._emulator != nullptr)
+		_window.joystickAssignmentChanged (*_window._emulator, oldDestination, destination);
+
 	if (refresh ())
 		_status -> setText (source == destination
 			? tr ("Joystick %1 uses its default assignment.").arg (source)
-			: tr ("Joystick %1 assigned to %2.").arg (source).arg (destination));
+			: tr ("Joystick %1 assigned to %2.").arg (source).arg (destinationText (source, destination)));
 }
 
 // ---

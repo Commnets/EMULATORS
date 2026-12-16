@@ -27,7 +27,8 @@ MCHEmul::IOPeripheral* MSX::IOPeripheralBuilder::createPeripheral
 	if (id == MCHEmul::Typewriter::_ID)
 	{
 		auto* typewriter = new MCHEmul::Typewriter (3, c);
-		typewriter -> setCyclesPerWaitTick ((c -> cyclesPerSecond () + 74) / 75);
+		// Allow at least 75 ms of emulated time between keyboard events.
+		typewriter -> setCyclesPerWaitTick ((c -> cyclesPerSecond () + 39) / 40);
 		result = typewriter;
 	}
 	else if (id == MSX::DatasetteInjection::_ID)

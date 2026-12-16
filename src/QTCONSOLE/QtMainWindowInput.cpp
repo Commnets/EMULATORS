@@ -1,10 +1,12 @@
 #include <QTCONSOLE/QtMainWindow.hpp>
 #include <QtCore/QEvent>
+#include <QtCore/QOperatingSystemVersion>
 #include <QtCore/QScopedValueRollback>
 #include <QtCore/QtGlobal>
 #include <QtCore/qt_windows.h>
 #include <QtGui/QKeyEvent>
 #include <QtGui/QMouseEvent>
+#include <QtWidgets/QApplication>
 #include <map>
 
 thread_local bool MCHEmul::QtMainWindow::_pushingPanelInput = false;
@@ -51,9 +53,91 @@ bool MCHEmul::QtMainWindow::eventFilter (QObject* object, QEvent* evnt)
 }
 
 // ---
+#if QT_VERSION >= QT_VERSION_CHECK (6, 0, 0)
+bool MCHEmul::QtMainWindow::nativeEventFilter
+	(const QByteArray& eventType, void* message, qintptr* result)
+#else
+bool MCHEmul::QtMainWindow::nativeEventFilter
+	(const QByteArray& eventType, void* message, long* result)
+#endif
+{
+	if (_inputScreen == nullptr || eventType != "windows_generic_MSG")
+		return (false);
+
+	const MSG* msg = static_cast <const MSG*> (message);
+	if (msg -> message != WM_KEYDOWN && msg -> message != WM_KEYUP &&
+		msg -> message != WM_SYSKEYUP)
+		return (false);
+
+	// Menus, dialogs and other widgets retain their normal keyboard input.
+	if (!_screenPanel -> hasFocus () || !isActiveWindow () ||
+		QApplication::activePopupWidget () != nullptr ||
+		QApplication::activeModalWidget () != nullptr)
+		return (false);
+
+	// Bits 16-23 hold the scan code and bit 24 marks an extended key.
+	const unsigned int scancode = (unsigned int) ((msg -> lParam >> 16) & 0x1ff);
+	const SDL_Scancode key = windowsScancode (scancode);
+	if (key == SDL_SCANCODE_UNKNOWN)
+		return (false);
+
+	const bool intercepted = _nativeDeadKeys.find (key) != _nativeDeadKeys.end ();
+	if (msg -> message != WM_KEYDOWN)
+	{
+		// The modifiers may have changed since the physical press.
+		if (!intercepted)
+			return (false);
+
+		if (pushKey (key, false))
+		{
+			_pressedKeys.erase (key);
+			_nativeDeadKeys.erase (key);
+		}
+	}
+	else if (!intercepted)
+	{
+		if ((msg -> lParam & 0x40000000) != 0 ||
+			_pressedKeys.find (key) != _pressedKeys.end ())
+			return (false);
+
+		// Windows 10 1607 introduced the non-mutating ToUnicodeEx flag.
+		static const QOperatingSystemVersion minVersion
+			(QOperatingSystemVersion::Windows, 10, 0, 14393);
+		if (QOperatingSystemVersion::current () < minVersion)
+			return (false);
+
+		BYTE state [256];
+		if (!GetKeyboardState (state))
+			return (false);
+
+		// Leave system shortcuts and AltGr combinations to Qt.
+		if ((state [VK_CONTROL] & 0x80) != 0 || (state [VK_MENU] & 0x80) != 0)
+			return (false);
+
+		WCHAR text [8];
+		// Bit 2 preserves the composition state while checking for a dead key.
+		if (ToUnicodeEx ((UINT) msg -> wParam, scancode & 0xff,
+			state, text, 8, 0x04, GetKeyboardLayout (0)) >= 0)
+			return (false);
+
+		if (!acceptsEmulatedKey (key) || !pushKey (key, true))
+			return (false);
+
+		_pressedKeys.insert (key);
+		_nativeDeadKeys.insert (key);
+	}
+
+	// Consume the press, its repeats and the release before TranslateMessage.
+	if (result != nullptr)
+		*result = 0;
+
+	return (true);
+}
+
+// ---
 bool MCHEmul::QtMainWindow::routeKey (const QKeyEvent& evnt)
 {
-	const SDL_Scancode key = windowsScancode (evnt);
+	const SDL_Scancode key = windowsScancode (evnt.nativeScanCode ());
 	const bool held = _pressedKeys.find (key) != _pressedKeys.end ();
 
 	if (evnt.type () == QEvent::KeyRelease)
@@ -62,7 +146,10 @@ bool MCHEmul::QtMainWindow::routeKey (const QKeyEvent& evnt)
 			return (false);
 
 		if (!evnt.isAutoRepeat () && pushKey (key, false))
+		{
 			_pressedKeys.erase (key);
+			_nativeDeadKeys.erase (key);
+		}
 
 		return (true);
 	}
@@ -255,7 +342,10 @@ void MCHEmul::QtMainWindow::releasePanelInput ()
 	// Once Qt moves focus to a menu or dialog, the panel may miss the physical releases.
 	for (auto i = _pressedKeys.begin (); i != _pressedKeys.end ();)
 		if (pushKey (*i, false))
+		{
+			_nativeDeadKeys.erase (*i);
 			i = _pressedKeys.erase (i);
+		}
 		else
 			++i;
 
@@ -267,7 +357,7 @@ void MCHEmul::QtMainWindow::releasePanelInput ()
 }
 
 // ---
-SDL_Scancode MCHEmul::QtMainWindow::windowsScancode (const QKeyEvent& evnt)
+SDL_Scancode MCHEmul::QtMainWindow::windowsScancode (unsigned int scancode)
 {
 	// Use Windows scan codes so host text layout and modifiers leave key positions intact.
 	static const std::map <unsigned int, SDL_Scancode> keys =
@@ -326,8 +416,10 @@ SDL_Scancode MCHEmul::QtMainWindow::windowsScancode (const QKeyEvent& evnt)
 		{ 0x34, SDL_SCANCODE_PERIOD },
 		{ 0x35, SDL_SCANCODE_SLASH },
 		{ 0x36, SDL_SCANCODE_RSHIFT },
+		{ 0x37, SDL_SCANCODE_KP_MULTIPLY },
 		{ 0x38, SDL_SCANCODE_LALT },
 		{ 0x39, SDL_SCANCODE_SPACE },
+		{ 0x3a, SDL_SCANCODE_CAPSLOCK },
 		{ 0x3b, SDL_SCANCODE_F1 },
 		{ 0x3c, SDL_SCANCODE_F2 },
 		{ 0x3d, SDL_SCANCODE_F3 },
@@ -336,18 +428,37 @@ SDL_Scancode MCHEmul::QtMainWindow::windowsScancode (const QKeyEvent& evnt)
 		{ 0x40, SDL_SCANCODE_F6 },
 		{ 0x41, SDL_SCANCODE_F7 },
 		{ 0x42, SDL_SCANCODE_F8 },
+		{ 0x47, SDL_SCANCODE_KP_7 },
+		{ 0x48, SDL_SCANCODE_KP_8 },
+		{ 0x49, SDL_SCANCODE_KP_9 },
+		{ 0x4a, SDL_SCANCODE_KP_MINUS },
+		{ 0x4b, SDL_SCANCODE_KP_4 },
+		{ 0x4c, SDL_SCANCODE_KP_5 },
+		{ 0x4d, SDL_SCANCODE_KP_6 },
+		{ 0x4e, SDL_SCANCODE_KP_PLUS },
+		{ 0x4f, SDL_SCANCODE_KP_1 },
+		{ 0x50, SDL_SCANCODE_KP_2 },
+		{ 0x51, SDL_SCANCODE_KP_3 },
+		{ 0x52, SDL_SCANCODE_KP_0 },
+		{ 0x53, SDL_SCANCODE_KP_PERIOD },
 		{ 0x58, SDL_SCANCODE_F12 },
+		{ 0x7e, SDL_SCANCODE_KP_COMMA },
+		{ 0x11c, SDL_SCANCODE_KP_ENTER },
 		{ 0x11d, SDL_SCANCODE_RCTRL },
+		{ 0x135, SDL_SCANCODE_KP_DIVIDE },
 		{ 0x147, SDL_SCANCODE_HOME },
 		{ 0x148, SDL_SCANCODE_UP },
+		{ 0x149, SDL_SCANCODE_PAGEUP },
 		{ 0x14b, SDL_SCANCODE_LEFT },
 		{ 0x14d, SDL_SCANCODE_RIGHT },
+		{ 0x14f, SDL_SCANCODE_END },
 		{ 0x150, SDL_SCANCODE_DOWN },
+		{ 0x151, SDL_SCANCODE_PAGEDOWN },
 		{ 0x152, SDL_SCANCODE_INSERT },
 		{ 0x153, SDL_SCANCODE_DELETE }
 	};
 
-	const auto i = keys.find (evnt.nativeScanCode ());
+	const auto i = keys.find (scancode);
 	return ((i == keys.end ()) ? SDL_SCANCODE_UNKNOWN : (*i).second);
 }
 

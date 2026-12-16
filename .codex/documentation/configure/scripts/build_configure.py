@@ -161,6 +161,9 @@ def main():
     code.paragraph_format.space_after = Pt(0)
     code.paragraph_format.line_spacing = 1.0
     code.paragraph_format.keep_together = True
+    # Leave room for the closing field paragraph on the final contents page.
+    doc.styles['toc 1'].paragraph_format.space_before = Pt(14)
+    doc.styles['toc 1'].paragraph_format.space_after = Pt(14)
     contents_style = doc.styles.add_style('Configuration Contents', 1)
     contents_style.base_style = doc.styles['Heading 1']
     p = doc.add_paragraph('Contents', style=contents_style)

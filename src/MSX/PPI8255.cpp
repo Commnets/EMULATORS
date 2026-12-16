@@ -83,6 +83,11 @@ MCHEmul::InfoStructure MSX::PPI8255::getInfoStructure () const
 // ---
 void MSX::PPI8255::processEvent (const MCHEmul::Event& evnt, MCHEmul::Notifier* n)
 {
+	// Several physical keys can share the same position in the MSX
+	// keyboard matrix (e.g. left and right SHIFT).
+	// Simultaneous presses of equivalent keys are not tracked.
+	// Releasing any of them releases the corresponding MSX key,
+	// even if another equivalent key remains pressed.
 	switch (evnt.id ())
 	{
 		case MCHEmul::InputOSSystem::_KEYBOARDKEYPRESSED:

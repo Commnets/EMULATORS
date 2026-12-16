@@ -40,11 +40,14 @@ namespace MSX
 		  *	/b[COLOR]		: To draw a black box around the writable part of the screen. The color is optional. \n
 		  * /w[CONF]		: To select the model's startup memory configuration. Defaults to 0. \n
 		  * /m[MACHINE]		: To define the type of ROM loaded: SVI728 (MSX1), SVI738 (MSX2). \n
-		  * @param cS		: A reference to the communication system. It can be nullptr if no required.
+		  * @param cS		: A reference to the communication system. It can be nullptr if no required. \n
+		  * @param nativeWindow : Optional borrowed native window for SDL presentation.
 		  */
-		MSXEmulator (const MCHEmul::CommandLineArguments& args, MCHEmul::CommunicationSystem* cS = nullptr)
+		MSXEmulator (const MCHEmul::CommandLineArguments& args,
+			MCHEmul::CommunicationSystem* cS = nullptr, void* nativeWindow = nullptr)
 			: MCHEmul::Emulator (args, cS),
-			  _model (nullptr)
+			  _model (nullptr),
+			  _nativeWindow (nativeWindow)
 							{ }
 
 		/** The model object belong to this class. */
@@ -85,7 +88,7 @@ namespace MSX
 		virtual MCHEmul::Computer* createComputer () const override
 							{ return (new MSX::MSXComputer (
 								asciiToCodeConverter (),
-								model (), configurationMode (), computerLanguage ())); }
+								model (), configurationMode (), computerLanguage (), _nativeWindow)); }
 		virtual MCHEmul::IOPeripheralBuilder* createPeripheralBuilder () const override
 							{ return (new IOPeripheralBuilder); }
 		virtual MCHEmul::FileIO* createFileReader () const override
@@ -102,6 +105,7 @@ namespace MSX
 
 		private:
 		mutable MSXModel* _model;
+		void* _nativeWindow;
 	};
 
 	// ---

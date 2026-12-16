@@ -48,7 +48,7 @@ MCHEmul::Chips MSX::MSXModel::createChips () const
 }
 
 // ---
-MCHEmul::IODevices MSX::MSXModel::createIODevices (const std::string& lang) const
+MCHEmul::IODevices MSX::MSXModel::createIODevices (const std::string& lang, void* nativeWindow) const
 {
 	MCHEmul::IODevices result;
 
@@ -64,7 +64,7 @@ MCHEmul::IODevices MSX::MSXModel::createIODevices (const std::string& lang) cons
 				{"Name", "Screen" },
 				{ "Type", "Output" },
 				{ "Frequency", std::to_string (screenFrequency ())
-			 } }))); // The data depends on the the screen frequency...
+			 } }, nativeWindow))); // The data depends on the the screen frequency...
 
 	// ...The sound system
 	result.insert (MCHEmul::IODevices::value_type (MSX::SoundSystem::_ID,
@@ -85,7 +85,8 @@ MCHEmul::IODevices MSX::MSXModel::createIODevices (const std::string& lang) cons
 // ---
 MSX::InputOSSystem::KeystrockesMap MSX::MSXModel::createKeystrockesMap (const std::string& lang) const
 {
-	// TODO Consider different languages...
+	// Standard MSX keyboard without numeric keypad.
+	// Specific models can extend or modify this mapping.
 
 	return (MSX::InputOSSystem::KeystrockesMap (
 		{
@@ -110,7 +111,7 @@ MSX::InputOSSystem::KeystrockesMap MSX::MSXModel::createKeystrockesMap (const st
 			// Row 2
 			{ SDL_SCANCODE_B,				{ std::make_pair (2, 7) } },
 			{ SDL_SCANCODE_A,				{ std::make_pair (2, 6) } },
-			{ SDL_SCANCODE_LEFTBRACKET,		{ std::make_pair (2, 5) } }, // Pending DEAD
+			{ SDL_SCANCODE_PAGEDOWN,		{ std::make_pair (2, 5) } }, // = DEAD
 			{ SDL_SCANCODE_SLASH,			{ std::make_pair (2, 4) } },
 			{ SDL_SCANCODE_PERIOD,			{ std::make_pair (2, 3) } },
 			{ SDL_SCANCODE_COMMA,			{ std::make_pair (2, 2) } },
@@ -148,14 +149,16 @@ MSX::InputOSSystem::KeystrockesMap MSX::MSXModel::createKeystrockesMap (const st
 			{ SDL_SCANCODE_F2,				{ std::make_pair (6, 6) } },
 			{ SDL_SCANCODE_F1,				{ std::make_pair (6, 5) } },
 			{ SDL_SCANCODE_LALT,			{ std::make_pair (6, 4) } }, // = CODE
-			{ SDL_SCANCODE_V,				{ std::make_pair (6, 3) } }, // Pending CAPS
+			{ SDL_SCANCODE_F6,				{ std::make_pair (6, 4) } }, // = CODE
+			{ SDL_SCANCODE_CAPSLOCK,		{ std::make_pair (6, 3) } }, // = CAPS
 			{ SDL_SCANCODE_LCTRL,			{ std::make_pair (6, 2) } }, // = GRAPH
 			{ SDL_SCANCODE_RCTRL,			{ std::make_pair (6, 1) } }, // = CTRL
 			{ SDL_SCANCODE_LSHIFT,			{ std::make_pair (6, 0) } }, // = SHIFT
 			{ SDL_SCANCODE_RSHIFT,			{ std::make_pair (6, 0) } }, // = SHIFT
 			// Row 7
 			{ SDL_SCANCODE_RETURN,			{ std::make_pair (7, 7) } },
-			{ SDL_SCANCODE_HOME,			{ std::make_pair (7, 6) } }, // Pending SELECT
+			{ SDL_SCANCODE_KP_ENTER,		{ std::make_pair (7, 7) } },
+			{ SDL_SCANCODE_PAGEUP,			{ std::make_pair (7, 6) } }, // = SELECT
 			{ SDL_SCANCODE_BACKSPACE,		{ std::make_pair (7, 5) } }, // Backspace
 			{ SDL_SCANCODE_END,				{ std::make_pair (7, 4) } }, // = STOP
 			{ SDL_SCANCODE_TAB,				{ std::make_pair (7, 3) } },
@@ -170,25 +173,7 @@ MSX::InputOSSystem::KeystrockesMap MSX::MSXModel::createKeystrockesMap (const st
 			{ SDL_SCANCODE_DELETE,			{ std::make_pair (8, 3) } },
 			{ SDL_SCANCODE_INSERT,			{ std::make_pair (8, 2) } },
 			{ SDL_SCANCODE_HOME,			{ std::make_pair (8, 1) } },
-			{ SDL_SCANCODE_SPACE,			{ std::make_pair (8, 0) } },
-			// Row 9
-			{ SDL_SCANCODE_KP_4,			{ std::make_pair (8, 7) } },
-			{ SDL_SCANCODE_KP_3,			{ std::make_pair (8, 6) } },
-			{ SDL_SCANCODE_KP_2,			{ std::make_pair (8, 5) } },
-			{ SDL_SCANCODE_KP_1,			{ std::make_pair (8, 4) } },
-			{ SDL_SCANCODE_KP_0,			{ std::make_pair (8, 3) } },
-			{ SDL_SCANCODE_KP_DIVIDE,		{ std::make_pair (8, 2) } },
-			{ SDL_SCANCODE_KP_PLUS,			{ std::make_pair (8, 1) } },
-			{ SDL_SCANCODE_KP_MULTIPLY,		{ std::make_pair (8, 0) } },
-			// Row 10
-			{ SDL_SCANCODE_KP_PERIOD,		{ std::make_pair (8, 7) } },
-			{ SDL_SCANCODE_KP_COMMA,		{ std::make_pair (8, 6) } },
-			{ SDL_SCANCODE_KP_MINUS,		{ std::make_pair (8, 5) } },
-			{ SDL_SCANCODE_KP_9,			{ std::make_pair (8, 4) } },
-			{ SDL_SCANCODE_KP_8,			{ std::make_pair (8, 3) } },
-			{ SDL_SCANCODE_KP_7,			{ std::make_pair (8, 2) } },
-			{ SDL_SCANCODE_KP_6,			{ std::make_pair (8, 1) } },
-			{ SDL_SCANCODE_KP_5,			{ std::make_pair (8, 0) } }
+			{ SDL_SCANCODE_SPACE,			{ std::make_pair (8, 0) } }
 		}));
 }
 
@@ -219,8 +204,8 @@ const std::map <char, MCHEmul::Strings> MSX::MSXModel::createTypewriterSpecialKe
 		{ '}',	{ "LSHIFT+]" } },
 		{ ';',	{ ";" } },
 		{ ':',	{ "LSHIFT+;" } },
-		{ '´',	{ "´" } },
-		{ '\"',	{ "LSHIFT+´" } },
+		{ '\xB4',	{ "APOSTROPHE" } },
+		{ '\"',		{ "LSHIFT+APOSTROPHE" } },
 		{ '\\',	{ "\\" } },
 		{ '|',	{ "LSHIFT+\\" } },
 		{ ',',	{ "," } },
@@ -228,7 +213,7 @@ const std::map <char, MCHEmul::Strings> MSX::MSXModel::createTypewriterSpecialKe
 		{ '.',	{ "." } },
 		{ '>',	{ "LSHIFT+." } },
 		{ '/',	{ "/" } },
-		{ '`',	{ "LSHIFT+/" } }
+		{ '?',	{ "LSHIFT+/" } }
 	}));
 }
 
@@ -440,6 +425,56 @@ MCHEmul::Attributes MSX::SVI728::attributes () const
 }
 
 // ---
+MSX::InputOSSystem::KeystrockesMap MSX::SVI728::createKeystrockesMap
+	(const std::string& lang) const
+{
+	MSX::InputOSSystem::KeystrockesMap result =
+		MSX::MSX1Model::createKeystrockesMap (lang);
+
+	// The SVI728 includes a numeric keypad.
+	result.insert (
+		{
+			// Row 9
+			{ SDL_SCANCODE_KP_4,			{ std::make_pair (9, 7) } },
+			{ SDL_SCANCODE_KP_3,			{ std::make_pair (9, 6) } },
+			{ SDL_SCANCODE_KP_2,			{ std::make_pair (9, 5) } },
+			{ SDL_SCANCODE_KP_1,			{ std::make_pair (9, 4) } },
+			{ SDL_SCANCODE_KP_0,			{ std::make_pair (9, 3) } },
+			{ SDL_SCANCODE_KP_DIVIDE,		{ std::make_pair (9, 2) } },
+			{ SDL_SCANCODE_KP_PLUS,			{ std::make_pair (9, 1) } },
+			{ SDL_SCANCODE_KP_MULTIPLY,		{ std::make_pair (9, 0) } },
+			// Row 10
+			{ SDL_SCANCODE_KP_PERIOD,		{ std::make_pair (10, 7) } },
+			{ SDL_SCANCODE_KP_COMMA,		{ std::make_pair (10, 6) } },
+			{ SDL_SCANCODE_KP_MINUS,		{ std::make_pair (10, 5) } },
+			{ SDL_SCANCODE_KP_9,			{ std::make_pair (10, 4) } },
+			{ SDL_SCANCODE_KP_8,			{ std::make_pair (10, 3) } },
+			{ SDL_SCANCODE_KP_7,			{ std::make_pair (10, 2) } },
+			{ SDL_SCANCODE_KP_6,			{ std::make_pair (10, 1) } },
+			{ SDL_SCANCODE_KP_5,			{ std::make_pair (10, 0) } }
+		});
+
+	return (result);
+}
+
+// ---
+const std::map <char, MCHEmul::Strings> MSX::SVI728::createTypewriterSpecialKeys
+	(const std::string& lang) const
+{
+	std::map <char, MCHEmul::Strings> result =
+		MSX::MSX1Model::createTypewriterSpecialKeys (lang);
+
+	if (lang == "ESP")
+	{
+		// The Spanish BIOS reads semicolon and colon from row 2, bit 1.
+		result [';'] = MCHEmul::Strings { "`" };
+		result [':'] = MCHEmul::Strings { "LSHIFT+`" };
+	}
+
+	return (result);
+}
+
+// ---
 MCHEmul::Memory::Content MSX::SVI728::memoryContent (unsigned int cfg) const
 {
 	MCHEmul::Memory::Content result = MSX::MSXModel::memoryContent ();
@@ -551,9 +586,9 @@ MCHEmul::Chips MSX::SVI738::createChips () const
 }
 
 // ---
-MCHEmul::IODevices MSX::SVI738::createIODevices (const std::string& lang) const
+MCHEmul::IODevices MSX::SVI738::createIODevices (const std::string& lang, void* nativeWindow) const
 {
-	MCHEmul::IODevices result = std::move (MSX::MSXModel::createIODevices (lang));
+	MCHEmul::IODevices result = std::move (MSX::MSXModel::createIODevices (lang, nativeWindow));
 
 	// TODO
 
@@ -668,6 +703,149 @@ MCHEmul::Attributes MSX::PhilipsVG8010::attributes () const
 			{ "Year", "1985/1986" } });
 
 	return (attrs);
+}
+
+// ---
+MSX::InputOSSystem::KeystrockesMap MSX::PhilipsVG8010::createKeystrockesMap
+	(const std::string& lang) const
+{
+	MSX::InputOSSystem::KeystrockesMap result =
+		MSX::MSX1Model::createKeystrockesMap (lang);
+
+	// Both VG8010 keyboards share the physical positions of rows 0 to 5.
+	// The BIOS translates these positions according to the keyboard layout.
+	// Row 0
+	result [SDL_SCANCODE_B]             = { std::make_pair (0, 7) };
+	result [SDL_SCANCODE_L]             = { std::make_pair (0, 6) };
+	result [SDL_SCANCODE_PAGEDOWN]      = { std::make_pair (0, 5) };
+	result [SDL_SCANCODE_BACKSLASH]     = { std::make_pair (0, 4) };
+	result [SDL_SCANCODE_1]             = { std::make_pair (0, 3) };
+	result [SDL_SCANCODE_S]             = { std::make_pair (0, 2) };
+	result [SDL_SCANCODE_X]             = { std::make_pair (0, 1) };
+	result [SDL_SCANCODE_COMMA]         = { std::make_pair (0, 0) };
+
+	// Row 1
+	result [SDL_SCANCODE_V]             = { std::make_pair (1, 7) };
+	result [SDL_SCANCODE_J]             = { std::make_pair (1, 6) };
+	result [SDL_SCANCODE_EQUALS]        = { std::make_pair (1, 5) };
+	result [SDL_SCANCODE_GRAVE]         = { std::make_pair (1, 4) };
+	result [SDL_SCANCODE_Q]             = { std::make_pair (1, 3) };
+	result [SDL_SCANCODE_A]             = { std::make_pair (1, 2) };
+	result [SDL_SCANCODE_C]             = { std::make_pair (1, 1) };
+	result [SDL_SCANCODE_N]             = { std::make_pair (1, 0) };
+
+	// Row 2
+	result [SDL_SCANCODE_G]             = { std::make_pair (2, 7) };
+	result [SDL_SCANCODE_8]             = { std::make_pair (2, 6) };
+	result [SDL_SCANCODE_0]             = { std::make_pair (2, 5) };
+	result [SDL_SCANCODE_RIGHTBRACKET]  = { std::make_pair (2, 4) };
+	result [SDL_SCANCODE_W]             = { std::make_pair (2, 3) };
+	result [SDL_SCANCODE_F]             = { std::make_pair (2, 2) };
+	result [SDL_SCANCODE_Z]             = { std::make_pair (2, 1) };
+	result [SDL_SCANCODE_M]             = { std::make_pair (2, 0) };
+
+	// Row 3
+	result [SDL_SCANCODE_T]             = { std::make_pair (3, 7) };
+	result [SDL_SCANCODE_I]             = { std::make_pair (3, 6) };
+	result [SDL_SCANCODE_MINUS]         = { std::make_pair (3, 5) };
+	result [SDL_SCANCODE_SEMICOLON]     = { std::make_pair (3, 4) };
+	result [SDL_SCANCODE_2]             = { std::make_pair (3, 3) };
+	result [SDL_SCANCODE_D]             = { std::make_pair (3, 2) };
+	result [SDL_SCANCODE_U]             = { std::make_pair (3, 1) };
+	result [SDL_SCANCODE_SLASH]         = { std::make_pair (3, 0) };
+
+	// Row 4
+	result [SDL_SCANCODE_6]             = { std::make_pair (4, 7) };
+	result [SDL_SCANCODE_K]             = { std::make_pair (4, 6) };
+	result [SDL_SCANCODE_P]             = { std::make_pair (4, 5) };
+	result [SDL_SCANCODE_APOSTROPHE]    = { std::make_pair (4, 4) };
+	result [SDL_SCANCODE_3]             = { std::make_pair (4, 3) };
+	result [SDL_SCANCODE_R]             = { std::make_pair (4, 2) };
+	result [SDL_SCANCODE_7]             = { std::make_pair (4, 1) };
+	result [SDL_SCANCODE_H]             = { std::make_pair (4, 0) };
+
+	// Row 5
+	result [SDL_SCANCODE_5]             = { std::make_pair (5, 7) };
+	result [SDL_SCANCODE_O]             = { std::make_pair (5, 6) };
+	result [SDL_SCANCODE_9]             = { std::make_pair (5, 5) };
+	result [SDL_SCANCODE_LEFTBRACKET]   = { std::make_pair (5, 4) };
+	result [SDL_SCANCODE_4]             = { std::make_pair (5, 3) };
+	result [SDL_SCANCODE_E]             = { std::make_pair (5, 2) };
+	result [SDL_SCANCODE_Y]             = { std::make_pair (5, 1) };
+	result [SDL_SCANCODE_PERIOD]        = { std::make_pair (5, 0) };
+
+	return (result);
+}
+
+// ---
+const std::map <char, MCHEmul::Strings> MSX::PhilipsVG8010::createTypewriterSpecialKeys
+	(const std::string& lang) const
+{
+	if (lang != "FRA")
+	{
+		std::map <char, MCHEmul::Strings> result =
+			MSX::MSX1Model::createTypewriterSpecialKeys (lang);
+
+		result ['\''] = MCHEmul::Strings { "APOSTROPHE" };
+		result ['`'] = MCHEmul::Strings { "`" };
+		result ['~'] = MCHEmul::Strings { "LSHIFT+`" };
+
+		return (result);
+	}
+
+	// French AZERTY keyboard.
+	return (std::map <char, MCHEmul::Strings> ({
+		{ '\n',	{ "RETURN" } },
+		{ ' ',	{ "SPACE" } },
+
+		// Letters with a different physical position.
+		{ 'a',	{ "Q" } },
+		{ 'A',	{ "LSHIFT+Q" } },
+		{ 'q',	{ "A" } },
+		{ 'Q',	{ "LSHIFT+A" } },
+		{ 'z',	{ "W" } },
+		{ 'Z',	{ "LSHIFT+W" } },
+		{ 'w',	{ "Z" } },
+		{ 'W',	{ "LSHIFT+Z" } },
+		{ 'm',	{ ";" } },
+		{ 'M',	{ "LSHIFT+;" } },
+
+		// Numbers require SHIFT.
+		{ '0',	{ "LSHIFT+0" } },
+		{ '1',	{ "LSHIFT+1" } },
+		{ '2',	{ "LSHIFT+2" } },
+		{ '3',	{ "LSHIFT+3" } },
+		{ '4',	{ "LSHIFT+4" } },
+		{ '5',	{ "LSHIFT+5" } },
+		{ '6',	{ "LSHIFT+6" } },
+		{ '7',	{ "LSHIFT+7" } },
+		{ '8',	{ "LSHIFT+8" } },
+		{ '9',	{ "LSHIFT+9" } },
+
+		// Special characters.
+		{ '&',	{ "1" } },
+		{ '"',	{ "3" } },
+		{ '\'',	{ "4" } },
+		{ '(',	{ "5" } },
+		{ '!',	{ "8" } },
+		{ ')',	{ "-" } },
+		{ '-',	{ "=" } },
+		{ '_',	{ "LSHIFT+=" } },
+		{ '#',	{ "`" } },
+		{ '$',	{ "]" } },
+		{ '*',	{ "LSHIFT+]" } },
+		{ '%',	{ "LSHIFT+APOSTROPHE" } },
+		{ '<',	{ "\\" } },
+		{ '>',	{ "LSHIFT+\\" } },
+		{ ',',	{ "M" } },
+		{ '?',	{ "LSHIFT+M" } },
+		{ ';',	{ "," } },
+		{ '.',	{ "LSHIFT+," } },
+		{ ':',	{ "." } },
+		{ '/',	{ "LSHIFT+." } },
+		{ '=',	{ "/" } },
+		{ '+',	{ "LSHIFT+/" } }
+	}));
 }
 
 // ---

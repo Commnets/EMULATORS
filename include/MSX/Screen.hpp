@@ -27,7 +27,7 @@ namespace MSX
 		static const int _ID = 200;
 		
 		Screen (double hz, int w, int h, VDP* vdp, 
-			const MCHEmul::Attributes& attrs);
+			const MCHEmul::Attributes& attrs, void* nativeWindow = nullptr);
 
 		private:
 		virtual void drawAdditional () override;

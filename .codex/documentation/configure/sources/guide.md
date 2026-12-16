@@ -386,9 +386,17 @@ Apply the same distinction between executable, DLL location and working director
 | Spectrum | ZXSpectrumCommons | docs/ZXSpectrumData/ZXSpectrumEmulator_UserGuide.docx |
 | MSX | MSXCommons | docs/MSXData/MSXEmulator_UserGuide.docx |
 
-Consult the selected machine guide for exact model, language and ROM requirements. The console executable variants end in C before the Debug suffix D; the other emulator variants can use remote communication. Start with a local console variant to minimize first-run configuration.
+Consult the selected machine guide for exact model, language and ROM requirements. The console executable variants end in C before the Debug suffix D; the standalone MSXEmulator.exe supports remote communication with /o. The Qt window uses local commands. Start with a local console variant to minimize first-run configuration.
 
-MSXCommons is referenced by the distribution script but is absent from the inspected checkout. Prepare that resource directory from the selected MSX model's requirements before using the packaging script. A missing folder in an archive must not be treated as a completed machine installation.
+## MSX Qt distribution
+
+Build MSXEmulatorQt separately in Release x86 before running all.bat. The project is optional in Emulators.sln. It uses QtConsole, Qt 5.15.2 for Win32 and the same SDL selection as the other MSX applications. For local Debug x86 work, Visual Studio starts MSXEmulatorQtD.exe in emulators/MSXEmulatorC so it can find the BIOS and command files.
+
+Keep the nine ROM files in emulators/MSXCommons/bios. The MSX section of all.bat copies them into the bios subdirectory of MSXEmulator, MSXEmulatorC, MSXEmulatorQt and setups/MSX. Keep the English SVI728 ROM even when using another model. The display uses its character patterns.
+
+Prepare the Win32 Release runtime in ../commonlibs, including Qt5Core.dll, Qt5Gui.dll, Qt5Widgets.dll and platforms/qwindows.dll under Qt5Win32. The script copies these files and setups/MSX/qt.conf into the Qt distribution. Run MSXEmulatorQt.exe /mCANONV20 from emulators/MSXEmulatorQt to check that the model title and BASIC appear without a Qt SDK on PATH.
+
+The selected MSX installer in setups/MSX/output includes all three applications. Its MSXEmulator Qt shortcut starts in the installation directory. The default shortcut still launches MSXEmulator.exe.
 
 # Distribution and setup
 

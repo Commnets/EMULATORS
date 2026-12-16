@@ -102,6 +102,8 @@ namespace TEXASINSTRUMENTS
 		/** To activate or desactivate the visualization of events. */
 		void setShowEvents (bool sE)
 							{ _showEvents = sE; }
+		bool showEvents () const
+							{ return (_showEvents); }
 
 		virtual bool initialize () override;
 

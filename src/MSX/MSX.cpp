@@ -6,7 +6,7 @@
 MSX::MSXComputer::MSXComputer (
 		const MCHEmul::ASCIIToCodeConverter* cvs,
 		MSX::MSXModel* m, unsigned int cfg, 
-		const std::string& lang)
+		const std::string& lang, void* nativeWindow)
 	: MCHEmul::Computer 
 		(new FZ80::CZ80 (0,
 			{ }, FZ80::CZ80::_DEFAULTATTRIBUTES, 1), // Chip ports are added later.
@@ -15,7 +15,7 @@ MSX::MSXComputer::MSXComputer (
 		 (m == nullptr) ? MCHEmul::Chips () : m -> chips (),
 		// The memory depends on the configuration, the type, and the languaje!
 		 (m == nullptr) ? nullptr : m -> memory (m -> configurationAdjusted (cfg), lang), 
-		 (m == nullptr) ? MCHEmul::IODevices ()	: m -> ioDevices (lang), // The keyboard might be affected by the language...
+		 (m == nullptr) ? MCHEmul::IODevices ()	: m -> ioDevices (lang, nativeWindow), // The keyboard might be affected by the language...
 		 (m == nullptr) ? 0 : m -> clockSpeed (),
 		 cvs,
 		 { }, { }, // The MSX, emulation has been done without neither Buses nor Wires!

@@ -11,9 +11,16 @@
 [Setup]
 AppId={{1496EB42-7A0D-4FB9-A451-8586E8BA567A}
 SetupIconFile=MSXLogo.ico
-UninstallDisplayIcon={app}\MSXLgo.ico
+UninstallDisplayIcon={app}\MSXLogo.ico
 
 [Files]
+Source: "MSXLogo.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "MSXEmulatorQt.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "qt.conf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Gui.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Widgets.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\platforms\qwindows.dll"; DestDir: "{app}\platforms"; Flags: ignoreversion
 Source: "MSXEmulatorC.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "MSXEmulator.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "RMSXConsole.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -39,6 +46,10 @@ Source: "bios/svi728_basic-bios_ESP.rom"; DestDir: "{app}/bios"; Flags: ignoreve
 Source: "bios/svi738_basic-bios_DEU.rom"; DestDir: "{app}/bios"; Flags: ignoreversion
 Source: "bios/svi738_basic-bios_ENG.rom"; DestDir: "{app}/bios"; Flags: ignoreversion
 Source: "bios/svi738_basic-bios_SEW.rom"; DestDir: "{app}/bios"; Flags: ignoreversion
+Source: "bios/canonv20_basic-bios_ENG.rom"; DestDir: "{app}/bios"; Flags: ignoreversion
+Source: "bios/philipsvg8010_basic-bios_ENG.rom"; DestDir: "{app}/bios"; Flags: ignoreversion
+Source: "bios/philipsvg8010_basic-bios_FRA.rom"; DestDir: "{app}/bios"; Flags: ignoreversion
+Source: "bios/sonyhb10p_basic-bios_ENG.rom"; DestDir: "{app}/bios"; Flags: ignoreversion
 Source: "MSXSysVars.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Languages]
@@ -52,6 +63,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [CustomMessages]
 
 [Icons]
+Name: "{group}\MSXEmulator Qt"; Filename: "{app}\MSXEmulatorQt.exe"; WorkingDir: "{app}"
 
 [Code]
 { Begin of code }

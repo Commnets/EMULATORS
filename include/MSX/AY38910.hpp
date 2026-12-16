@@ -34,6 +34,9 @@ namespace MSX
 
 		virtual bool initialize () override;
 
+		/** Releases all directions and buttons of a joystick port. */
+		void releaseJoystick (int id);
+
 		/**
 		  *	The name of the fields are: \n
 		  * The attributes and infostructures of the parent class, plus: \n

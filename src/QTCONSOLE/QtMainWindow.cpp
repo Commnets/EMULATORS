@@ -54,6 +54,7 @@ MCHEmul::QtMainWindow::QtMainWindow
 	  _printersWindow (),
 	  _joystickAssignmentWindow (),
 	  _pressedKeys (),
+	  _nativeDeadKeys (),
 	  _leftButtonPressed (false),
 	  _preferredGridColor (1),
 	  _customSpeedPercent (0)
@@ -142,9 +143,12 @@ void MCHEmul::QtMainWindow::setEmulator (MCHEmul::Emulator* emulator)
 		_joystickAssignmentWindow.clear ();
 	}
 
-	// SDL's event filter is process-wide. Remove it before changing the attached screen.
+	// Remove both input filters before changing the attached screen.
 	if (_inputScreen != nullptr)
+	{
+		QCoreApplication::instance () -> removeNativeEventFilter (this);
 		SDL_SetEventFilter (nullptr, nullptr);
+	}
 
 	_emulator = emulator;
 	MCHEmul::Computer* machine =
@@ -153,11 +157,13 @@ void MCHEmul::QtMainWindow::setEmulator (MCHEmul::Emulator* emulator)
 	_inputScreen =
 		(machine == nullptr) ? nullptr : machine -> screen ();
 	_pressedKeys.clear ();
+	_nativeDeadKeys.clear ();
 	_leftButtonPressed = false;
 
 	if (_inputScreen != nullptr)
 	{
 		SDL_SetEventFilter (&QtMainWindow::filterNativeInput, nullptr);
+		QCoreApplication::instance () -> installNativeEventFilter (this);
 		_screenPanel -> setFocus (Qt::OtherFocusReason);
 	}
 

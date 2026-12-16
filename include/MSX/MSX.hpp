@@ -28,7 +28,8 @@ namespace MSX
 		MSXComputer (
 			const MCHEmul::ASCIIToCodeConverter* cvs,
 			MSXModel* m, unsigned int cfg,
-			const std::string& lang = MCHEmul::_DEFAULTLANGUAGE);
+			const std::string& lang = MCHEmul::_DEFAULTLANGUAGE,
+			void* nativeWindow = nullptr);
 
 		/** To get the model. */
 		const MSXModel* model () const

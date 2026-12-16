@@ -3,8 +3,8 @@
 
 // ---
 MSX::Screen::Screen (double hz, int w, int h, MSX::VDP* vdp, 
-		const MCHEmul::Attributes& attrs)
-	: MCHEmul::Screen ("MSX", _ID, w, h, 2.0f, 2.0f, hz, attrs),
+		const MCHEmul::Attributes& attrs, void* nativeWindow)
+	: MCHEmul::Screen ("MSX", _ID, w, h, 2.0f, 2.0f, hz, attrs, nativeWindow),
 	  _vdp (vdp)
 {
 	assert (_vdp != nullptr);
