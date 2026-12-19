@@ -1,37 +1,56 @@
-#Commands only valid over a Commodore machine, local and remotly. 
-#(C) 2022 Ignacio Cea Fornies
-;TED
-To know the status of the TED chip, including raster and others.
-Parameters: None.
+# Commodore commands for local and remote consoles.
+# Command availability depends on the chips installed in the machine.
+# (C) 2022 Ignacio Cea Fornies
 ;VICI
-To know the status of the VICI chip, including raster and others.
+Display the VIC-I status, including the current raster position.
+Machine: VIC20.
 Parameters: None.
 ;VICII
-To know the status of the VICII chip, including raster and others.
+Display the VIC-II status, including the current raster position.
+Machine: C64.
 Parameters: None.
+See also VICIIEVENTS.
 ;VICIIEVENTS ON|OFF
-To activate or desactivate the visualization of VICII events.
+Enable or disable the display of VIC-II diagnostic events.
+Machine: C64.
 Parameters:
-=> ON|OFF (mandatory): Activate or desactivate the events.
+=> ON|OFF (mandatory): Show or hide diagnostic events.
+Examples:
+=> VICIIEVENTS ON
+=> VICIIEVENTS OFF
 ;TED
-To know the status of the TED chip, including raster and others.
+Display the TED status, including the current raster position.
+Machines: C264 family.
 Parameters: None.
+See also TEDEVENTS.
 ;TEDEVENTS ON|OFF
-To activate or desactivate the visualization of TED events.
+Enable or disable the display of TED diagnostic events.
+Machines: C264 family.
 Parameters:
-=> ON|OFF (mandatory): Activate or desactivate the events.
+=> ON|OFF (mandatory): Show or hide diagnostic events.
+Examples:
+=> TEDEVENTS ON
+=> TEDEVENTS OFF
 ;VIA
-To know the status of the VIA chip.
+Display the status of a VIA registered with the generic VIA identifier.
 Parameters: None.
+On the VIC20, use VIA1 or VIA2 to inspect the individual chips.
 ;CIA
-To know the status of the CIA chip.
+Display the status of a CIA registered with the generic CIA identifier.
 Parameters: None.
+On the C64, use CIA1 or CIA2 to inspect the individual chips.
 ;SID
-To know the status of the SID chip.
+Display the status of the SID sound chip.
+Machine: C64.
 Parameters: None.
+See also SIDW.
 ;SIDW LIBID
-To change the sound wrapper used in the SID chip.
+Select the SID emulation library for the current session.
+Machine: C64.
 Parameters:
-=> LIBID (mandatory): The ID of the library to activate.
-  => 0: RESID
-  => 1: Sound Simple Wrapper by ICF.
+=> LIBID (mandatory): Sound emulation library identifier.
+   0: reSID. Equivalent startup selection: /wSID.
+   1: ICF. Equivalent startup selection: /wOWN.
+Examples:
+=> SIDW 0
+=> SIDW 1

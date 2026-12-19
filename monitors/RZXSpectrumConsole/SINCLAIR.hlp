@@ -1,9 +1,20 @@
-#Commands only valid over a Sinclair machine, local and remotly. 
-#(C) 2024 Ignacio Cea Fornies
+# Sinclair commands for local and remote consoles.
+# (C) 2024 Ignacio Cea Fornies
 ;SYSVAR VNAME
-To know the information about one specific system variable.
+Display a system variable definition and its current value in memory.
 Parameters:
-=> VNAME (mandatory): The name of the variable to list.
+=> VNAME (mandatory): System variable name as shown by SYSVARS.
+An unknown variable name returns an error.
+Available variable names depend on the emulated machine.
+Examples:
+=> SYSVAR D_FILE
+   ZX80 and ZX81: Address of the display file.
+=> SYSVAR P-RAMT
+   ZX Spectrum: Address of the last byte of physical RAM.
 ;SYSVARS
-To know the list of the system variables defined for this computer.
+List the system variables defined for the current machine
+and display their current values.
 Parameters: None.
+Available names depend on the machine and its system variable
+definition file.
+Use SYSVAR followed by a variable name to inspect an individual entry.

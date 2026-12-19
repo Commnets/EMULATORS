@@ -10,7 +10,6 @@
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QFileIconProvider>
 #include <QtWidgets/QMessageBox>
-#include <sstream>
 
 int main (int argc, char* argv[])
 {
@@ -48,10 +47,7 @@ int main (int argc, char* argv[])
 		(MCHEmul::CommandLineArguments (argc, argv), nullptr, nativeWindow);
 	if (emulator.helpNeeded ())
 	{
-		std::ostringstream parameters;
-		emulator.printOutParameters (parameters);
-		QMessageBox::information (&window, window.windowTitle (),
-			QString::fromStdString (parameters.str ()));
+		window.showStartupHelp (emulator);
 
 		return (0);
 	}

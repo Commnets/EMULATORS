@@ -73,6 +73,9 @@ namespace MCHEmul
 			SDL borrows the handle, so the panel must outlive the Screen. */
 		void* screenWindow ()
 							{ return (reinterpret_cast <void*> (_screenPanel -> winId ())); }
+		/** Shows the startup options of the supplied emulator in a modal dialog. \n
+			The emulator does not need to be initialized or attached to the window. */
+		void showStartupHelp (const Emulator& emulator);
 		/** Borrows an initialized emulator. Passing nullptr stops the timer and detaches
 			the dialogs and SDL input filter before the caller destroys the emulator. */
 		void setEmulator (Emulator* emulator);

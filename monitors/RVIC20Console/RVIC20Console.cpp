@@ -22,10 +22,10 @@ int _tmain (int argc, _TCHAR *argv [])
 	std::cout << "/p[PORTNUMBER]\tPort where to listen the answers from it (0 - 65535)" << std::endl;
 	std::cout << "\t\tBy default 60001. Above 1000 recommended" << std::endl << std::endl;
 
-	// The formatter for the messages related with the C64...
+	// The formatter for the messages related with the VIC20...
 	MCHEmul::FormatterBuilder::instance ({ "./VIC20.fmt" });
 
-	// This remote console is only for C64 systems
+	// This remote console is only for VIC20 systems
 	// Notice that the command builder passed as parameter is the one done for its parameters...
 	MCHEmul::RemoteConsole myConsole (
 		new VIC20::CommandBuilder (new MCHEmul::StandardCommandBuilder), 

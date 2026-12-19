@@ -15,26 +15,34 @@ void VIC20::VIC20Emulator::printOutParameters (std::ostream& o) const
 {
 	MCHEmul::Emulator::printOutParameters (o);
 
-	o << "/n:\t\t" << "Emulation using NTSC parameters and screen size" << std::endl;
-	o << "/b[COLOR]:\t" << "Draw a dark grid in the drawable screen. Color optional" << std::endl;
-	o << "/w[CONF]:\t" << "Starts in a different memory configuration. It is is optional" << std::endl;
-	o << "LANGUAGES allowed under command line /i:" << std::endl << 
-		 "ENG:\tEnglish" << std::endl <<
-		 "JAP:\tJapanesse" << std::endl << 
-		 "SWE:\tSwedish" << std::endl <<
-		 "DKA:\tDanish" << std::endl;
-	o << "CONFIGURATIONS allowed under command line /w:" << std::endl << 
-		 "0:\tNot expanded" << std::endl <<
-		 "1:\t+3K expansion" << std::endl << 
-		 "2:\t+8K expansion (+8k)" << std::endl <<
-		 "3:\t+16K expansion (+8k +8k)" << std::endl <<
-		 "4:\t+24K expansion (+8k +8k +8k)" << std::endl <<
-		 "5:\t+32K expansion (+8k +8k +8k +8k)" << std::endl <<
-		 "6:\t+11K expansion (+3K +8k)" << std::endl <<
-		 "7:\t+19K expansion (+3K +8k +8k)" << std::endl <<
-		 "8:\t+27K expansion (+3K +8k +8k +8k)" << std::endl <<
-		 "9:\t+35K expansion (+3K +8k +8k +8k +8k)" << std::endl;
-	o << "Check LOG file if the emulation doesn't start as expected" << std::endl;
+	o << "Commodore VIC20 configuration" << std::endl
+	  << "/n              Use NTSC video timing (default PAL)." << std::endl
+	  << "/b[COLOR]       Show the grid using palette index 0 to 15." << std::endl
+	  << "                An omitted colour or a value above 15 selects black (0)." << std::endl
+	  << "/iLANG          Select the character and KERNAL ROMs." << std::endl
+	  << "                ENG: English (default). SWE: Swedish. DKA: Danish." << std::endl
+	  << "                JAP: Japanese. Without /n, /iJAP selects English." << std::endl
+	  << "/wCONF          Select the RAM expansion in KiB." << std::endl
+	  << "                0: Unexpanded (default, 5 KiB installed)." << std::endl
+	  << "                1: +3    2: +8    3: +16   4: +24   5: +32" << std::endl
+	  << "                6: +11 (3 + 8)    7: +19 (3 + 16)" << std::endl
+	  << "                8: +27 (3 + 24)   9: +35 (3 + 32)" << std::endl
+	  << "                Values above 9 select configuration 9." << std::endl << std::endl;
+
+	o << "Peripheral IDs for /p" << std::endl
+	  << "10: Typewriter. 203: VIC20 cartridge (CRT)." << std::endl
+	  << "100: 1530 Datasette (TAP). 101: Program injection (PRG)." << std::endl
+	  << "Choose either 100 or 101." << std::endl
+	  << "205-206: Serial printers. 215-218: 1541 drives (D64)." << std::endl << std::endl;
+
+	o << "Examples" << std::endl
+	  << "/w0" << std::endl
+	  << "/w1 /p101" << std::endl
+	  << "/w3 /p215" << std::endl
+	  << "/w9 /b14" << std::endl
+	  << "/n /iJAP" << std::endl << std::endl;
+
+	o << "If initialization fails, check the emulator log and BIOS directory." << std::endl;
 }
 
 // ---

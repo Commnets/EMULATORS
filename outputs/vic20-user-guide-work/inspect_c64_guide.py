@@ -3,7 +3,7 @@ from pathlib import Path
 from docx import Document
 
 
-document = Document(r"C:\Workspaces\EMULATORS\docs\C64Emulator_UserGuide.docx")
+document = Document(r"C:\Workspaces\EMULATORS\docs\C64Data\C64Emulator_UserGuide.docx")
 lines = []
 for index, paragraph in enumerate(document.paragraphs):
     style = paragraph.style.name if paragraph.style is not None else ""

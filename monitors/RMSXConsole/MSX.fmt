@@ -12,11 +12,11 @@ Type:INT, Id:@ID{length=3}@, Active:@ACTIVE{length=3}@, In Execution:@EXECUTION{
 Type:NMI, Id:@ID{length=3}@, Active:@ACTIVE{length=3}@, In Execution:@EXECUTION{length=10}@, At Address:$@ADDRESS{length=5}@
 #---
 #---
-;VDP
+;CVDP
 @TMS99xxFamily>@
 #---
 #---
-;PSG
+;CPSG
 @MSXAY38910>@
 #---
 #---

@@ -56,11 +56,11 @@ Id:@ID@
 #---
 #---
 ;CSCREENDUMP
-@BYTES{blocksize=23,listsep=\,,tablesep=\ ,minsize=2}@
+@BYTES{blocksize=22,listsep=\,,tablesep=\ ,minsize=2}@
 #---
 #---
 ;CCOLORDUMP
-@BYTES{blocksize=23,listsep=\,,tablesep=\ ,minsize=2}@
+@BYTES{blocksize=22,listsep=\,,tablesep=\ ,minsize=2}@
 #---
 #---
 ;CCHARSDRAW

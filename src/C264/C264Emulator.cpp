@@ -17,24 +17,39 @@ void C264::C264Emulator::printOutParameters (std::ostream& o) const
 {
 	MCHEmul::Emulator::printOutParameters (o);
 
-	o << "/n:\t\t" << "Emulation using NTSC parameters and screen size" << std::endl;
-	o << "/b[COLOR]:\t" << "Draw a dark grid in the drawable screen. Color optional" << std::endl;
-	o << "/m[MACHINE]:\t" << "To select the type of machine of the series to be instantiated. C16 by default" << std::endl;
-	o << "/w[CONF]:\t" << "Starts in a different memory configuration. It is is optional." << std::endl;
-	o << "LANGUAGES allowed under command line /i:" << std::endl << 
-		 "ENG:\tEnglish" << std::endl <<
-		 "FRA:\tFrench" << std::endl << 
-		 "SWE:\tSwedish" << std::endl <<
-		 "HUN:\tHungarian" << std::endl;
-	o << "MACHINES allowed to be emulated under command line /m:" << std::endl <<
-		 "C16:\tCommodore 16/116 not expanded" << std::endl <<
-		 "C116:\tCommodore 16/116 not expanded" << std::endl <<
-		 "CP4:\tCommodore Plus/4 not expanded" << std::endl;
-	o << "CONFIGURATION MODES allowed under command line /w:" << std::endl <<
-		 "C16:\t0=16k, 1=32k, 2=64k" << std::endl <<
-		 "C116:\t0=16k, 1=32k, 2=64k" << std::endl <<
-		 "CP4:\t2 = Internal Programs (64k)" << std::endl;
-	o << "Check LOG file if the emulation doesn't start as expected" << std::endl;
+	o << "Commodore C264 configuration" << std::endl
+	  << "/mMACHINE       Select the computer model." << std::endl
+	  << "                C16: Commodore 16 (default)." << std::endl
+	  << "                C116: Commodore 116." << std::endl
+	  << "                CP4: Commodore Plus/4." << std::endl
+	  << "                C16 and C116 share the same implementation." << std::endl
+	  << "                Unknown model names select C16." << std::endl
+	  << "/wCONF          Select the RAM configuration for C16 and C116." << std::endl
+	  << "                0: 16 KiB (default). 1: 32 KiB. 2 or higher: 64 KiB." << std::endl
+	  << "                Plus/4 always uses 64 KiB and internal 3+1 ROMs." << std::endl
+	  << "                Plus/4 ignores /w." << std::endl
+	  << "/n              Use NTSC video timing (default PAL)." << std::endl
+	  << "/iLANG          Select the KERNAL ROM." << std::endl
+	  << "                ENG: English (default). FRA: French." << std::endl
+	  << "                SWE: Swedish. HUN: Hungarian." << std::endl
+	  << "/b[COLOR]       Show the grid using TED colour 0 to 15 at luminance 5." << std::endl
+	  << "                An omitted colour or a value above 15 selects black (0)." << std::endl << std::endl;
+
+	o << "Peripheral IDs for /p" << std::endl
+	  << "10: Typewriter. 203: Cartridge (memory mapping incomplete)." << std::endl
+	  << "100: 1531 Datasette (TAP). 101: Program injection (PRG)." << std::endl
+	  << "Choose either 100 or 101." << std::endl
+	  << "205-206: Serial printers. 215-218: 1541 drives (D64)." << std::endl << std::endl;
+
+	o << "Examples" << std::endl
+	  << "/mC16 /w0" << std::endl
+	  << "/mC16 /w2 /p101" << std::endl
+	  << "/mC116 /w1" << std::endl
+	  << "/mCP4" << std::endl
+	  << "/mCP4 /p215" << std::endl
+	  << "/mCP4 /n /b14" << std::endl << std::endl;
+
+	o << "If initialization fails, check the emulator log and BIOS directory." << std::endl;
 }
 
 // ---

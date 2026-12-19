@@ -98,11 +98,8 @@ namespace C264
 			MCHEmul::Computer* c, MCHEmul::InfoStructure& rst) override;
 	};
 
-	/** To set border and grid. \n
-		The comamand is: \n
-		GRIDON COLOR \n
-		This method overload the one defined at CORE level because it also activates to draw
-		the line where the raster interruptions are generated in the screen. */
+	/** GRIDON COLOR [ON|OFF]. \n
+		Only ON displays the programmed TED raster interrupt line. */
 	class GridOnCommand final : public MCHEmul::Command
 	{
 		public:
@@ -113,7 +110,7 @@ namespace C264
 			: MCHEmul::Command (_ID, _NAME)
 							{ }
 
-		/** The parameter is the clor of the grid. */
+		/** The grid color is required and the raster marker is optional. */
 		virtual bool canBeExecuted () const override
 							{ return (_parameters.size () == 1 || _parameters.size () == 2); }
 

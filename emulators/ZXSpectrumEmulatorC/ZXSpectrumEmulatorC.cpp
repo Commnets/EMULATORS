@@ -10,10 +10,11 @@ int _tmain (int argc, _TCHAR *argv [])
 		(new MCHEmul::LogFileChannel (0, "./ZXSpectrumE.log", 10000 /** events max. */));
 	MCHEmul::LogSystem::_LOGSYSTEM -> setDefaultChannelId (0);
 
-	std::cout << "ZXSpectrumEmulator with Console" << std::endl;
-	std::cout << "Copyright (C) 2024 by Ignacio Cea" << std::endl;
-	std::cout << "The console controls directly the execution" << std::endl;
-	std::cout << "/h\t\tJust for help" << std::endl << std::endl;
+	std::cout << "ZXSpectrumEmulatorC" << std::endl
+	          << "Copyright (C) 2024 by Ignacio Cea" << std::endl
+	          << "Emulator with an interactive local console." << std::endl
+	          << "/h              Show startup help." << std::endl
+	          << "Use HELP or HELP COMMAND in the console for command help." << std::endl << std::endl;
 
 	// Sets the formatter for << outputs for this emulation...
 	// This line of code has to be at the beginning of every emulation 

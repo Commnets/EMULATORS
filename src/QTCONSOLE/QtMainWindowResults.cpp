@@ -15,6 +15,39 @@
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QSpinBox>
+#include <sstream>
+
+// ---
+void MCHEmul::QtMainWindow::showStartupHelp
+	(const MCHEmul::Emulator& emulator)
+{
+	// Collect the common and machine-specific startup options before initialization.
+	std::ostringstream parameters;
+	emulator.printOutParameters (parameters);
+
+	QDialog dialog (this);
+	dialog.setWindowTitle (tr ("%1 - Startup options").arg (windowTitle ()));
+	dialog.resize (820, 560);
+	dialog.setSizeGripEnabled (true);
+
+	QPlainTextEdit* output = new QPlainTextEdit (&dialog);
+	output -> setReadOnly (true);
+	output -> setLineWrapMode (QPlainTextEdit::NoWrap);
+	output -> setFont (QFontDatabase::systemFont (QFontDatabase::FixedFont));
+	output -> setPlainText (QString::fromStdString (parameters.str ()));
+
+	QDialogButtonBox* buttons =
+		new QDialogButtonBox (QDialogButtonBox::Close, &dialog);
+
+	connect (buttons, &QDialogButtonBox::rejected,
+		&dialog, &QDialog::reject);
+
+	QVBoxLayout* layout = new QVBoxLayout (&dialog);
+	layout -> addWidget (output);
+	layout -> addWidget (buttons);
+
+	dialog.exec ();
+}
 
 // ---
 MCHEmul::QtMainWindow::ResultWindow::ResultWindow

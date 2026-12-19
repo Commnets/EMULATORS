@@ -1,247 +1,388 @@
-# General Commands  
-# They can be executed locally or remotely.  
-# (C) 2022 Ignacio Cea Fornies  
-;AUTHOR  
-Returns information about the author.  
+# Standard commands available from local and remote consoles.
+# (C) 2022 Ignacio Cea Fornies
+;HELP [COMMAND]
+Display the available command descriptions.
+Parameters:
+=> COMMAND (optional): Full command name.
+Without parameters, display all available help entries.
+Use the full name even when a command has an alias.
+Examples:
+=> HELP
+=> HELP MEMORY
+=> HELP SETBREAK
+=> HELP HELP
+;AUTHOR
+Display information about the author of the emulator.
 Parameters: None.
-;RESTART YES|NO [LEVEL]  
-Restarts the computer.  
-Parameters:  
-=> YES|NO (mandatory): Indicates whether to restart or not.  
-=> [LEVEL] (optional): Defines the restart level.  
-  => 0: Restart CPU only.  
-  => 1: Restart computer without clearing memory.  
-  => >1: Full restart (CPU, memory, devices).  
-Notes: Implementation of levels may depend on the computer.  
-;STATUS  
-Displays the contents of the Status Register.  
-Parameters: None. 
-;REGISTERS  
-Displays the current values of all CPU registers.  
-Parameters: None. 
-;CHANGEREG REGNAME VALUE  
-Changes the value of a specific register.  
-Parameters:  
-=> REGNAME (madatory): Name of the register.  
-=> VALUE (mandatory): New value (decimal by default, binary prefix z, octal prefix o, hex prefix $).  
+;RESTART YES|NO [LEVEL]
+Restart the emulated computer.
+Parameters:
+=> YES|NO (mandatory): Select the execution state after restarting.
+   YES: Leave the computer stopped.
+   NO: Resume execution automatically.
+=> LEVEL (optional): Restart level. Default: 0.
+   0: Restart the CPU only.
+   1: Reinitialize the computer without reinitializing memory.
+   2 or higher: Reinitialize the computer, including memory.
+The exact initialization sequence depends on the emulated machine.
+Examples:
+=> RESTART NO
+=> RESTART YES 1
+=> RESTART NO 2
+;STATUS
+Display the current CPU status register and its flags.
+Parameters: None.
+;REGISTERS
+Display the current values of the CPU registers.
+Parameters: None.
+Use the register names shown here with CHANGEREG.
+;CHANGEREG REGNAME VALUE
+Change the value of a CPU register.
+Parameters:
+=> REGNAME (mandatory): Register name as shown by REGISTERS.
+=> VALUE (mandatory): New register value.
+Use decimal, hexadecimal ($), binary (z) or octal (leading 0) notation.
+The value must fit the selected register.
+Example:
+=> CHANGEREG A $10
 ;PC
-Displays the current Program Counter value.  
-Parameters: None. 
-;SETPC PC  
-Sets the Program Counter to a new value.  
-Parameters:  
-=> PC (mandatory): New address.  
-Notes: Improper use may break the simulation.  
-;INTERRUPTS  
-Displays the status of all interrupts managed by the system.  
-Parameters: None. 
-;INTSET ID|ALL ON|OFF  
-Enables or disables interrupts.  
-Parameters:  
-=> ID (mandatory): Interrupt identifier, or ALL for all.  
-=> ON|OFF (mandatory): Action to perform.  
-Notes: If the interrupt does not exist, an error will be generated.  
-;DEBUGON FILENAME YES|NO [YES|NO] [ALLDIR|D:DIR1-DIR2] [ALLCHIP|C:CHIPID1 CHIPID2 ...] [ALLIO|I:DEVICEID1 DEVICEID2 ...] [ALLMEM|M:MEMID1 MEMID2 ...]  
-Enables deep debugging of the computer.  
-Parameters:  
-=> FILENAME (mandatory): Path of the output file.  
-=> YES|NO (mandatory): Whether to trace CPU execution.
-=> [YES|NO] (optional): Whether to append if the file exists.  
-=> [D:DIR1-DIR2] (optional): Limit CPU tracing to an inclusive program counter range.
-=> [ALLCHIP|C:...] (optional): Chips to trace.  
-=> [ALLIO|I:...] (optional): Devices to trace.  
-=> [ALLMEM|M:...] (optional): Memory units to trace.  
-Notes: Cannot be used if interrupt debugging is active.  
-;DEBUGOFF  
-Disables deep debugging.  
-Parameters: None. 
-Notes: Cannot be used if interrupt debugging is active.  
-;IDEBUGON FILENAME [YES|NO]  
-Enables debugging of interrupts only.  
-Parameters:  
-=> FILENAME (mandatory): Path of the output file.  
-=> [YES|NO] (optional): Append (YES) or overwrite (NO, default) on the first recorded interrupt. Later interrupts in the same session always append.
-Notes: Cannot be used if deep debugging is active.  
-;IDEBUGOFF  
-Disables interrupt debugging.  
-Parameters: None. 
-Notes: Cannot be used if deep debugging is active.  
-;CPUSTATUS  
-Displays CPU status: registers, status register, program counter, and stack.  
-Parameters: None. 
-;CPUSSTATUS  
-Displays CPU status without stack information.  
-Parameters: None. 
-;CPUSTATE  
-Displays the current state of the CPU and additional data.  
-Parameters: None. 
-;CLOCKFACTOR VALUE  
-Changes the CPU speed factor.  
-Parameters:  
-=> VALUE (mandatory): Factor (1 = normal speed).  
-;DEVICES [ID1 ID2 ...]  
-Displays information about connected devices.  
-Parameters:  
-=> None: Show all devices.  
-=> [ID1 ID2 ...] (optional): Show specific devices.  
-;PERIPHERALS [ID1 ID2 ...]  
-Displays information about connected peripherals.  
-Parameters:  
-=> None: Show all peripherals.  
-=> [ID1 ID2 ...] (optional): Show specific ones.  
-;PERCOMMAND PERID CMDID [ATTRS]  
-Sends a command to a peripheral.  
-Parameters:  
-=> PERID (mandatory): Peripheral ID.  
-=> CMDID (mandatory): Command ID.  
-=> [ATTRS] (optional): Optional attributes required by the command.  
-;STACK [ALL]  
-Displays stack status.  
-Parameters:  
-=> None: Show basic info.  
-=> [ALL] (optional): Show content (hexadecimal, no prefix).  
-;CPUINFO  
-Displays detailed CPU information.  
-Parameters: None. 
-;MEMORY INITIAL [FINAL]  
-Displays memory contents.  
-Parameters:  
-=> INITIAL (mandatory): Start address.  
-=> [FINAL] (optional): End address (optional).  
-Notes: Addresses may be decimal, binary (z), octal (o), or hex ($). Contents shown in hex (no prefix).  
-;MEMORYDUMP INITIAL FINAL  
-Displays a full dump of memory between two addresses.  
-Parameters:  
-=> INITIAL (mandatory): Start address.  
-=> FINAL (mandatory): End address.  
-Notes: Shows RAM and ROM, active or inactive.  
-;MEMORYSTR [ALL]  
-Displays the memory structure.  
-Parameters:  
-=> None: Show only active memory regions.
-=> [ALL] (optional): Show all regions.  
-;SETMEMORY INITIAL [FINAL] VALUE  
-Sets memory contents to a value.  
-Parameters:  
-=> INITIAL (mandatory): Start address.  
-=> [FINAL] (optional): End address (optional).  
-=> VALUE (mandatory): Data to write.  
-Notes: Be careful — may crash the simulation. If value >1 byte, step equals its length.  
+Display the current program counter.
+Parameters: None.
+;SETPC ADDRESS
+Change the program counter without starting execution.
+Parameters:
+=> ADDRESS (mandatory): New program counter address.
+Use RUN to resume execution or NEXT to execute one instruction.
+Example:
+=> SETPC $8000
+;INTERRUPTS
+Display the interrupts supported by the CPU and their current status.
+Parameters: None.
+Use the interrupt identifiers shown here with INTSET.
+;INTSET ID|ALL ON|OFF
+Enable or disable CPU interrupts in the emulator.
+Parameters:
+=> ID|ALL (mandatory): Interrupt identifier or ALL.
+=> ON|OFF (mandatory): Enable or disable the selected interrupts.
+An unknown interrupt identifier returns an error.
+Use INTERRUPTS to inspect the available identifiers.
+Examples:
+=> INTSET ALL OFF
+=> INTSET ALL ON
+;DEBUGON FILENAME YES|NO [YES|NO [FILTER ...]]
+Enable deep debugging and write trace information to a file.
+Parameters:
+=> FILENAME (mandatory): Output trace file.
+=> YES|NO (mandatory): Enable or disable CPU instruction tracing.
+=> YES|NO (optional): Append to the existing file.
+   YES: Append.
+   NO: Overwrite. This is the default.
+=> FILTER (optional): One or more trace selection filters.
+Specify the append option before using filters.
+Available filters:
+=> D:INITIAL-FINAL: Limit CPU tracing to an inclusive program counter range.
+=> D:INITIAL-: Trace from INITIAL onwards.
+=> D:-FINAL: Trace up to FINAL.
+=> ALLCHIP: Trace all chips.
+=> C:ID: Trace a selected chip.
+=> ALLIO: Trace all I/O devices.
+=> I:ID: Trace a selected I/O device.
+=> ALLMEM: Trace all memory units.
+=> M:ID: Trace a selected memory unit.
+Repeat the corresponding prefix for each individual identifier.
+Without an address filter, the complete CPU address range is selected.
+Use CHIPS, DEVICES and MEMORYSTR ALL to inspect identifiers.
+Deep debugging and interrupt debugging cannot be active simultaneously.
+Use DEBUGOFF to finish the trace.
+Examples (chip identifiers depend on the machine):
+=> DEBUGON Trace.log YES
+=> DEBUGON Trace.log YES NO D:$8000-$80FF
+=> DEBUGON Trace.log YES YES ALLCHIP
+=> DEBUGON Trace.log YES NO C:100 C:101
+;DEBUGOFF
+Stop deep debugging and close the trace file.
+Parameters: None.
+See also DEBUGON.
+;IDEBUGON FILENAME [YES|NO]
+Enable interrupt debugging.
+Parameters:
+=> FILENAME (mandatory): Output trace file.
+=> YES|NO (optional): Append to the existing file.
+   YES: Append.
+   NO: Overwrite on the first recorded interrupt. This is the default.
+Subsequent interrupts in the same session append to the trace file.
+Interrupt debugging and deep debugging cannot be active simultaneously.
+Use IDEBUGOFF to finish the trace.
+Examples:
+=> IDEBUGON Interrupts.log
+=> IDEBUGON Interrupts.log YES
+;IDEBUGOFF
+Stop interrupt debugging.
+Parameters: None.
+See also IDEBUGON.
+;CPUSTATUS
+Display CPU registers, status register, program counter and stack information.
+Parameters: None.
+;CPUSSTATUS
+Display the same CPU information as CPUSTATUS without the stack.
+Parameters: None.
+;CPUSTATE
+Display the CPU execution state and associated data.
+Parameters: None.
+;CLOCKFACTOR VALUE
+Change the speed factor of the emulated computer clock.
+Parameters:
+=> VALUE (mandatory): Clock speed multiplier.
+A factor of 1 restores the normal clock speed.
+The actual execution speed depends on the available host resources.
+Examples:
+=> CLOCKFACTOR 0.5
+=> CLOCKFACTOR 1
+=> CLOCKFACTOR 2
+;CHIPS
+List the chips installed in the emulated computer.
+Parameters: None.
+Each entry includes the chip identifier and its descriptive attributes.
+Use these identifiers with the C: filter of DEBUGON.
+;DEVICES [ID1 ID2 ...]
+Display information about the I/O devices of the emulated computer.
+Parameters:
+=> ID1 ID2 ... (optional): Device identifiers.
+Without parameters, display all I/O devices.
+Use these identifiers with the I: filter of DEBUGON.
+;PERIPHERALS [ID1 ID2 ...]
+Display information about currently connected peripherals.
+Parameters:
+=> ID1 ID2 ... (optional): Peripheral identifiers.
+Without parameters, display all connected peripherals.
+Use PERCOMMAND to send a command to a connected peripheral.
+;PERCOMMAND PERID CMDID [ATTRS...]
+Send a command to a connected peripheral.
+Parameters:
+=> PERID (mandatory): Peripheral identifier.
+=> CMDID (mandatory): Command identifier.
+=> ATTRS... (optional): Additional command parameters.
+The available commands and parameters depend on the peripheral.
+Use PERIPHERALS to inspect connected peripherals.
+;STACK [ALL]
+Display the current stack status.
+Parameters:
+=> ALL (optional): Include the available stack memory contents in hexadecimal.
+Without parameters, display stack information without the memory dump.
+The displayed memory range depends on the stack implementation
+used by the emulated computer.
+Examples:
+=> STACK
+=> STACK ALL
+;CPUINFO
+Display the CPU characteristics and architecture information.
+Parameters: None.
+;MEMORY INITIAL [FINAL]
+Display memory contents as seen by the CPU.
+Parameters:
+=> INITIAL (mandatory): First address.
+=> FINAL (optional): Last address, included in the range.
+Without FINAL, display the byte at INITIAL.
+Addresses accept decimal, hexadecimal ($), binary (z)
+and octal (leading 0) notation.
+Memory contents are displayed in hexadecimal.
+Examples:
+=> MEMORY $8000
+=> MEMORY $8000 $800F
+;MEMORYDUMP INITIAL FINAL
+Display data from the physical memory subsets covering the selected range.
+Parameters:
+=> INITIAL (mandatory): First address.
+=> FINAL (mandatory): Last address.
+Include active and inactive RAM and ROM subsets.
+Use MEMORY to inspect the contents visible to the CPU.
+Example:
+=> MEMORYDUMP $8000 $800F
+;MEMORYSTR [ALL]
+Display the structure of the emulated memory.
+Parameters:
+=> ALL (optional): Include inactive memory regions.
+Without parameters, display active memory regions.
+Use this command to inspect the memory configuration and identifiers.
+Examples:
+=> MEMORYSTR
+=> MEMORYSTR ALL
+;SETMEMORY INITIAL [FINAL] VALUE
+Write a value into the emulated memory.
+Parameters:
+=> INITIAL (mandatory): First address.
+=> FINAL (optional): Upper limit for the starting address of each write.
+=> VALUE (mandatory): Value to write.
+Without FINAL, write the value once at INITIAL.
+When FINAL is specified, repeat the value across the range.
+For a multibyte value, advance by the number of bytes in the value.
+The last write may extend beyond FINAL.
+Normal memory write restrictions apply.
+Changing memory may alter program execution.
+Examples:
+=> SETMEMORY $8000 $FF
+=> SETMEMORY $8000 $80FF $00
+=> SETMEMORY $8000 $8007 $1234
 ;MEMORYANALYSIS
-To analyse the structure of the memory in the current configuration
-Parameters:None
-;ASSIGNJOY ID NEWID  
-Changes joystick identification number.  
-Parameters:  
-=> ID (mandatory): Current joystick ID.  
-=> NEWID (optional): New assigned ID.  
-Notes: if ID == NEWID any assignment on ID would be removed.
-;SOUNDON  
-Enables sound.  
-Parameters: None. 
-;SOUNDOFF  
-Disables sound.  
-Parameters: None. 
-;CRTON  
-Enables CRT screen effect.  
-Parameters: None. 
-;CRTOFF  
-Disables CRT screen effect.  
-Parameters: None. 
-;STOP  
-Stops CPU execution.  
-Parameters: None. 
-;RUN [ADDRESS]  
-Starts or resumes CPU execution.  
-Parameters:  
-=> None: Resume from current PC.  
-=> [ADDRESS] (optional): Start from a new address.  
-Notes: Changes PC before execution. Alias: R.  
-;NEXT  
-Executes the next instruction.  
-Parameters: None. 
-Notes: Alias = N.  
-;NEXTSTACK  
-Executes instructions until the stack pointer returns to its initial position.  
+Analyse the active memory configuration of the emulated computer.
 Parameters: None.
-Notes: Useful to skip routines. Behavior may vary by CPU (e.g., ZX81 stack usage). Alias: NS.  
-;SHOWNEXT [NUMBER]  
-Displays the next instruction(s) to be executed.  
-Parameters:  
-=> None: Show only the next one.  
-=> [NUMBER] (optional): Number of instructions to display.  
-Notes: Alias = SN.  
-;INST  
-Displays the last instruction executed.  
-Parameters: None.
-;BREAKS  
-Displays the list of breakpoints.  
-Parameters: None. 
-Notes: Breakpoint addresses shown in hex (no prefix).  
-;SETBREAK ADDR1 [ADDR2 ...]  
-Sets one or more breakpoints.  
-Parameters:  
-=> ADDR1 (mandatory): At least one address.
-=> [ADDR2 ...] (optional): More addresses (decimal, binary, octal, or hex).  
-;REMOVEBREAK ADDR1 [ADDR2 ...]  
-Removes one or more breakpoints.  
-Parameters:  
-=> ADDR1 (mandatory): At leat one address.
-=> [ADDR2 ...] (optional): More addresses. (decimal, binary, octal, or hex).
-;REMOVEBREAKS  
-Removes all breakpoints.  
-Parameters: None. 
-;SPEED  
-Displays the real CPU execution speed.  
-Parameters: None. 
-Notes: Also shows screen I/O speed.  
-;LOADPRG PRG  
-Loads a program into memory.  
-Parameters:  
-=> PRG (mandatory): Program filename.  
-Notes: May cause a crash. Use RUN ADDRESS to start.  
-;LOADBIN PRG ADDRESS  
-Loads binary data into memory at a specific address.  
-Parameters:  
-=> PRG (mandatory): Binary file.  
-=> ADDRESS (mandatory): Load address.  
-;SAVEBIN FILE SIZE ADDRESS  
-Saves memory content into a binary file.  
-Parameters:  
-=> FILE (mandatory): Output filename.  
-=> SIZE (mandatory): Number of bytes.  
-=> ADDRESS (mandatory): Start address.  
-;DATASETTE  
-Displays the status of the datasette (if connected and supported).  
-Parameters: None. 
-;GRIDON COLOR  
-Enables a grid overlay on the screen.  
-Parameters:  
-=> COLOR (mandatory): Grid color.  
-;GRIDOFF  
-Disables the grid overlay on the screen.  
-Parameters: None. 
-;PICTURE FILENAME  
-Takes a screenshot of the emulator screen.  
-Parameters:  
-=> FILENAME (mandatory): Output file name (supported formats: PNG, JPG, BMP).  
-Notes: Any unsupported format will fail.
-;SETHOOK ID TYPE [PARAMS]
-Set a hook in the execution of the computer.
+Display the organization of active RAM and ROM regions
+for the available memory views.
+Use MEMORYSTR ALL to inspect the underlying memory subsets.
+;ASSIGNJOY ID NEWID
+Assign a physical joystick to a logical joystick identifier.
 Parameters:
-=> ID (madatory): The id of the hook. The id must be unique in the list of hooks.
-=> TYPE (mandatory): The type of the id. This attribute sets finally what the hook will really do.
-  => 0: Hook that stops the execution when the CPU accesses (read/write) a zone of the memory. 
-		The parameters needed are [INITIAL ADDRESS] mandatory and optional [FINAL ADDRESS].
-=> [PARAMS] (optional): The parameters that the type of hook need. From this perspective they are mandatory.
+=> ID (mandatory): Physical joystick index.
+=> NEWID (mandatory): Destination joystick identifier.
+Use the same identifier twice to restore the default assignment.
+Available joystick ports depend on the emulated machine.
+Examples:
+=> ASSIGNJOY 0 1
+=> ASSIGNJOY 0 0
+;SOUNDON
+Enable sound output.
+Parameters: None.
+;SOUNDOFF
+Disable sound output.
+Parameters: None.
+;CRTON
+Enable the CRT display effect.
+Parameters: None.
+;CRTOFF
+Disable the CRT display effect.
+Parameters: None.
+;STOP
+Stop CPU execution.
+Parameters: None.
+Use RUN to resume execution or NEXT to execute one instruction.
+;RUN [ADDRESS]
+Start or resume CPU execution.
+Parameters:
+=> ADDRESS (optional): New program counter address.
+Without an address, resume execution from the current program counter.
+Alias: R.
+Examples:
+=> RUN
+=> RUN $8000
+;NEXT
+Execute the next CPU instruction.
+Parameters: None.
+Alias: N.
+;NEXTSTACK
+Execute instructions until the stack pointer returns
+to the position it had when the command was issued.
+Parameters: None.
+Use this command to step over a subroutine call.
+Its behaviour depends on how the program uses the stack.
+Alias: NS.
+;SHOWNEXT [NUMBER]
+Display upcoming CPU instructions without executing them.
+Parameters:
+=> NUMBER (optional): Number of instructions to display in decimal.
+The default is one instruction.
+Alias: SN.
+Examples:
+=> SHOWNEXT
+=> SHOWNEXT 10
+;INST
+Display the last instruction executed by the CPU.
+Parameters: None.
+;BREAKS
+List the current execution breakpoints.
+Parameters: None.
+Breakpoint addresses are displayed in hexadecimal.
+;SETBREAK ADDRESS1 [ADDRESS2 ...]
+Set one or more execution breakpoints.
+Parameters:
+=> ADDRESS1 (mandatory): First breakpoint address.
+=> ADDRESS2 ... (optional): Additional breakpoint addresses.
+Use BREAKS to inspect the current breakpoints.
+Examples:
+=> SETBREAK $8000
+=> SETBREAK $8000 $8100 $8200
+;REMOVEBREAK ADDRESS1 [ADDRESS2 ...]
+Remove one or more execution breakpoints.
+Parameters:
+=> ADDRESS1 (mandatory): First breakpoint address.
+=> ADDRESS2 ... (optional): Additional breakpoint addresses.
+Example:
+=> REMOVEBREAK $8000 $8100
+;REMOVEBREAKS
+Remove all execution breakpoints.
+Parameters: None.
+;SPEED
+Display the measured CPU execution speed and screen refresh rate.
+Parameters: None.
+Use CLOCKFACTOR to change the requested clock speed.
+;LOADBIN FILENAME ADDRESS
+Load binary data from a file into emulated memory.
+Parameters:
+=> FILENAME (mandatory): Input binary file.
+=> ADDRESS (mandatory): Destination address in emulated memory.
+The destination address is supplied explicitly.
+Loading the file does not start CPU execution.
+Example:
+=> LOADBIN Program.bin $8000
+;SAVEBIN FILENAME SIZE ADDRESS
+Save a region of emulated memory to a binary file.
+Parameters:
+=> FILENAME (mandatory): Output binary file.
+=> SIZE (mandatory): Number of bytes in decimal.
+=> ADDRESS (mandatory): First address to save.
+Example:
+=> SAVEBIN Memory.bin 256 $8000
+;DATASETTE
+Display the status of the datasette connected to the computer.
+Parameters: None.
+Availability depends on the machine and the connected peripheral.
+;GRIDON COLOR
+Enable the diagnostic grid over the emulated screen.
+Parameters:
+=> COLOR (mandatory): Grid colour identifier in decimal.
+Available colours depend on the video system of the emulated machine.
+Use GRIDOFF to disable the grid.
+Example:
+=> GRIDON 1
+;GRIDOFF
+Disable the diagnostic grid.
+Parameters: None.
+;PICTURE FILENAME
+Save a screenshot of the emulated screen.
+Parameters:
+=> FILENAME (mandatory): Output filename, including its extension.
+Supported extensions are BMP, PNG, JPG and JPEG.
+The file extension determines the image format.
+Examples:
+=> PICTURE Screen.png
+=> PICTURE Screen.jpg
+;SETHOOK ID TYPE [PARAMS...]
+Install an execution hook.
+Parameters:
+=> ID (mandatory): Unique numeric hook identifier.
+=> TYPE (mandatory): Hook type.
+=> PARAMS...: Parameters required by the selected hook type.
+Available hook types:
+=> 0: Stop execution when the CPU reads or writes a memory address
+   or a memory address range.
+   Syntax: SETHOOK ID 0 INITIAL [FINAL]
+   INITIAL: First address to monitor.
+   FINAL: Last address to monitor.
+   Without FINAL, monitor only INITIAL.
+Use HOOKS to list installed hooks.
+Use HOOKSHELP to inspect the supported hook types.
+Examples:
+=> SETHOOK 1 0 $8000
+=> SETHOOK 2 0 $9000 $90FF
 ;REMOVEHOOK ID
-Removes a hooks given by its id.
+Remove an installed execution hook.
 Parameters:
-=> ID (mandtory): The id of the hook to remove
-Notes: If the hook didn't exist, nothing would be done.
+=> ID (mandatory): Identifier of the hook to remove.
+An unknown hook identifier returns an error.
+Example:
+=> REMOVEHOOK 1
 ;HOOKS
-To list all hooks running in the system.
+List the execution hooks currently installed.
 Parameters: None.
 ;HOOKSHELP
-Help about all type of hooks than can be created in the simulation.
+Display the supported hook types and their required parameters.
 Parameters: None.

@@ -1,43 +1,62 @@
-#MSX Local Console Commands
+#MSX Remote Console Commands
 #(C) 2025 Ignacio Cea Fornies
 ?./Standard.hlp
 ?./TexasInstruments.hlp
 ;VDP
-Printout the status of the VDP.
+Displays the video processor status and current registers.
 Parameters: None.
 ;PSG
-Printout the status of the PSG and its underlying sound chip.
+Displays the sound chip status, both joystick ports, the keyboard layout
+signal and the cassette input. A cleared joystick bit indicates activity.
 Parameters: None.
 ;PNAME
-To know the content of the Pattern Name Table.
+Displays the pattern name table for the current video mode.
+Each entry identifies the pattern used at a screen position.
 Parameters: None.
-Notes: The output will depend on the graphic mode set.
 ;PGEN
-To know the content of the Pattern Generation Table.
+Displays the pattern generator table for the current video mode.
+Use it to inspect the pixel rows that define each pattern.
 Parameters: None.
-Notes: The output will depend on the graphic mode set.
 ;CNAME
-To know the content of the Color Name Table.
+Displays the color table. Its contents depend on the current video mode.
 Parameters: None.
-Notes: The output will depend on the graphic mode set.
 ;SPRITESDRAW [n1 n2 n3 ...]
-To print out the sprites data.
+Displays a textual drawing of each requested sprite.
 Parameters:
-=> None: Show the info of the 8 sprites.
-=> [n1 n2 n2 ...] (optional): Show the info for just the sprites listed. From 1 to 32.
+=> None: Displays all 32 sprites.
+=> n1 n2 n3 ... (optional): Sprite numbers from 1 to 32.
+Notes: Duplicates are shown once. Invalid numbers are ignored.
+If no valid number remains, all 32 sprites are shown.
+Examples:
+=> SPRITESDRAW
+=> SPRITESDRAW 1
+=> SPRITESDRAW 1 8 16 32
 ;VDPMEMORY INITIAL [FINAL]
-To get the content of a video memory position.
+Reads one byte or an inclusive range of video memory.
 Parameters:
-=> INITIAL (mandatory): Initial address of the VDP memory to be listed.
-=> [FINAL] (optional): Final address if wanted. If no data is given, the VDP memory is listed until its end.
-Notes: The addresses can be provided in decimal, hexadecimal ($), octal (o) or binary (b).
+=> INITIAL (mandatory): First video memory address.
+=> FINAL (optional): Last address. Omit it to read only INITIAL.
+Notes: Reversed endpoints are put in ascending order.
+Use decimal, hexadecimal ($), octal (o) or binary (b) addresses.
+Examples:
+=> VDPMEMORY $1800
+=> VDPMEMORY $1800 $181F
 ;SETVDPMEMORY INITIAL [FINAL] VALUE
-To set the value of the video memory memory with a value.
+Writes the same byte to each address in an inclusive video memory range.
 Parameters:
-=> INITIAL (mandatory): Initial address of the VDP memory to change.
-=> [FINAL] (optional): Final address if wanted. If no data is given, the VDP is just changed in the position INITIAL.
-Notes: The addresses and the value can be provided in decimal, hexadecimal ($), octal (o) or binary (b).
+=> INITIAL (mandatory): First video memory address.
+=> FINAL (optional): Last address. Omit it to change only INITIAL.
+=> VALUE (mandatory): Byte to write, from 0 to 255.
+Notes: Reversed endpoints are put in ascending order.
+Use decimal, hexadecimal ($), octal (o) or binary (b) numbers.
+Examples:
+=> SETVDPMEMORY $1800 $41
+=> SETVDPMEMORY $1800 $181F $00
 ;VDPEVENTS ON|OFF
-To activate or desactivate the visualization of VDP events.
+Controls the display of diagnostic events on the MSX screen.
 Parameters:
-=> ON|OFF (mandatory): To activate or to desactivate showing the VDP events.
+=> ON: Show VDP events.
+=> OFF: Hide VDP events.
+Examples:
+=> VDPEVENTS ON
+=> VDPEVENTS OFF

@@ -1,24 +1,32 @@
-#ZX81 Local Console Commands
+#ZX80 / ZX81 Local Console Commands
 #(C) 2024 Ignacio Cea Fornies
 ?./LocalConsole.hlp
 ?./SINCLAIR.hlp
 ;CONNECTPER ID [ATTRS...]
-To connect a peripheral. 
-Parameters:
-=> ID (mandatory): The ID of the peripheral to connect.
-=> For Printer (optional): f:[FILENAME] p:[PRINTERTYPE=THERMAL|THERMAL-PS]
+Connect one peripheral by ID. Choose only one device on the tape port.
+10   Typewriter (.key)
+100  Datasette, pulse playback and recording (.tzx)
+101  Datasette, injection only (.o or .80 on ZX80, .p, .81 or .p81 on ZX81)
+102  ZX Printer (ZX81 only). Default output is Printer.txt.
+Put F:filename before P:THERMAL or P:THERMAL-PS.
+Cartridge ID 201 is recognized by the builder but absent from POSSIBLEPERS.
+Examples: CONNECTPER 101
+          CONNECTPER 102 F:printer.ps P:THERMAL-PS
+Qt: File > Connect...
 ;ULA
-To know the info about the situation of the ULA.
-Parameters: None.
+Show video status, raster position and synchronization. No parameters.
+Qt: ZX80 or ZX81 > ULA Status...
 ;ULAEVENTS ON|OFF
-To activate or desactivate the visualization of ULA events.
-Parameters:
-=> ON|OFF (mandatory): Whether to activate or to desactivate the visualization of events.
+Show or hide diagnostic video events independently of the grid.
+Example: ULAEVENTS ON
+Qt: ZX80 or ZX81 > Show ULA Events
 ;DFDUMP
-To show the content of the display file.
-Parameters: None.
-;CHARSDRAW [c1 c2 c3 ...]
-To print out the characters data.
-Parameters:
-=> None: Draw all characters.
-=> [c1 c2 c3 ...] (optional): Draw just the characters listed. From 0 to 63.
+Read the current Display File from D_FILE up to, but excluding,
+DF_END (ZX80) or VARS (ZX81). Wait for BASIC to initialize the pointers.
+Qt: ZX80 or ZX81 > Display File...
+;CHARSDRAW [c1 c2 ...]
+Draw character patterns 0 to 63. Duplicate and out-of-range indices
+are ignored. With no valid index the command draws all 64 patterns.
+Each pattern uses eight CPU-visible bytes at $0E00 (ZX80) or $1E00
+(ZX81) plus eight times the index. Example: CHARSDRAW 0 1 32 63
+Qt: ZX80 or ZX81 > Character Patterns...

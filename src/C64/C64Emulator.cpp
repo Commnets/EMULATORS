@@ -23,18 +23,30 @@ void C64::C64Emulator::printOutParameters (std::ostream& o) const
 {
 	MCHEmul::Emulator::printOutParameters (o);
 
-	o << "/n:\t\t" << "Emulation using NTSC parameters and screen size" << std::endl;
-	o << "/b[COLOR]:\t" << "Draw a dark grid in the drawable screen. Color optional" << std::endl;
-	o << "/w[SID]:\t" << "Select the emulation used for the SID chip" << std::endl;
-	o << "\t\tSID for an emulation based on RESID library" << std::endl;
-	o << "\t\tOWN or nothing for and emulation based on ICF library" << std::endl;
-	o << "LANGUAGES allowed under command line /i:" << std::endl << 
-		 "ENG:\tEnglish" << std::endl <<
-		 "ESP:\tSpanish" << std::endl << 
-		 "JAP:\tJapanesse" << std::endl << 
-		 "SWE:\tSwedish" << std::endl <<
-		 "DKA:\tDanish" << std::endl;
-	o << "Check LOG file if the emulation doesn't start as expected" << std::endl;
+	o << "Commodore 64 configuration" << std::endl
+	  << "/n              Use NTSC video timing (default PAL)." << std::endl
+	  << "/b[COLOR]       Show the grid using palette index 0 to 15." << std::endl
+	  << "                An omitted colour or a value above 15 selects black (0)." << std::endl
+	  << "/wTYPE          Select the SID emulation library." << std::endl
+	  << "                OWN: ICF (default). SID: reSID." << std::endl
+	  << "                Other values select OWN." << std::endl
+	  << "/iLANG          Select the ROM set." << std::endl
+	  << "                ENG: English (default). ESP: Spanish. JAP: Japanese." << std::endl
+	  << "                SWE: Swedish. DKA: Danish." << std::endl << std::endl;
+
+	o << "Peripheral IDs for /p" << std::endl
+	  << "10: Typewriter. 203: Cartridge (CRT)." << std::endl
+	  << "100: Datasette (TAP). 101: Program injection (T64 or PRG)." << std::endl
+	  << "Choose either 100 or 101." << std::endl
+	  << "205-206: Serial printers. 215-218: 1541 drives (D64)." << std::endl << std::endl;
+
+	o << "Examples" << std::endl
+	  << "/iESP" << std::endl
+	  << "/n /wSID /b14" << std::endl
+	  << "/p101" << std::endl
+	  << "/p10,215" << std::endl << std::endl;
+
+	o << "If initialization fails, check the emulator log and BIOS directory." << std::endl;
 }
 
 // ---

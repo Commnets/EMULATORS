@@ -349,7 +349,7 @@ MCHEmul::InfoStructure MCHEmul::LocalConsole::savePeripheralData (const std::str
 	MCHEmul::Strings prmsL = parametersListFrom (prms);
 	if (prmsL.size () != 2 && prmsL.size () != 1)
 	{ 
-		result.add (std::string ("ERROR"), std::string ("Insuficient number of arguments"));
+		result.add (std::string ("ERROR"), std::string ("Insufficient number of arguments"));
 
 		return (result);
 	}
@@ -358,7 +358,7 @@ MCHEmul::InfoStructure MCHEmul::LocalConsole::savePeripheralData (const std::str
 		(_emulator -> saveDataFromPeripheral 
 			((prmsL.size () == 1) ? "" : prmsL [1], std::atoi (prmsL [0].c_str ()))
 				? std::string ("No errors.")
-				: std::string ("The data was not connected to the peripheral.")));
+				: std::string ("The peripheral data could not be saved.")));
 
 	return (result);
 }
@@ -379,7 +379,7 @@ MCHEmul::InfoStructure MCHEmul::LocalConsole::clearPeripheralData (const std::st
 	result.add (std::string ("ERROR"), 
 		(_emulator -> clearPeripheralData ()
 			? std::string ("No errors.")
-			: std::string ("The data was not connected to the peripheral.")));
+			: std::string ("No file reader connected.")));
 
 	return (result);
 }

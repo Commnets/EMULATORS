@@ -67,10 +67,29 @@ No escribir sobre el asset ni sobre `docs/UserGuide.docx`. Trabajar siempre en l
 
 ### Mantener las guías de los emuladores
 
-- Tratar `docs/C64Emulator_UserGuide.docx`, `docs/VIC20Data/VIC20Emulator_UserGuide.docx`, `docs/C264Data/C264Emulator_UserGuide.docx`, `docs/ZX81Data/ZX81Emulator_UserGuide.docx`, `docs/ZXSpectrumData/ZXSpectrumEmulator_UserGuide.docx` y `docs/MSXData/MSXEmulator_UserGuide.docx` como artefactos mantenidos. Todo cambio que añada, elimine, renombre o altere un parámetro de arranque, un comando, su sintaxis, parámetros, consecuencias o salida visible del sistema correspondiente debe revisar y, cuando corresponda, actualizar su guía en el mismo cambio.
+- Tratar `docs/C64Data/C64Emulator_UserGuide.docx`, `docs/VIC20Data/VIC20Emulator_UserGuide.docx`, `docs/C264Data/C264Emulator_UserGuide.docx`, `docs/ZX81Data/ZX81Emulator_UserGuide.docx`, `docs/ZXSpectrumData/ZXSpectrumEmulator_UserGuide.docx` y `docs/MSXData/MSXEmulator_UserGuide.docx` como artefactos mantenidos. Ante cualquier cambio visible para el usuario, revisar las guías de las máquinas afectadas y actualizar en el mismo cambio los apartados que hayan quedado incompletos o incorrectos, salvo aplazamiento expreso del usuario.
+- Incluir en esa revisión los parámetros de arranque, modelos, configuraciones de memoria, comandos, alias, sintaxis, parámetros y resultados, periféricos, formatos de fichero, interfaces gráficas, menús, diálogos, teclado, ratón, joysticks, ejecución, vídeo, sonido y depuración. Los cambios internos que conserven el comportamiento documentado no requieren regenerar las guías.
 - Para parámetros de arranque, recorrer el punto de entrada del ejecutable y toda la jerarquía de la clase `Emulator`; no confiar únicamente en el texto breve de ayuda de `main`.
 - Para comandos, auditar `LocalConsole` y toda la cadena de responsabilidad específica. En Commodore: `C64::CommandBuilder`, `VIC20::CommandBuilder` o `C264::CommandBuilder` -> `COMMODORE::CommandBuilder` -> `MCHEmul::StandardCommandBuilder`. En ZX80/ZX81: `ZX81::CommandBuilder` -> `SINCLAIR::CommandBuilder` -> `MCHEmul::StandardCommandBuilder`. En ZX Spectrum: `ZXSPECTRUM::CommandBuilder` -> `SINCLAIR::CommandBuilder` -> `MCHEmul::StandardCommandBuilder`. En MSX, auditar la cadena efectiva construida por los puntos de entrada: `MSX::CommandBuilder` -> `MCHEmul::StandardCommandBuilder` -> `MCHEmul::StandardCommandBuilder`; la duplicación actual no añade órdenes distintas, pero forma parte del código que debe revisarse. Indicar expresamente qué órdenes son exclusivas de la consola local y cuáles admite el canal remoto de la versión sin consola.
 - Si cambia el contrato `InfoStructure` o la salida de un comando, mantener también los `.fmt` canónicos bajo `projects` mediante `emulators-fmt-audit`.
+- Mantener la coherencia entre la guía, la ayuda de arranque `/h`, las ayudas locales y remotas `.hlp` y los formateadores `.fmt`. Contrastar las entradas afectadas con el registro del comando, `canBeExecuted()` y `executeImpl()`. Revisar alias, valores predeterminados, parámetros opcionales, restricciones, efectos y resultados visibles.
+- Distinguir las acciones disponibles desde Qt, la consola local, el canal remoto y la propia máquina emulada. Identificar las funciones incompletas y verificar los nombres, extensiones y parámetros de los ejemplos.
+
+### Comprobar la cobertura por ejecutable
+
+- Construir una matriz de opciones a partir de cada punto de entrada y de sus clases base. Separar el emulador sin consola, la consola local, la interfaz Qt y el cliente remoto. Contrastar el significado de cada letra, sus valores predeterminados y el tratamiento efectivo de `/h`. En cada capítulo de parámetros incluir una entrada propia por opción aplicable, aunque ya figure en otro capítulo, ejemplo o anexo.
+- Para un monitor remoto específico, documentar ambos ejecutables, directorios de trabajo, orden de arranque, dirección, puertos de destino y respuesta, valores por defecto y un ejemplo con puertos personalizados. Distinguir las opciones homónimas del cliente y del servidor. Indicar qué órdenes se atienden localmente y cuáles se envían a la máquina.
+- Recorrer las inclusiones de cada ayuda local y remota desde sus originales en `projects/`. Comparar los nombres únicos con los encabezados de la referencia de comandos y la disponibilidad indicada en la guía. Revisar diferencias, alias y órdenes específicas contra los constructores efectivos. La coincidencia de nombres no acredita la sintaxis ni el funcionamiento.
+- Cuando un proyecto vacío, experimental o incompleto pase a estar operativo, revisar también `Configure.docx` y su fuente mantenida. Verificar el enlace de bibliotecas, perfiles SDL, configuraciones, directorio de trabajo y distribución reales.
+
+### Mantener la documentación de las interfaces Qt
+
+- Cuando exista una variante `EmulatorQt`, aplicar [la referencia de guías Qt](references/qt-user-guide.md). Usar `docs/MSXData/MSXEmulator_UserGuide.docx` como ejemplo de organización funcional. La plantilla oficial sigue siendo la autoridad visual.
+- Mantener una única guía canónica por familia en su subdirectorio de `docs/`. Explicar en ella tanto las operaciones comunes de QtConsole como las particularidades de la máquina para que pueda consultarse de forma autónoma.
+- Si cambia QtConsole, identificar qué emuladores utilizan realmente la función y revisar solo sus guías. Para una ventana específica, limitar la revisión a esa familia, salvo que cambie también un comportamiento compartido.
+- Revisar las capturas cuando cambien los controles, sus nombres, su disposición o el comportamiento representado. Usar imágenes reales de la aplicación correspondiente.
+- Comprobar que el proyecto, `Help > User Guide`, la distribución y los instaladores utilizan la guía canónica. Contrastar las copias con el documento verificado al publicar.
+- Respetar el alcance indicado por el usuario, incluidas las restricciones de edición, compilación, ejecución, pruebas y publicación. Si aplaza la documentación o alguna comprobación, registrar qué queda pendiente para la etapa acordada.
 
 ### Mantener las guías de ficheros DEBUG
 

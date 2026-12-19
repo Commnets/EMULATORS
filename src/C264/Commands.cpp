@@ -81,15 +81,10 @@ void C264::GridOnCommand::executeImpl (MCHEmul::CommandExecuter* cE,
 
 	c -> screen () -> setDrawGrid (true, std::atoi (parameter ("00").c_str ()));
 
-	if (!existParameter ("01") ||
-		(existParameter ("01") &&
-		 (dynamic_cast <C264::Commodore264*> (c) == nullptr ||
-		  static_cast <C264::Commodore264*> (c) -> ted () == nullptr)))
-		return;
-
-	// Draw the position of the raster interrupt...
-	static_cast <COMMODORE::TED*> (static_cast <C264::Commodore264*> (c) -> ted ()) -> 
-		setDrawRasterInterruptPositions (true);
+	C264::Commodore264* c264 = dynamic_cast <C264::Commodore264*> (c);
+	if (c264 != nullptr && c264 -> ted () != nullptr)
+		c264 -> ted () -> setDrawRasterInterruptPositions
+			(existParameter ("01") && parameter ("01") == "ON");
 }
 
 // ---

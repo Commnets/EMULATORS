@@ -36,16 +36,17 @@ int _tmain (int argc, _TCHAR* argv[])
 	// Read the parameters of the command line...
 	MCHEmul::CommandLineArguments cmdArgs (argc, argv);
 	bool eOpen = (cmdArgs.existsArgument ('o')) ? cmdArgs.argumentAsBool ('o') : false;
-	unsigned int listenPort = (cmdArgs.existsArgument ('p')) ? cmdArgs.argumentAsInt ('p') : 60000;
+	unsigned int listenPort = (cmdArgs.existsArgument ('u')) ? cmdArgs.argumentAsInt ('u') : 60000;
 
-	std::cout << "VIC20Emulator" << std::endl;
-	std::cout << "Copyright (C) 2023 by Ignacio Cea" << std::endl;
-	std::cout << "It can receive commands from external tools through a port" << std::endl;
-	std::cout << "/h\t\tJust for help" << std::endl; 
-	std::cout << "/o\t\tWhen the emulator wanted to hear instructions from outside" << std::endl; 
-	std::cout << "\t\tBy default NOT allowed." << std::endl;
-	std::cout << "/p[PORTNUMBER]\tPort where to listen external instructions (0 - 65535)" << std::endl; 
-	std::cout << "\t\tBy default 60000. Above 1000 recommended" << std::endl << std::endl;
+	std::cout << "VIC20Emulator" << std::endl
+	          << "Copyright (C) 2023 by Ignacio Cea" << std::endl
+	          << "Standalone emulator with optional remote control." << std::endl
+	          << "/h              Show startup help." << std::endl << std::endl;
+
+	std::cout << "Remote communications" << std::endl
+	          << "/o[YES|NO]      Enable remote commands through RakNet (default NO)." << std::endl
+	          << "/uPORT          Select the listening port (default 60000)." << std::endl
+	          << "                Only used when remote commands are enabled." << std::endl << std::endl;
 
 	// Sets the formatter for << outputs for this emulation...
 	// This line of code has to be at the beginning of every emulation 

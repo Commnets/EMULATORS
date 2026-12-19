@@ -17,15 +17,15 @@ int _tmain (int argc, _TCHAR *argv [])
 	std::cout << "Copyright (C) 2024 by Ignacio Cea" << std::endl;
 	std::cout << "It can send instructions to a ZX81 emulator and receive the answers from it" << std::endl;
 	std::cout << "/h\t\tJust for help" << std::endl; 
-	std::cout << "/i[IPADDRESS]\tAddress of the C64 emulator to monitor (xxx (1 to 255).xxx.xxx.xxx:xxxxx (0 - 65535)" << std::endl;
+	std::cout << "/i[IPADDRESS]\tAddress of the ZX81/ZX80 emulator to monitor (xxx (1 to 255).xxx.xxx.xxx:xxxxx (0 - 65535)" << std::endl;
 	std::cout << "\t\tBy default 60000. Above 1000 recommended" << std::endl;
 	std::cout << "/p[PORTNUMBER]\tPort where to listen the answers from it (0 - 65535)" << std::endl;
 	std::cout << "\t\tBy default 60001. Above 1000 recommended" << std::endl << std::endl;
 
-	// The formatter for the messages related with the C64...
+	// The formatter for the messages related with the ZX81/ZX80...
 	MCHEmul::FormatterBuilder::instance ({ "./ZX81.fmt" });
 
-	// This remote console is only for C64 systems
+	// This remote console is only for ZX81/ZX80 systems
 	// Notice that the command builder passed as parameter is the one done for its parameters...
 	MCHEmul::RemoteConsole myConsole (
 		new ZX81::CommandBuilder (new MCHEmul::StandardCommandBuilder), 

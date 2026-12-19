@@ -9,11 +9,11 @@ Id:@ID@
 ->Registers:
 @Registers>@
 ->Timer A:
-@TimerA>@
+@CIATimerA>@
 ->Timer B:
-@TimerB>@
+@CIATimerB>@
 ->Clock:
-@Clock>@
+@CIAClock>@
 ->Ports:
 A:@PortA@, B:@PortB@
 Dir A:@CIDDRA@, Dir B:@CIDDRB@
@@ -27,11 +27,11 @@ Id:@ID@
 ->Registers:
 @Registers>@
 ->Timer A:
-@TimerA>@
+@CIATimerA>@
 ->Timer B:
-@TimerB>@
+@CIATimerB>@
 ->Clock:
-@Clock>@
+@CIAClock>@
 ->Ports:
 A:@PortA@, B:@PortB@
 Dir A:@CIDDRA@, Dir B:@CIDDRB@
@@ -77,6 +77,10 @@ ROML:@ROML@, ROMH1:@ROMH1@, ROMH2CPU:@ROMH2CPU@, ROMH2VICII:@ROMH2VICII@
 #---
 ;CSPRITESDUMP
 @BYTES{blocksize=3,listsep=\,,tablesep=\ ,minsize=2}@
+#---
+#---
+;CSPRITESDRAW
+@DRAW@
 #---
 #---
 ;CCHARSDRAW

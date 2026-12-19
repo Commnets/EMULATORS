@@ -114,7 +114,7 @@ namespace MSX
 		int bC = drawBorder () 
 			? cmdlineArguments ().argumentAsInt (_PARAMBORDER) : 0;
 
-		return (bC > 3 ? 3 : bC); 
+		return (bC > 15 ? 15 : bC); 
 	}
 }
 

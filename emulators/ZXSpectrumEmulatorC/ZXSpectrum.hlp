@@ -1,27 +1,54 @@
-#ZXSpectrum Local Console Commands
+#ZX Spectrum Local Console Commands
 #(C) 2024 Ignacio Cea Fornies
 ?./LocalConsole.hlp
 ?./SINCLAIR.hlp
 ;CONNECTPER ID [ATTRS...]
-To connect a peripheral. 
-Parameters:
-=> ID (mandatory): The ID of the peripheral to connect.
-=> For Printer (optional): f:[FILENAME] p:[PRINTERTYPE=THERMAL|THERMAL-PS]
+Connect a peripheral by its emulator ID.
+10   Typewriter (.key)
+100  Datasette (Pulse). Load TZX recordings.
+101  Datasette (Injection). Load TAP or TZX with TAP-compatible blocks only.
+102  ZX Printer. Default output is Printer.txt.
+The two tape devices share one port. Connect only one at a time.
+For a printer, set F:filename before P:THERMAL or P:THERMAL-PS.
+Examples
+CONNECTPER 10
+CONNECTPER 100
+CONNECTPER 101
+CONNECTPER 102 F:printer.ps P:THERMAL-PS
+Use LOADPERDATA to mount a file after connecting a device.
+Cartridge ID 201 is recognized by the builder but absent from POSSIBLEPERS.
+Qt equivalent: File > Connect...
 ;ULA
-To know the info about the situation of the ULA.
+Inspect ULA status, video timing and raster position.
 Parameters: None.
+Stop execution to compare a snapshot with the CPU state.
+Qt equivalent: ZX Spectrum > ULA Status...
 ;ULAEVENTS ON|OFF
-To activate or desactivate the visualization of ULA events.
-Parameters:
-=> ON|OFF (mandatory): Whether to activate or desactivate the visualization of events.
+Show or hide ULA diagnostic events independently of the grid.
+Use ULAEVENTS ON and resume execution to observe the display.
+Use ULAEVENTS OFF to hide the markers.
+Qt equivalent: ZX Spectrum > Show ULA Events
 ;SCREENDUMP
-To know the content of the screen.
+Display the 6144 bitmap bytes at $4000-$57FF.
 Parameters: None.
+Each byte represents eight horizontal pixels on the 256 x 192 display.
+Consecutive scan lines are interleaved. Use COLORDUMP for attributes.
+Qt equivalent: ZX Spectrum > Screen Memory...
 ;COLORDUMP
-To know the content of the color screen.
+Display the 768 colour attributes at $5800-$5AFF.
 Parameters: None.
+Each of the 32 x 24 cells covers eight by eight pixels.
+Bits 0-2 select INK, bits 3-5 select PAPER, bit 6 is BRIGHT and bit 7 is FLASH.
+Use SCREENDUMP for bitmap bytes.
+Qt equivalent: ZX Spectrum > Colour Attributes...
 ;CHARSDRAW [c1 c2 c3 ...]
-To print out the characters data.
-Parameters:
-=> None: Draw all characters.
-=> [c1 c2 c3 ...] (optional): Draw just the characters listed. From 0 to 127.
+Draw eight-by-eight patterns using indices from 0 to 95.
+Each pattern uses eight bytes of CPU-visible memory starting at $3D00 + 8 * index.
+Index 33 corresponds to A in the standard set.
+Repeated and out-of-range indices are ignored.
+With no valid indices the command draws all 96 patterns.
+Examples
+CHARSDRAW
+CHARSDRAW 33 34 35
+CHARSDRAW 0 31 64 95
+Qt equivalent: ZX Spectrum > Character Patterns...

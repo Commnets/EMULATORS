@@ -103,7 +103,7 @@ namespace ZXSPECTRUM
 		int bC = drawBorder () 
 			? cmdlineArguments ().argumentAsInt (_PARAMBORDER) : 0;
 
-		return (bC > 3 ? 3 : bC); 
+		return (bC > 15 ? 15 : bC); 
 	}
 
 	// ---
@@ -117,7 +117,7 @@ namespace ZXSPECTRUM
 		switch (emulattedComputer ())
 		{
 			case ZXSPECTRUM::Type::_STANDARD:
-				if (result > 2) result = 2; // No more than 2 configurations are allowed: 16k/48k...
+				if (result > 1) result = 1; // No more than 2 configurations are allowed: 16k/48k...
 				break;
 
 			default:

@@ -53,21 +53,35 @@ void MCHEmul::Emulator::printOutParameters (std::ostream& o) const
 {
 	o << "Copyright (C) 2022 by Ignacio Cea Fornies" << std::endl << std::endl;
 
-	o << "/h:\t\t" << "Print out this help" << std::endl;
-	o << "/f[FILENAME]:\t" << "Load a binary file" << std::endl;
-	o << "/c[FILENAME]:\t" << "Load and compile a file" << std::endl;
-	o << "/k[FILENAME]:\t" << "Load a block memory file" << std::endl;
-	o << "/a[ADDRESS]:\t" << "The initial address of the PC register" << std::endl;
-	o << "\t\tOtherwise the one defined by the computer emulated will be used" << std::endl;
-	o << "/l[LEVEL]:\t" << "The deepness of the debug. 1 - 4. The bigger the deeper" << std::endl;
-	o << "/d[BREAKS]:\t" << "Break points addresses separated by comma" << std::endl;
-	o << "/i[LANGID]:\t" << "Language of the machine emulated. It has to be recognized from the emulated computer" << std::endl;
-	o << "/p[PER1,...]:\t" << "List of the peripherals id separated per comma initialy connected" << std::endl;
-	o << "/r[YES/NO]:\t" << "To activate or desactivate the sound when started. ON if no parameter" << std::endl; 
-	o << "\t\tBy default it is activated" << std::endl;
-	o << "/s:\t\t" << "Start the emulation stopped" << std::endl;
-	o << "\t\tIf active, anytime the emulation starts it will do it stopped" << std::endl;
-	o << "/g[YES/NO]:\t" << "To activate or desactivate the CRT effect in the screen. OFF if no parameter" << std::endl;
+	o << "General options" << std::endl
+	  << "/h              Show startup help." << std::endl
+	  << "/iLANG          Select the machine language (default ENG)." << std::endl
+	  << "/s[YES|NO]      Start with CPU execution stopped (default NO)." << std::endl
+	  << "/r[YES|NO]      Enable sound output (default YES)." << std::endl
+	  << "/g[YES|NO]      Enable the CRT display effect (default NO)." << std::endl
+	  << "/pID[,ID...]    Connect peripherals at startup." << std::endl << std::endl;
+
+	o << "Program loading and execution" << std::endl
+	  << "/fFILE          Load a binary file containing its load address." << std::endl
+	  << "/cFILE          Assemble and load an assembly source file." << std::endl
+	  << "/kFILE          Load a file containing memory blocks." << std::endl
+	  << "/aADDRESS       Set the initial program counter." << std::endl
+	  << "                Address 0 keeps the machine's default entry point." << std::endl
+	  << "/dADDR[,ADDR...] Set execution breakpoints." << std::endl
+	  << "Loading order: /f, /c, /k." << std::endl
+	  << "Addresses: decimal, hexadecimal ($), binary (z) or octal (leading 0)." << std::endl << std::endl;
+
+	o << "Diagnostics" << std::endl
+	  << "/lLEVEL         Select the diagnostic level (default 1)." << std::endl
+	  << "                0: None. 1: Errors. 2: Dump at exit." << std::endl
+	  << "                3: Errors and warnings. 4: All regular diagnostics." << std::endl
+	  << "                5: Internal trace diagnostics." << std::endl << std::endl;
+
+	o << "Syntax" << std::endl
+	  << "Use lowercase option letters and attach values without spaces." << std::endl
+	  << "Square brackets indicate an optional value." << std::endl
+	  << "For /s, /r and /g, an omitted value means YES." << std::endl
+	  << "If an option is repeated, its last value is used." << std::endl << std::endl;
 }
 
 // ---
@@ -172,8 +186,9 @@ const MCHEmul::Emulator::MountedFile* MCHEmul::Emulator::mountedFile (int id) co
 {
 	const auto file = _mountedFiles.find (id);
 
-	return (file != _mountedFiles.end () && _computer != nullptr && _computer -> peripheral (id) != nullptr
-		? &file -> second : nullptr);
+	return (file != _mountedFiles.end () &&
+		_computer != nullptr && _computer -> peripheral (id) != nullptr
+			? &file -> second : nullptr);
 }
 
 // ---
@@ -210,18 +225,22 @@ bool MCHEmul::Emulator::saveDataFromPeripheral (const std::string & fN, int id)
 	if (p == nullptr)
 		return (false);
 
+	// Use the mounted file when no destination is specified.
+	const MCHEmul::Emulator::MountedFile* mF = mountedFile (id);
+	const std::string& nF = (fN.empty () && mF != nullptr) ? mF -> _fileName : fN;
+	if (nF.empty ())
+		return (false);
+
 	bool result = false;
 	MCHEmul::FileData* data = p -> retrieveData ();
 	if (data != nullptr)
-		result = fileIO () -> 
-			saveFile (data, fN, computer () -> cpu () -> architecture ().bigEndian ());
+		result = fileIO () ->
+			saveFile (data, nF, computer () -> cpu () -> architecture ().bigEndian ());
 
-	// The data has to be destroyed, just in the case it was not well saved...
-	// ..becasuse it was not added to the list of files managed!
+	// FileIO manages the data only after saving it successfully.
 	if (!result)
 		delete (data);
 
-	// The result of the operation is deteted...
 	return (result);
 }
 
@@ -230,9 +249,8 @@ bool MCHEmul::Emulator::clearPeripheralData ()
 {
 	bool result = false;
 
-	// There might no necessary be a file reader in memory 
-	// (it is necessary to read first one file at least!)
-	// but if there was one, it is cleared and the result is true, otherwise it is false.
+	// The file reader is created on demand.
+	// There is no cache to clear until it has been created.
 	if (_fileReader != nullptr)
 	{
 		_fileReader -> clearFilesInMemory ();

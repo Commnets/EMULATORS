@@ -1,2 +1,3 @@
-#Commands only valid over a Texas Instruments machine, local and remotly. 
-#(C) 2025 Ignacio Cea Fornies
+# Shared Texas Instruments commands for local and remote consoles.
+# Machine-specific commands are documented in the corresponding help file.
+# (C) 2025 Ignacio Cea Fornies

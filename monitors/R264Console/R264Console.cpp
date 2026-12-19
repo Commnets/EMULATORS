@@ -13,19 +13,14 @@ int _tmain (int argc, _TCHAR *argv [])
 	unsigned int listenPort = 
 		(cmdArgs.existsArgument ('p')) ? cmdArgs.argumentAsInt ('p') : 60001;
 
-	std::cout << "RVIC20Console" << std::endl;
+	std::cout << "R264Console" << std::endl;
 	std::cout << "Copyright (C) 2023 by Ignacio Cea" << std::endl;
-	std::cout << "It can send instructions to a C264 emulator and receive the answers from it" << std::endl;
-	std::cout << "/h\t\tJust for help" << std::endl; 
-	std::cout << "/i[IPADDRESS]\tAddress of the C264 emulator to monitor (xxx (1 to 255).xxx.xxx.xxx:xxxxx (0 - 65535)" << std::endl;
-	std::cout << "\t\tBy default 60000. Above 1000 recommended" << std::endl;
-	std::cout << "/p[PORTNUMBER]\tPort where to listen the answers from it (0 - 65535)" << std::endl;
-	std::cout << "\t\tBy default 60001. Above 1000 recommended" << std::endl << std::endl;
+	std::cout << "Remote command console for the Commodore 264 series." << std::endl;
+	std::cout << "/i[IPADDRESS]\tEmulator address and port (default 127.0.0.1:60000)." << std::endl;
+	std::cout << "/p[PORTNUMBER]\tLocal port for replies (default 60001)." << std::endl << std::endl;
 
-	// The formatter for the messages related with the C64...
 	MCHEmul::FormatterBuilder::instance ({ "./C264.fmt" });
 
-	// This remote console is only for C64 systems
 	// Notice that the command builder passed as parameter is the one done for its parameters...
 	MCHEmul::RemoteConsole myConsole (
 		new C264::CommandBuilder (new MCHEmul::StandardCommandBuilder), 

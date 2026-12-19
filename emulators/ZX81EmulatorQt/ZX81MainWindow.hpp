@@ -23,6 +23,7 @@ namespace ZX81
 		void setMachineType (Type type);
 
 		protected:
+		void fillGridColors (QComboBox& colors) const override;
 		bool acceptsEmulatedKey (SDL_Scancode key) const override;
 
 		PeripheralConnectionOptions peripheralConnectionOptions (const MCHEmul::Emulator& emulator, int id) const override;

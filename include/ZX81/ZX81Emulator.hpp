@@ -59,7 +59,9 @@ namespace ZX81
 		/** To know whether the border has or not to be drawn. */
 		bool drawBorder () const
 							{ return (cmdlineArguments ().existsArgument (_PARAMBORDER)); }
-		inline unsigned int borderColor () const; // Black by default!. From 0 to 4 max. Above 4 = 4
+		/** The grid colour ranges from 0 to 15. \n
+			The default is black (0). Values above 15 select 15. */
+		inline unsigned int borderColor () const;
 	
 		/** To know the parameter related with the type of computer configuration. */
 		bool configuration () const
@@ -92,7 +94,7 @@ namespace ZX81
 	};
 
 	// ---
-	inline unsigned int ZX81Emulator::borderColor () const // Black by default!. From 0 to 3 max. Above 3 = 3
+	inline unsigned int ZX81Emulator::borderColor () const
 	{ 
 		int bC = drawBorder () 
 			? cmdlineArguments ().argumentAsInt (_PARAMBORDER) : 0;

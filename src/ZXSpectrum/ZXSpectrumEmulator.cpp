@@ -15,22 +15,41 @@ void ZXSPECTRUM::ZXSpectrumEmulator::printOutParameters (std::ostream& o) const
 {
 	MCHEmul::Emulator::printOutParameters (o);
 
-	o << "/n:\t\t" << "Emulation using NTSC parameters and screen size" << std::endl;
-	o << "/b[COLOR]:\t" << "Draw a dark grid in the drawable screen. Color optional" << std::endl;
-	o << "/w[CONF]:\t" << "Starts in a different memory configuration. It is is optional" << std::endl;
-	o << "/m[MACHINE]:\t" << "Define the type of ROM loaded" << std::endl;
-	o << "LANGUAGES allowed under command line /i (not all languages are available for all models):" << std::endl << 
-		 "ENG:\tEnglish" << std::endl <<
-		 "ESP:\tSpanish" << std::endl <<
-		 "NOR:\tNordics" << std::endl <<
-		 "ARA:\tArabic" << std::endl;
-	o << "CONFIGURATIONS (depends on type of machine) allowed under command line /w:" << std::endl << 
-		 "When ZXSTD:" << std::endl <<
-		 "0:\tNot expanded. 16k" << std::endl <<
-		 "1:\t48K expansion" << std::endl;
-	o << "MACHINE allowed under command line /m:" << std::endl << 
-		 "ZXSTD:\t16k/48k ZX Spectrum" << std::endl;
-	o << "Check LOG file if the emulation doesn't start as expected" << std::endl;
+	o << "Sinclair ZX Spectrum configuration" << std::endl
+	  << "/mMACHINE       Select the computer model." << std::endl
+	  << "                ZXSTD: Standard ZX Spectrum (default)." << std::endl
+	  << "                Unknown model names select ZXSTD." << std::endl
+	  << "/wCONF          Select the installed RAM." << std::endl
+	  << "                0: 16 KiB (default)." << std::endl
+	  << "                1: 48 KiB." << std::endl
+	  << "                Values above 1 select 48 KiB." << std::endl
+	  << "/iLANG          Select the BASIC ROM." << std::endl
+	  << "                ENG: English (default). ESP: Spanish." << std::endl
+	  << "                NOR: Nordic. ARA: Arabic." << std::endl
+	  << "/n              Use NTSC video timing (default PAL)." << std::endl
+	  << "/b[COLOR]       Show the grid using palette index 0 to 15." << std::endl
+	  << "                An omitted colour selects 0." << std::endl
+	  << "                Values above 15 select 15." << std::endl << std::endl;
+
+	o << "Peripheral IDs for /p" << std::endl
+	  << "10: Typewriter." << std::endl
+	  << "100: Datasette with pulse playback (TZX)." << std::endl
+	  << "101: Program injection (TAP or TAP-compatible TZX blocks)." << std::endl
+	  << "102: ZX Printer." << std::endl
+	  << "201: Cartridge. The peripheral builder recognizes this ID," << std::endl
+	  << "     but POSSIBLEPERS does not list it." << std::endl
+	  << "Choose either 100 or 101." << std::endl << std::endl;
+
+	o << "Examples" << std::endl
+	  << "/mZXSTD /w0" << std::endl
+	  << "/w1 /iESP" << std::endl
+	  << "/w1 /p101" << std::endl
+	  << "/w1 /n /b14" << std::endl
+	  << "/w1 /p10,102" << std::endl << std::endl;
+
+	o << "Use /w1 for software requiring 48 KiB of RAM." << std::endl << std::endl;
+
+	o << "If initialization fails, check the emulator log and BIOS directory." << std::endl;
 }
 
 // ---

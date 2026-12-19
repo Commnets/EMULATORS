@@ -3,72 +3,85 @@
 ?./LocalConsole.hlp
 ?./Commodore.hlp
 ;CONNECTPER ID [ATTRS...]
-To connect a peripheral. 
-Parameters:
-=> ID (mandatory): The ID of the peripheral to connect.
-=> For Printer (optional): d:[DEVICENUMBER=4|5] f:[FILENAME] p:[PRINTERTYPE=MPS801|MPS802|MPS801-PS|MPS802-PS]
-([BLUEBAND|GREENBAND|GREYBAND|WHITE], [WIDTHINCH], [HEIGHTINCH], [BORDERINCH])
-=> For Disk type 1540/1541/1570 (optional): d:[DEVICENUMBER=8|9|10|11]
+Connect a peripheral by its emulator ID.
+10 Typewriter, 100 Datasette (TAP), 101 injection (T64 or PRG),
+203 cartridge (CRT), 205 and 206 printers, 215 to 218 drives (D64).
+Use only one Datasette at a time.
+For a 1541 drive, supply one decimal IEC number from 8 to 11.
+The default is 8. Give each drive a different number.
+For a printer, use D:4 or D:5, F:filename and P:printer-type.
+Types include MPS801, MPS802, MPS801-PS and MPS802-PS.
+PostScript defaults to BLUEBAND, 9.5 by 11 inches with a 0.5 inch border.
+The paper types are BLUEBAND, GREENBAND, GREYBAND and WHITE.
+Use the default paper with the printer types above.
+Examples
+CONNECTPER 101
+CONNECTPER 215 8
+CONNECTPER 216 9
+LOADPERDATA 215 disk.d64
+CONNECTPER 205 D:4 F:printer.ps P:MPS801-PS
 ;CIA1
-To know the status of the CIA1 chip.
+Display CIA 1 status including timers and the ports used for keyboard scanning and joystick input.
 Parameters: None.
+Qt equivalent: C64 > CIA 1...
 ;CIA2
-To know the status of the CIA2 chip.
+Display CIA 2 status including the port used for VIC-II bank selection and serial communication.
 Parameters: None.
+Qt equivalent: C64 > CIA 2...
 ;PLA
-To know the status of the PLA chip.
+Display the current memory mapping of RAM, ROM, I/O and cartridge areas.
 Parameters: None.
+Qt equivalent: C64 > PLA...
 ;SCREENDUMP
-To know the content of the screen.
+Display the bytes of the VIC-II screen matrix in hexadecimal.
 Parameters: None.
-Notes: The data is shown in hexadecimal format (but with no symbol at the beginning).
+Qt equivalent: C64 > Screen Memory...
 ;COLORDUMP
-To know the content of the color screen.
+Display the contents of color RAM in hexadecimal.
 Parameters: None.
-Notes: The data is shown in hexadecimal format (but with no symbol at the beginning).
+Qt equivalent: C64 > Color Memory...
 ;BITMAPDUMP
-To know the content of the screen.
+Display the bytes of the selected VIC-II bitmap in hexadecimal.
 Parameters: None.
-Notes: The data is shown in hexadecimal format (but with no symbol at the beginning).
+Qt equivalent: C64 > Bitmap Memory...
 ;SPRITESDUMP [n1 n2 n3 ...]
-To know the sprites data.
-Parameters:
-=> None: Show the info of the 8 sprites.
-=> [n1 n2 n2 ...] (optional): Show the info for just the sprites listed. From 1 to 8.
+Inspect the bytes of all eight sprites or list sprite numbers from 1 to 8.
+Example: SPRITESDUMP 1 3 5
+Qt equivalent: C64 > Sprite Memory...
 ;SPRITESDRAW [n1 n2 n3 ...]
-To print out the sprites data.
-Parameters:
-=> None: Draw the 8 sprites.
-=> [n1 n2 n2 ...] (optional): Draw just the sprites listed. From 1 to 8.
-Notes: 
-In monocolor sprites SPACE = 0, # = 1.
-In multicolor sprites SPACE = 00, OO = 01, XX = 10, ## = 11.
+Draw all eight sprites or list sprite numbers from 1 to 8.
+Example: SPRITESDRAW 1 3 5
+Monocolor sprites use SPACE = 0, # = 1.
+Multicolor sprites use SPACE = 00, OO = 01, XX = 10, ## = 11.
+Qt equivalent: C64 > Draw Sprites...
 ;CHARSDRAW [c1 c2 c3 ...]
-To print out the characters data.
-Parameters:
-=> None: Draw all characters.
-=> [c1 c2 c3 ...] (optional): Draw just the characters listed. From 0 to 255.
+Draw all characters or list character indices from 0 to 255.
+Example: CHARSDRAW 1 2 3
+Qt equivalent: C64 > Draw Characters...
 ;GRIDON COLOR [ON]
-To activate to draw a grid in the screen of the computer.
-Parameters:
-=> COLOR (mandatory): The color of the grid.
-=> [ON] (optional): To point out the position in the screen where a raster interrupts happen.
+Display a grid in the specified C64 palette color (0 to 15).
+Any second argument enables sprite borders and raster interrupt positions.
+Use GRIDOFF before returning to a plain grid.
+Examples
+GRIDON 14
+GRIDON 14 ON
+Qt equivalent: View > Grid...
 ;GRIDOFF
-To switch off to draw a grid in the screen of the compurter.
-The command desactivates also to draw the position where the raster interrupts happen if it was activated previously.
+Hide the grid, sprite borders and raster interrupt positions.
 Parameters: None.
 ;PADDLE ON|OFF [PORTID1 PORTID2]
-To active/deactivate the connection of a paddle in a specfic port.
-By default what is connected is a joystick.
-Desactivating a paddle in a port would connected a joystick back instead.
-Parameters:
-=> ON|OFF (mandatory): Whether to connect or to disconnect a paddle.
-=> [PORTID1 PORTID2] (optional): The ports (0 or/and 1) where to connect/disconnect a paddle.
-When no port is defined the paddles are connected in all ports.
+Enable paddles or restore joystick input on the selected ports.
+0 selects Control Port 1 and 1 selects Control Port 2.
+Omit the port numbers to change both ports.
+Examples
+PADDLE ON 0
+PADDLE OFF
+Qt equivalent: C64 > Paddles
 ;LIGHTPEN ON|OFF
-To active/desactivate the connection of a lightpen.
-Lightpen can work at the same time that joysticks (something that doesn't happen in real C64!),
-because it is emulated using the MOUSE (where left button means "pressing the lightpen against the screen").
-Lightpen is disconnected by default.
-Parameters:
-=> ON|OFF (mandatory): Whether to activate or to desactivate the lightpen.
+Enable or disable the light pen (initially off).
+Move the mouse over the screen and press the left button to make contact.
+Joystick input remains available during light pen emulation.
+Examples
+LIGHTPEN ON
+LIGHTPEN OFF
+Qt equivalent: C64 > Light Pen

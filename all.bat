@@ -247,8 +247,8 @@ COPY .\exe\x86\C264Emulator.exe .\emulators\C264Emulator\ /Y
 COPY .\exe\x86\C264EmulatorD.exe .\emulators\C264Emulator\ /Y
 COPY .\exe\x86\C264EmulatorC.exe .\emulators\C264EmulatorC\ /Y
 COPY .\exe\x86\C264EmulatorCD.exe .\emulators\C264EmulatorC\ /Y
-COPY .\exe\x86\RVIC20Console.exe .\monitors\R264Console\ /Y
-COPY .\exe\x86\RVIC20ConsoleD.exe .\monitors\R264Console\ /Y
+COPY .\exe\x86\R264Console.exe .\monitors\R264Console\ /Y
+COPY .\exe\x86\R264ConsoleD.exe .\monitors\R264Console\ /Y
 Echo Configuration files...
 DEL  .\emulators\C264Emulator\*.fmt
 DEL  .\emulators\C264EmulatorC\*.fmt

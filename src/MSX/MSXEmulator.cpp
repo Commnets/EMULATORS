@@ -20,44 +20,45 @@ void MSX::MSXEmulator::printOutParameters (std::ostream& o) const
 {
 	MCHEmul::Emulator::printOutParameters (o);
 
-	o << "/n:\t\t" << "Emulation using NTSC parameters and screen size" << std::endl;
-	o << "/b[COLOR]:\t" << "Draw a dark grid in the drawable screen. Color optional" << std::endl;
-	o << "/w[CONF]:\t" << "Starts in a different memory configuration. It is is optional" << std::endl;
-	o << "/m[MACHINE]:\t" << "Define the type of ROM loaded" << std::endl;
-	o << "MACHINEs allowed under command line /m:" << std::endl << 
-		 "SVI728:\tMSX1 Spectravideo 728" << std::endl <<
-		 "SONYHB10P:\tMSX1 Sony HB10P" << std::endl <<
-		 "PHILIPSVG8010:\tMSX1 Philips VG8010" << std::endl <<
-		 "CANONV20:\tMSX1 Canon V20" << std::endl <<
-		 "SVI738:\tMSX2 Spectravideo 738" << std::endl;
-	o << "CONFIGURATIONS (depends on type of machine) allowed under command line /w:" << std::endl <<
-		 "When Machine is SVI728:" << std::endl <<
-		 "=>0:\t64K internal RAM" << std::endl <<
-		 "=>1:\t128K RAM with the SVI-747 cartridge" << std::endl <<
-		 "When Machine is SONYHB10P:" << std::endl <<
-		 "=>0:\tBasic Machine 16K RAM" << std::endl <<
-		 "When Machine is PHILIPSVG8010:" << std::endl <<
-		 "=>0:\tBasic Machine 32K RAM" << std::endl <<
-		 "When Machine is CANONV20:" << std::endl <<
-		 "=>0:\tBasic Machine 64K RAM" << std::endl <<
-		 "When Machine is SVI738:" << std::endl <<
-		 "=>0:\tBasic Machine 16K RAM" << std::endl;
-	o << "LANGUAGES allowed under command line /i (not all languages are available for all models):" << std::endl << 
-		 "When Machine is SVI728:" << std::endl <<
-		 "=>ENG:\tEnglish" << std::endl <<
-		 "=>ESP:\tSpanish" << std::endl <<
-		 "When Machine is SONYHB10P:" << std::endl <<
-		 "=>The language is standard and English" << std::endl <<
-		 "When Machine is PHILIPSVG8010:" << std::endl <<
-		 "=>ENG:\tEnglish" << std::endl <<
-		 "=>FRA:\tFrench" << std::endl <<
-		 "When Machine is CANONV20:" << std::endl <<
-		 "=>The language is standard and English" << std::endl <<
-		 "When Machine is SVI738:" << std::endl <<
-		 "=>ENG:\tEnglish" << std::endl <<
-		 "=>DEU:\tAleman" << std::endl <<
-		 "=>SWE:\tSueco" << std::endl;
-	o << "Check LOG file if the emulation doesn't start as expected" << std::endl;
+	o << "MSX configuration" << std::endl
+	  << "/mMACHINE       Select the computer model at startup." << std::endl
+	  << "                Omit /m to select the Standard model." << std::endl
+	  << "                Unknown model names also select Standard." << std::endl
+	  << "/wCONF          Select the memory configuration (default 0)." << std::endl
+	  << "                Unsupported configurations use the factory memory layout." << std::endl
+	  << "/iLANG          Select the BIOS language (default ENG)." << std::endl
+	  << "/n              Use NTSC video timing where supported (default PAL)." << std::endl
+	  << "/b[COLOR]       Show the grid at startup." << std::endl
+	  << "                0: Transparent. 1: Black. 2: Medium green. 3: Light green." << std::endl
+	  << "                An omitted colour selects 0. Values above 3 select 3." << std::endl
+	  << "                GRIDON supports palette indices 0 to 15 during execution." << std::endl << std::endl;
+
+	o << "Available MSX1 models" << std::endl
+	  << "Standard: 16 KiB RAM, English BIOS, PAL only." << std::endl
+	  << "SVI728: Spectravideo SVI-728 (ENG or ESP)." << std::endl
+	  << "  /w0: 64 KiB of internal RAM." << std::endl
+	  << "  /w1: 64 KiB of internal RAM plus a 64 KiB SVI-747 cartridge." << std::endl
+	  << "       128 KiB installed, accessed through the MSX slot system." << std::endl
+	  << "SONYHB10P: Sony HB-10P, 16 KiB RAM, ENG." << std::endl
+	  << "PHILIPSVG8010: Philips VG-8010, 32 KiB RAM, ENG or FRA." << std::endl
+	  << "CANONV20: Canon V-20, 64 KiB RAM, ENG." << std::endl
+	  << "Use /w0 for models without an expansion configuration." << std::endl << std::endl;
+
+	o << "Unsupported model" << std::endl
+	  << "SVI738: Spectravideo SVI-738 (MSX2), not implemented yet." << std::endl << std::endl;
+
+	o << "Peripheral IDs for /p" << std::endl
+	  << "10: Typewriter (KEY)." << std::endl
+	  << "101: Datasette with program injection (CAS)." << std::endl << std::endl;
+
+	o << "Examples" << std::endl
+	  << "/mSVI728 /w0 /iESP" << std::endl
+	  << "/mSVI728 /w1 /p101" << std::endl
+	  << "/mCANONV20 /w0 /p101" << std::endl
+	  << "/mPHILIPSVG8010 /iFRA" << std::endl
+	  << "/mSONYHB10P /b3" << std::endl << std::endl;
+
+	o << "If initialization fails, check the emulator log and BIOS directory." << std::endl;
 }
 
 // ---

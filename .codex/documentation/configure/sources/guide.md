@@ -59,7 +59,7 @@ C64EmulatorQt is optional in Emulators.sln and declares Debug and Release for bo
 
 The x64 Qt configurations set `CONFIG += no_utf8_source` in qmake and exclude `-utf-8` from the Qt compiler options passed to MSVC. MSVC uses the Windows user code page for source files without an encoding marker.
 
-The debugger uses emulators/C64EmulatorQt as the working directory for the BIOS, formatters and command reference files. It sets the matching Qt, selected SDL and RakNet runtime paths. The project copies C64Emulator_UserGuide.docx to the executable output directory so Help > User Guide can open it. When launching the executable directly from the build output, use the same working directory and make the matching Qt DLLs, the Windows platform plugin and the selected SDL and RakNet runtimes available through the usual runtime lookup. The Qt window hosts the C64 renderer and starts emulation automatically when it opens. The menu commands are still being integrated.
+The debugger uses emulators/C64EmulatorQt as the working directory for the BIOS, formatters and command reference files. It sets the matching Qt, selected SDL and RakNet runtime paths. The project copies C64Emulator_UserGuide.docx to the executable output directory so Help > User Guide can open it. When launching the executable directly from the build output, use the same working directory and make the matching Qt DLLs, the Windows platform plugin and the selected SDL and RakNet runtimes available through the usual runtime lookup. The Qt window hosts the C64 renderer and starts emulation automatically when it opens. For keyboard shortcuts, peripheral controls and debugging commands, open Help > User Guide and read Using the C64 Qt window.
 
 The C64 section of all.bat copies C64EmulatorQt.exe from exe/x86 into emulators/C64EmulatorQt and stages another copy in setups/C64. Build C64EmulatorQt in Release x86 with the same EmulatorsSDLVersion before running all.bat. The application folder receives the BIOS, formatter, command reference, user guide and printer files, the selected SDL runtime, RakNet and Qt. Prepare Qt5Core.dll, Qt5Gui.dll, Qt5Widgets.dll and platforms/qwindows.dll in ../commonlibs/Qt5Win32 using the Release x86 Qt 5.15.2 kit. The script copies qt.conf from setups/C64 and makes vc_redist.x86.exe available in the application folder. Start the staged executable with emulators/C64EmulatorQt as its working directory.
 
@@ -210,7 +210,7 @@ The C++ selector headers CORE/SDL.hpp, CORE/SDLImage.hpp, CORE/SDLGfx.hpp and CO
 
 Declare project requirements before importing SDL.props. EmulatorsSDLLink enables core linking. EmulatorsSDLLinkImage and EmulatorsSDLLinkMixer add their components only when core linking is enabled. EmulatorsSDLLinkMain adds SDL2main only for SDL2. All four link options default to false. EmulatorsSDLLinkMixer is retained for future use but is not enabled by any current project.
 
-EmulatorsSDLHeadersGfx and EmulatorsSDLHeadersTtf default to true. Keep them enabled for consumers of CORE/incs.hpp. They provide headers and validation, not linking. A header-only framework library can import the sheet without enabling SDL link options. Importing the sheet alone does not enable linking; VIC20CRTGenerator and RMSXConsole currently use that profile.
+EmulatorsSDLHeadersGfx and EmulatorsSDLHeadersTtf default to true. Keep them enabled for consumers of CORE/incs.hpp. They provide headers and validation, not linking. A header-only framework library can import the sheet without enabling SDL link options. Importing the sheet alone does not enable linking; VIC20CRTGenerator uses that profile.
 
 Preserve %(AdditionalIncludeDirectories), %(PreprocessorDefinitions), %(AdditionalLibraryDirectories) and %(AdditionalDependencies) in project-local lists. These inherited entries bring in the shared configuration. Do not reintroduce direct SDL root paths and SDL import libraries into every vcxproj.
 
@@ -262,7 +262,11 @@ SINCLAIR currently uses CORE only. Console implementation dependencies belong to
 
 Current projects no longer enable SDL_mixer linking. The six emulator variants without the final C in their names omit CONSOLE; their local console counterparts retain it. ZX81Emulator, ZX81EmulatorC, RZX81Console, ZXSpectrumEmulator, ZXSpectrumEmulatorC and RZXSpectrumConsole omit RESID. Each rule applies to Debug and Release on Win32 and x64, preserving the framework's Debug D suffix.
 
-VIC20CRTGenerator links CORE as its only internal library and does not enable SDL linking. Its VIC20 namespace belongs to local generator classes. RMSXConsole currently contains an empty main and declares no additional libraries beyond inherited toolchain inputs. Both projects retain the SDL property-sheet import and its header validation; neither import enables SDL linking by itself.
+VIC20CRTGenerator links CORE as its only internal library and does not enable SDL linking. Its VIC20 namespace belongs to local generator classes. It imports the SDL property sheet for header validation.
+
+RMSXConsole is the remote client for MSXEmulator. Build both projects with the same SDL backend, platform and configuration. RMSXConsole enables SDL and SDL_image linking through the property sheet. Its Win32 build also links MSX, TEXASINSTRUMENTS, GENERALINSTRUMENTS, FZ80, ASSEMBLER, COMMS, EMULS, CORE, CONSOLE and RakNet. Use the matching Debug or Release libraries.
+
+For distribution, build Release Win32 before running all.bat. The script copies RMSXConsole.exe from exe/x86 to monitors/RMSXConsole and setups/MSX. Start MSXEmulator.exe /o in the emulator directory. From a second command prompt, run RMSXConsole.exe in its own directory and enter REGISTERS. The default destination is 127.0.0.1:60000 and the client listens for replies on port 60001.
 
 Other existing SDL core, image, SDL2main and RakNet link choices are preserved pending a separate review of the object files brought into each executable. An unused-looking API at the entry point is insufficient evidence to remove a library: shared framework code can introduce references. The static library build-order table above is maintained separately from these linker inputs.
 
@@ -379,7 +383,7 @@ Apply the same distinction between executable, DLL location and working director
 
 | Family | Resource root in emulators | Maintained user guide |
 | --- | --- | --- |
-| C64 | C64Commons/bios | docs/C64Emulator_UserGuide.docx |
+| C64 | C64Commons/bios | docs/C64Data/C64Emulator_UserGuide.docx |
 | VIC20 | VIC20Commons | docs/VIC20Data/VIC20Emulator_UserGuide.docx |
 | C264 | C264Commons | docs/C264Data/C264Emulator_UserGuide.docx |
 | ZX80 and ZX81 | ZX81Commons | docs/ZX81Data/ZX81Emulator_UserGuide.docx |

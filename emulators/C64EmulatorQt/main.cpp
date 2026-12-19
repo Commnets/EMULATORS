@@ -60,6 +60,13 @@ int main (int argc, char* argv[])
 	// C64Emulator lets the Screen wrap that window for SDL presentation.
 	C64::C64Emulator emulator 
 		(MCHEmul::CommandLineArguments (argc, argv), nullptr, window.screenWindow ());
+	if (emulator.helpNeeded ())
+	{
+		window.showStartupHelp (emulator);
+
+		return (0);
+	}
+
 	if (!emulator || !emulator.initialize ())
 	{
 		QMessageBox::critical (&window, window.windowTitle (),

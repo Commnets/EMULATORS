@@ -1,6 +1,6 @@
 ---
 name: emulators-qt-console-builder
-description: Crea, integra y empaqueta consolas Qt para emuladores existentes de EMULATORS. Reutiliza QtConsole y adapta comandos, iconos, pantalla SDL, Visual Studio, qt.conf y el instalador de cada máquina. Úsalo al añadir una variante EmulatorQt o completar su integración y distribución.
+description: Crea, integra, documenta y empaqueta consolas Qt para emuladores existentes de EMULATORS. Reutiliza QtConsole y adapta comandos, iconos, pantalla SDL, Visual Studio, qt.conf, guía de usuario, ayuda e instalador de cada máquina. Úsalo al añadir una variante EmulatorQt o completar su integración, documentación y distribución.
 ---
 
 # Crear una consola Qt para EMULATORS
@@ -12,6 +12,7 @@ Implementa la variante Qt de una máquina existente usando la biblioteca común 
 - Revisa el ejecutable autónomo, su variante de consola, la clase `Emulator`, la ventana `Screen` y el instalador de la máquina. Localiza los modelos, opciones de arranque, dimensiones y proporción de vídeo, icono, ROM/BIOS y archivos requeridos en ejecución. Confirma los nombres de proyectos y recursos en el árbol actual.
 - Sigue la cadena efectiva de `CommandBuilder` desde la máquina hasta la familia y `StandardCommandBuilder`. Comprueba qué servicios pertenecen exclusivamente a `LocalConsole`; para los que ya proporciona `Emulator`, usa ese API en Qt. Contrasta los comandos con sus `.hlp`, sus `.fmt` y su implementación.
 - Decide qué casos cubre `QtMainWindow` con sus extensiones existentes. Extiende la biblioteca común sólo si la responsabilidad se comparte entre máquinas. Mantén en la ventana derivada las reglas del modelo, los filtros de formatos, la identificación de periféricos y los comandos específicos. Respeta las convenciones de `emulators-framework-cpp-style`.
+- Localiza la guía canónica de la máquina. Revisa sus apartados, las ayudas local y remota y el texto de arranque `/h`. Identifica las operaciones que habrá que documentar al incorporar o modificar la interfaz Qt.
 
 ## 2. Integrar la ventana y el núcleo
 
@@ -25,10 +26,21 @@ Implementa la variante Qt de una máquina existente usando la biblioteca común 
 - Usa las dimensiones y la proporción que expone la `Screen` del modelo. Reutiliza el ajuste inicial de `QtMainWindow` para llenar el widget central con el DPI del monitor y conservar el marco estándar de Windows. Al redimensionar, conserva la proporción y deja que la presentación SDL añada bandas si hacen falta. Incluye modelos con geometrías distintas cuando existan.
 - Reutiliza el filtro de entrada de QtConsole. La ventana derivada decide qué teclas y eventos de ratón acepta la máquina. Conserva los atajos de Qt, la liberación de botones y teclas al perder foco, la conversión de coordenadas del panel y la gestión de foco de los joysticks. Valida la correspondencia entre índice del mando anfitrión y puerto emulado cuando la máquina la utilice.
 
-## 3. Compilar y distribuir
+Comprueba que `/h` se atiende antes de inicializar la emulación y que la ventana llama a `showStartupHelp`. El diálogo debe obtener las opciones comunes y específicas mediante `printOutParameters` y ofrecer únicamente las que admite esa variante Qt. Documenta la invocación y el diálogo de arranque en la guía. No presupongas que existe una acción equivalente en el menú Help.
+
+## 3. Documentar la interfaz
+
+- Aplica [emulators-documentation-authoring](../emulators-documentation-authoring/SKILL.md) y su [referencia de guías Qt](../emulators-documentation-authoring/references/qt-user-guide.md). Incorpora el uso de Qt a la guía de la máquina y conserva la referencia de parámetros y comandos.
+- Documenta las funciones comunes de QtConsole y las particularidades de la máquina. Incluye modelos, entrada, periféricos, formatos, vídeo, sonido y depuración según corresponda. Usa capturas reales, ejemplos prácticos y tablas de equivalencia entre acciones gráficas y comandos.
+- Contrasta la ayuda de arranque, local y remota con la implementación. Corrige las discrepancias dentro del alcance autorizado. Comprueba que `Help > User Guide` abre la guía correcta y que `Help > Command Reference` muestra la ayuda prevista.
+- Si cambia QtConsole, identifica los emuladores que usan la función y revisa sus guías. Verifica la documentación antes de la distribución definitiva, salvo que el usuario indique otra secuencia o aplace esta etapa. Registra las comprobaciones pendientes.
+
+## 4. Compilar y distribuir
 
 Lee [proyecto, distribución y verificación](references/windows-deployment.md) al crear el proyecto, preparar `all.bat` o incluir la variante Qt en el instalador. Revisa las combinaciones Debug/Release y Win32/x64 declaradas en la solución. Distingue esas configuraciones del instalador de entrega, que corresponde únicamente al SDL seleccionado.
 
-Incluye la variante en el setup existente de la máquina y en su carpeta bajo `emulators`. Copia `qt.conf` junto al ejecutable y coloca `platforms/qwindows.dll` en la ruta que resuelve esa configuración. Conserva las rutas relativas de ROM, ayuda y demás recursos. Actualiza la documentación mantenida que resulte afectada siguiendo `emulators-documentation-authoring`. Para cambios de formateadores, usa `emulators-fmt-audit`.
+Incluye la variante en el setup existente de la máquina y en su carpeta bajo `emulators`. Copia `qt.conf` junto al ejecutable y coloca `platforms/qwindows.dll` en la ruta que resuelve esa configuración. Conserva las rutas relativas de ROM, ayuda y demás recursos. Para cambios de formateadores, usa `emulators-fmt-audit`.
 
 Prueba el ejecutable desde su carpeta de distribución y comprueba los comportamientos propios de la máquina. Cierra la entrega al verificar que el instalador del SDL seleccionado incluye el runtime del mismo backend, kit y arquitectura y que la aplicación instalada funciona. Registra las comprobaciones realizadas y las pendientes para esa entrega.
+
+Comprueba que el proyecto de Visual Studio, `all.bat` y los instaladores usan la misma guía canónica y que las copias distribuidas coinciden con el documento final verificado.

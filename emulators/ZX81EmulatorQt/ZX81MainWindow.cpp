@@ -8,6 +8,10 @@
 #include <ZX81/StdPrinter.hpp>
 #include <ZX81/ZX81.hpp>
 #include <QtCore/QFileInfo>
+#include <QtGui/QColor>
+#include <QtGui/QIcon>
+#include <QtGui/QPixmap>
+#include <QtWidgets/QComboBox>
 #include <algorithm>
 
 // ---
@@ -44,6 +48,30 @@ void ZX81::ZX81MainWindow::setMachineType (ZX81::Type type)
 		case ZX81::Type::_ZX811: setWindowTitle (tr ("ZX81 (ROM 1)")); break;
 		case ZX81::Type::_ZX812: setWindowTitle (tr ("ZX81 (ROM 2)")); break;
 		case ZX81::Type::_ZX813: setWindowTitle (tr ("ZX81 (ROM 3)")); break;
+	}
+}
+
+// ---
+void ZX81::ZX81MainWindow::fillGridColors (QComboBox& colors) const
+{
+	// Keep the ULA palette order because GRIDON uses these indices.
+	const std::pair <QString, unsigned int> palette [] =
+		{ { tr ("Black"),        0x000000 }, { tr ("White"),        0xffffff },
+		  { tr ("Red"),          0xff0000 }, { tr ("Cyan"),         0x00ffff },
+		  { tr ("Violet"),       0xff00ff }, { tr ("Green"),        0x00ff00 },
+		  { tr ("Blue"),         0x0000ff }, { tr ("Yellow"),       0xffff00 },
+		  { tr ("Light Pink"),   0xff007f }, { tr ("Purple"),       0x800080 },
+		  { tr ("Orange"),       0xffa500 }, { tr ("Dark Grey"),    0x606060 },
+		  { tr ("Light Grey"),   0x8a8a8a }, { tr ("Green Lime"),   0x32c832 },
+		  { tr ("Light Blue"),   0x00a0ff }, { tr ("Light Red"),    0xff3333 } };
+
+	QPixmap swatch (16, 16);
+	unsigned int index = 0;
+	for (const auto& color : palette)
+	{
+		swatch.fill (QColor::fromRgb (color.second));
+		colors.addItem (QIcon (swatch), color.first, index);
+		index++;
 	}
 }
 

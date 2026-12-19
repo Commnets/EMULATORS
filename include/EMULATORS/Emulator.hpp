@@ -233,10 +233,14 @@ namespace MCHEmul
 			or it was impossible to create it ort saved. 
 			The object create (if any) is "injected" into the emulation. */
 		FileData* createEmptyDataInPeripheral (const std::string& fN, int id);
-		/** To retrieve data from a peripheral into a file. 
-			Returns true when the data was sucessfully saved and false in other circunstance. */
+		/** Save the data retrieved from a connected peripheral. \n
+			An empty file name selects the mounted file and may overwrite it. \n
+			Saving fails if neither file name is available. \n
+			Saving a copy leaves the original file mounted. \n
+			Returns true if the data was saved successfully. */
 		bool saveDataFromPeripheral (const std::string& fN, int id);
-		/** To clear the peripheral data. */
+		/** Clear the cache of peripheral data files. \n
+			Returns false if no file reader has been created yet. */
 		bool clearPeripheralData ();
 		/** To disconnect the peripherals. */
 		bool disconnectPeripheral (int id);

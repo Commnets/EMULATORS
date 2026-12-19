@@ -54,7 +54,7 @@ void C264::Screen::processEvent (const MCHEmul::Event& evnt, MCHEmul::Notifier* 
 // ---
 void C264::Screen::drawAdditional ()
 {
-	if (gridColor ())
+	if (drawGrid ())
 	{
 		// The color...
 		// Only 128 are available...

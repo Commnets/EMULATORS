@@ -1,37 +1,56 @@
-#C264 series Local Console Commands
+#C264 Series Local Console Commands
 #(C) 2022 Ignacio Cea Fornies
 ?./LocalConsole.hlp
 ?./Commodore.hlp
 ;CONNECTPER ID [ATTRS...]
-To connect a peripheral. 
-Parameters:
-=> ID (mandatory): The ID of the peripheral to connect.
-=> For Printer (optional): d:[DEVICENUMBER=4|5] f:[FILENAME] p:[PRINTERTYPE=MPS801|MPS802|MPS801-PS|MPS802-PS]
-([BLUEBAND|GREENBAND|GREYBAND|WHITE], [WIDTHINCH], [HEIGHTINCH], [BORDERINCH])
-=> For Disk type 1540/1541/1570 (optional): d:[DEVICENUMBER=10|11]
+Connect a peripheral by its emulator ID.
+10 Typewriter (.key), 100 Commodore 1531 Datasette (.tap),
+101 program injection (.prg), 203 cartridge (.crt),
+205 and 206 serial printers, 215 to 218 Commodore 1541 drives (.d64).
+Use only one cassette device at a time (100 or 101).
+Device 203 reads CRT files but cartridge memory mapping is incomplete.
+For a drive, use one decimal IEC number from 8 to 11 (default 8).
+Assign a different number to each drive.
+For a printer, use D:4 or D:5 and put F:filename before P:printer-type.
+Types include MPS801, MPS802, MPS801-PS and MPS802-PS.
+Examples:
+CONNECTPER 100
+CONNECTPER 101
+CONNECTPER 215 8
+CONNECTPER 216 9
+CONNECTPER 205 D:4 F:printer.ps P:MPS801-PS
+Use POSSIBLEPERS to list devices, PERIPHERALS to inspect connections
+and DISCONNECTPERS to release them.
 ;SCREENDUMP
-To know the content of the screen.
+Read 1000 screen codes from the current TED matrix in physical RAM.
+The snapshot follows RAM aliases independently of CPU ROM overlays.
 Parameters: None.
-Notes: The data is shown in hexadecimal format (but with no symbol at the beginning).
 ;ATTRIBUTEDUMP
-To know the content of the attribute memory.
+Read 1000 attribute bytes from physical RAM. In standard text mode
+these encode color, luminance and flashing. Other modes use them differently.
 Parameters: None.
-Notes: The data is shown in hexadecimal format (but with no symbol at the beginning).
 ;BITMAPDUMP
-To know the content of the screen.
+Read 8000 bytes from the programmed TED bitmap base.
+The graphics source selected by $FF12 bit 2 can differ from the CPU view.
 Parameters: None.
-Notes: The data is shown in hexadecimal format (but with no symbol at the beginning).
-;CHARSDRAW [c1 c2 c3 ...]
-To print out the characters data.
-Parameters:
-=> None: Draw all characters.
-=> [c1 c2 c3 ...] (optional): Draw just the characters listed. From 0 to 255.
-;GRIDON COLOR [ON]
-To activate to draw a grid in the screen of the computer.
-Parameters:
-=> COLOR (mandatory): The color of the grid.
-=> [ON] (optional): To point out the position in the screen where a raster interrupts happen.
+;CHARSDRAW [c1 c2 ...]
+Draw TED character patterns by index (0 to 255), eight bytes per pattern.
+Duplicate and out-of-range indices are ignored. With no valid index the
+command draws all 256 patterns. Multicolor text also shows two-bit pairs.
+Examples:
+CHARSDRAW
+CHARSDRAW 1 2 3
+CHARSDRAW 0 32 65 255
+;GRIDON COLOR [ON|OFF]
+Show an eight-pixel grid. Use a decimal TED color from 0 to 15 at
+luminance 5. Zero draws a black grid. Values above 15 select black.
+ON marks the programmed raster interrupt line. OFF or no second
+argument clears that marker. TEDEVENTS ON temporarily hides it.
+Examples:
+GRIDON 0
+GRIDON 14 ON
+GRIDON 14 OFF
 ;GRIDOFF
-To switch off to draw a grid in the screen of the compurter.
-The command desactivates also to draw the position where the raster interrupts happen if it was activated previously.
+Hide the grid and the programmed raster line marker.
+Use TEDEVENTS OFF separately to hide the TED diagnostic events.
 Parameters: None.

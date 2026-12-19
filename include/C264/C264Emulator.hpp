@@ -40,8 +40,9 @@ namespace C264
 		  * @param argv		: The parameters in the form of Strings.\n
 		  *	The basic parameters for any C264 emulator are (apart of the ones defined by the parent: \n
 		  *	/n				: To indicate if the visualization system is NTSC. PAL by default. \n
-		  *	/b[COLOR]		: To draw a black box around the writable part of the screen. The color is optional. \n
-		  * /m[MACHINE]		: Type of machine to be emulated: C16, C116 or CP4 \n
+		  *	/b[COLOR]		: Show the grid in TED color 0 to 15. Black by default. \n
+		  * /m[MACHINE]		: Select C16, C116 or CP4. \n
+		  * /w[CONF]		: Select 16, 32 or 64 KiB on C16/C116. CP4 always has 64 KiB. \n
 		  * @param cS		: A reference to the communication system. It can be nullptr if no required.
 		  */
 		C264Emulator (const MCHEmul::CommandLineArguments& args, MCHEmul::CommunicationSystem* cS = nullptr)
@@ -63,7 +64,7 @@ namespace C264
 		/** To know the parameter related with the type of computer configuration. */
 		bool configuration () const
 							{ return (cmdlineArguments ().existsArgument (_PARAMCONFIGURATION)); }
-		inline unsigned int configurationMode () const; // Not expanded by default!
+		inline unsigned int configurationMode () const;
 
 		/** To know which is the type of computer to be emulated: 
 			0 = C16, 1 = C116, 2 = CPlus/4. */
@@ -90,20 +91,12 @@ namespace C264
 	// ---
 	inline unsigned int C264Emulator::configurationMode () const
 	{ 
-		unsigned int result = 0; // The basic by default...
+		// The Plus/4 always has 64 KiB, even when /w is omitted.
+		if (emulattedComputer () == Type::_CPLUS4)
+			return (2);
 
-		// The configuration mode allowed will depend on the type of computer emulatted!
-		if (configuration ())
-		{
-			unsigned int cfg = cmdlineArguments ().argumentAsInt (_PARAMCONFIGURATION);
-			if (emulattedComputer () == Type::_C16 || emulattedComputer () == Type::_C116)
-				// C16/116 only 0 or 1 allowed...
-				result = (cfg > 2 ? 2 : cfg); // Either 16k, 32k or 64k...
-			else // Type CPlus/4
-				result = 2; // Always 64k....
-		}
-
-		return (result);
+		unsigned int cfg = configuration () ? cmdlineArguments ().argumentAsInt (_PARAMCONFIGURATION) : 0;
+		return (cfg > 2 ? 2 : cfg);
 	}
 
 	// ---

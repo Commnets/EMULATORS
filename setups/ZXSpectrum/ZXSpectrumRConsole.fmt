@@ -71,7 +71,6 @@ COMMANDS:
 @COMMANDS@
 Keys Pressed:@KEYS@
 Motor on:@MOTOR@
-Position:@DATACOUNTER@,@ELEMENTCOUNTER@
 ->Data:
 Name:@DATANAME@ (Size:@DATASIZE@)
 @DATA?{fmter=DatasetteData,empty=no data}\n---\n@

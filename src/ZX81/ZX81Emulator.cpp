@@ -15,27 +15,48 @@ void ZX81::ZX81Emulator::printOutParameters (std::ostream& o) const
 {
 	MCHEmul::Emulator::printOutParameters (o);
 
-	o << "/n:\t\t" << "Emulation using NTSC parameters and screen size" << std::endl
-	  << "\t\tDepending on the computer type emulatted the combination might not be possible" << std::endl;
-	o << "/b[COLOR]:\t" << "Draw a dark grid in the drawable screen. Color optional" << std::endl;
-	o << "/w[CONF]:\t" << "Starts in a different memory configuration" << std::endl
-	  << "\t\tIt is is optional and, depending on the computer emulated the combination might not be possible" << std::endl;
-	o << "/m[MACHINE]:\t" << "Define the type of ROM loaded" << std::endl;
-	o << "LANGUAGES allowed under command line /i:" << std::endl << 
-		 "ENG:\tEnglish" << std::endl;
-	o << "CONFIGURATIONS allowed under command line /w:" << std::endl <<
-		 "ZX80:" << std::endl <<
-		 "The parameter will be ingnored" << std::endl <<
-		 "ZX81:" << std::endl <<
-		 "0:\tNot expanded" << std::endl <<
-		 "1:\t16K expansion" << std::endl <<
-		 "2:\t16K expansion with refresh-read capability (WRX)" << std::endl;
-	o << "MACHINE allowed under command line /m:" << std::endl << 
-		 "ZX80:\tZX80" << std::endl <<
-		 "ZX811:\tZX81 old rom version" << std::endl <<
-		 "ZX812:\tZX81 rare rom version" << std::endl <<
-		 "ZX813:\tZX81 newest rom version" << std::endl;
-	o << "Check LOG file if the emulation doesn't start as expected" << std::endl;
+	o << "Sinclair ZX80 and ZX81 configuration" << std::endl
+	  << "/mMACHINE       Select the computer model and ROM version." << std::endl
+	  << "                ZX80: 4 KiB ROM (default)." << std::endl
+	  << "                ZX811: ZX81 with ROM version 1." << std::endl
+	  << "                ZX812: ZX81 with ROM version 2." << std::endl
+	  << "                ZX813: ZX81 with ROM version 3." << std::endl
+	  << "                ZX81 models use an 8 KiB ROM." << std::endl
+	  << "                Unknown model names select ZX80." << std::endl
+	  << "/wCONF          Select the RAM configuration." << std::endl
+	  << "                ZX80 always uses 1 KiB and ignores expansion requests." << std::endl
+	  << "                ZX81 configurations:" << std::endl
+	  << "                0: 1 KiB (default)." << std::endl
+	  << "                1: 16 KiB." << std::endl
+	  << "                2: 16 KiB with WRX refresh reads." << std::endl
+	  << "                Unknown configurations select 0." << std::endl
+	  << "/iENG           English only. Select the ROM version with /m." << std::endl
+	  << "/r[YES|NO]      Has no effect. ZX80 and ZX81 have no sound device." << std::endl
+	  << "/n              Both machines use PAL." << std::endl
+	  << "                An NTSC request writes a warning to the log." << std::endl
+	  << "/b[COLOR]       Show the grid using palette index 0 to 15." << std::endl
+	  << "                An omitted colour selects black (0)." << std::endl
+	  << "                Values above 15 select 15." << std::endl << std::endl;
+
+	o << "Peripheral IDs for /p" << std::endl
+	  << "10: Typewriter." << std::endl
+	  << "100: Datasette with pulse playback and recording (.tzx)." << std::endl
+	  << "101: Program injection." << std::endl
+	  << "     ZX80: .o or .80 files." << std::endl
+	  << "     ZX81: .p, .81 or .p81 files." << std::endl
+	  << "102: ZX Printer (ZX81 only)." << std::endl
+	  << "201: Cartridge. The peripheral builder recognizes this ID," << std::endl
+	  << "     but POSSIBLEPERS does not list it." << std::endl
+	  << "Choose either 100 or 101." << std::endl << std::endl;
+
+	o << "Examples" << std::endl
+	  << "/mZX80" << std::endl
+	  << "/mZX813 /w1 /p101" << std::endl
+	  << "/mZX813 /w2" << std::endl
+	  << "/mZX813 /b14" << std::endl
+	  << "/mZX813 /w1 /p10,102" << std::endl << std::endl;
+
+	o << "If initialization fails, check the emulator log and BIOS directory." << std::endl;
 }
 
 // ---

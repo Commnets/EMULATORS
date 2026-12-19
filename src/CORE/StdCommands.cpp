@@ -703,7 +703,7 @@ void MCHEmul::ActivateDeepDebugCommand::executeImpl
 							(iId.size () == 0 || (iId.size () != 0 && iId [0] != -1)))
 							iId.emplace_back (std::atoi (prm.substr (2).c_str ()));
 						if (prm.substr (0, 2) == "M:" && 
-							(iId.size () == 0 || (iId.size () != 0 && iId [0] != -1)))
+							(mId.size () == 0 || (mId.size () != 0 && mId [0] != -1)))
 							mId.emplace_back (std::atoi (prm.substr (2).c_str ()));
 						if (prm.substr (0, 2) == "D:")
 						{
@@ -784,7 +784,8 @@ void MCHEmul::IODevicesCommand::executeImpl
 	while (existParameter (prmId))
 	{
 		ids.push_back (std::atoi (parameter (prmId).c_str ()));
-		prmId = MCHEmul::fixLenStr (std::to_string (ct++), 2, true, MCHEmul::_CEROS);
+
+		prmId = MCHEmul::fixLenStr (std::to_string (++ct), 2, true, MCHEmul::_CEROS);
 	}
 
 	MCHEmul::InfoStructure dvcs;
@@ -809,7 +810,7 @@ void MCHEmul::PeripheralsCommand::executeImpl
 	while (existParameter (prmId))
 	{
 		ids.push_back (std::atoi (parameter (prmId).c_str ()));
-		prmId = MCHEmul::fixLenStr (std::to_string (ct++), 2, true, MCHEmul::_CEROS);
+		prmId = MCHEmul::fixLenStr (std::to_string (++ct), 2, true, MCHEmul::_CEROS);
 	}
 
 	MCHEmul::InfoStructure prhsD;
