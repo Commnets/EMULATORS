@@ -75,6 +75,8 @@ No escribir sobre el asset ni sobre `docs/UserGuide.docx`. Trabajar siempre en l
 - Mantener la coherencia entre la guía, la ayuda de arranque `/h`, las ayudas locales y remotas `.hlp` y los formateadores `.fmt`. Contrastar las entradas afectadas con el registro del comando, `canBeExecuted()` y `executeImpl()`. Revisar alias, valores predeterminados, parámetros opcionales, restricciones, efectos y resultados visibles.
 - Distinguir las acciones disponibles desde Qt, la consola local, el canal remoto y la propia máquina emulada. Identificar las funciones incompletas y verificar los nombres, extensiones y parámetros de los ejemplos.
 
+- Revisar también `README.md` cuando se incorpore una máquina, interfaz, configuración o función destacada, o cambie una opción de arranque, una tecla o una ruta citada en la portada. Actualizar solo las secciones afectadas en inglés y HTML compatible con GitHub. Contrastar ejemplos y teclas con el código y las guías canónicas. Usar capturas reales con texto alternativo y comprobar los enlaces relativos, las anclas, las mayúsculas de las rutas y la disponibilidad de los recursos en Git. Mantener el detalle técnico en las guías enlazadas.
+
 ### Comprobar la cobertura por ejecutable
 
 - Construir una matriz de opciones a partir de cada punto de entrada y de sus clases base. Separar el emulador sin consola, la consola local, la interfaz Qt y el cliente remoto. Contrastar el significado de cada letra, sus valores predeterminados y el tratamiento efectivo de `/h`. En cada capítulo de parámetros incluir una entrada propia por opción aplicable, aunque ya figure en otro capítulo, ejemplo o anexo.
