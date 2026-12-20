@@ -1,7 +1,7 @@
 {
   "document": "Configure.docx",
   "language": "English",
-  "pages_including_cover": 26,
+  "pages_including_cover": 27,
   "visually_reviewed_pages": [
     1,
     2,
@@ -28,12 +28,13 @@
     23,
     24,
     25,
-    26
+    26,
+    27
   ],
   "template_sha256": "5e17d131537a43c7f893b3e9cb064ee4049fc3bf498828e9ace3163d486b822d",
-  "document_sha256": "e67c99885615915da2a990015977d587bfbcb405b1dd42add73d0ee67b34e244",
+  "document_sha256": "0846fd9e9e14bd7ac41b3bf14d89b7dc61f11408068ef862f94f15618454b0be",
   "fields_updated_with": "Microsoft Word",
   "rendered_with": "Microsoft Word PDF export and Poppler",
   "compile_or_runtime_test_performed": false,
-  "scope": "Update RMSXConsole dependencies, startup and distribution, and the C64 Qt menu reference. Review exported pages in overview and inspect amended pages separately."
+  "scope": "Preparing installed examples, manifest validation and SDL installer inputs."
 }

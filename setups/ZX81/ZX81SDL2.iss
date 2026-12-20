@@ -4,6 +4,9 @@
 
 #define MyAppName "ZX81Emulator"
 #define MyAppExeName "ZX81Emulator.exe"
+#define MyShortcutName "ZX80-ZX81 Emulator"
+#define MyAppConsoleExeName "ZX81EmulatorC.exe"
+#define MyAppQtExeName "ZX81EmulatorQt.exe"
 #define MyProductName "Community Networks ZX81Emulator"
 #define MyProductInfo "Community Networks ZX81Emulator"
 #include "..\Commons\CommonsSDL2.iss"
@@ -56,9 +59,6 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Dirs]
 
 [CustomMessages]
-
-[Icons]
-Name: "{group}\ZX80-ZX81 Emulator Qt"; Filename: "{app}\ZX81EmulatorQt.exe"; WorkingDir: "{app}"
 
 [Code]
 { Begin of code }

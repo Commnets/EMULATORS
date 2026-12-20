@@ -4,6 +4,8 @@
 
 #define MyAppName "C264Emulator"
 #define MyAppExeName "C264Emulator.exe"
+#define MyShortcutName "C264 Emulator"
+#define MyAppConsoleExeName "C264EmulatorC.exe"
 #define MyProductName "Community Networks VIC20Emulator"
 #define MyProductInfo "Community Networks VIC20Emulator"
 #include "..\Commons\CommonsSDL2.iss"
@@ -53,8 +55,6 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Dirs]
 
 [CustomMessages]
-
-[Icons]
 
 [Code]
 { Begin of code }

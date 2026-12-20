@@ -4,6 +4,8 @@
 
 #define MyAppName "VIC20Emulator"
 #define MyAppExeName "VIC20Emulator.exe"
+#define MyShortcutName "VIC20 Emulator"
+#define MyAppConsoleExeName "VIC20EmulatorC.exe"
 #define MyProductName "Community Networks VIC20Emulator"
 #define MyProductInfo "Community Networks VIC20Emulator"
 #include "..\Commons\CommonsSDL2.iss"
@@ -57,8 +59,6 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Dirs]
 
 [CustomMessages]
-
-[Icons]
 
 [Code]
 { Begin of code }

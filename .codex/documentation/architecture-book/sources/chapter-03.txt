@@ -1,0 +1,72 @@
+# Chapter 3. From an Emulator to an Emulation Framework
+How many copies of Timer A does a Commodore 64 need?
+There is one in each of its two Complex Interface Adapters. Start one timer, leave the other stopped and read them both a little later. If the second count has changed because the first timer ran, we have shared something we should have kept separate.
+Now suppose we discover an error in the way the timer loads its high byte. How many times should we have to correct the algorithm? Once seems a reasonable answer. We want two independent histories and one description of how those histories evolve.
+## 3.1. Identifying Common Responsibilities
+The first opportunity for reuse appears before we have built a second computer. In Chapter 2 we followed Timer A inside CIA 1. We can repeat the latch experiment on CIA 2 by changing the addresses through which the processor reaches the timer. The question we ask of the latch survives the move.
+@Moving the experiment from one CIA to the other|Operation¦CIA 1¦CIA 2|Set low byte¦Write $DC04¦Write $DD04|Set high byte¦Write $DC05¦Write $DD05|Force load¦Write $10 to $DC0E¦Write $10 to $DD0E|Read count¦Read $DC04, $DC05¦Read $DD04, $DD05
+Assume I/O is visible and both timers are stopped. Give the first timer $1234 and the second $5678. Force a load on each. Now change the low latch byte of the first timer and load it again. The second counter should still hold $5678. The final observation tests something that running the same test twice on a single chip could never establish.
+The timer supplies the counting rules. Each instance keeps its own values. The board decides how the processor finds it. These three responsibilities suggest three different places to look when a test fails.
+!3.2. Separating Generic and Machine-Specific Behaviour
+Move one step outwards. A timer has reached the end of its count and the chip has an enabled interrupt source. Which interrupt should the processor receive?
+There is no way to answer that question by looking at the count. Even the chip model is insufficient. We need to know where this particular chip sits on the board. On the C64, CIA 1 is connected to IRQ and CIA 2 to NMI.
+%route
+The two constructor calls below are worth reading side by side. They appear in different files. Each line shows the initialiser for the shared CIA base class.
+~Source Code   src/C64/CIA1.cpp, CIA1 constructor|: CIA (_ID, CIA1Registers::_CIA1_SUBSET, F6500::IRQInterrupt::_ID),
+~Source Code   include/C64/CIA2.hpp, CIA2 constructor|: CIA (_ID, CIA2Registers::_CIA2_SUBSET, F6500::NMIInterrupt::_ID),
+Read the arguments from left to right. The first identifies the chip in the computer. The second identifies the register region that belongs to it. The third names the interrupt to request. The spelling of _ID is identical in the two lines, but C++ looks it up in a different class each time. The values are 200 and 201.
++Where the decision is made
+The common simulation code can now use _interruptId when it asks the CPU to service a request. It never has to discover which socket it occupies. If we were to put the choice of IRQ or NMI inside the timer, a change to the wiring would require an edit to the counting algorithm.
+!3.3. Abstraction and Specialization
+Imagine writing the loop that advances a computer. The first version might call the video chip, the two interface adapters and the sound chip by name. That is easy to follow. It also means the author of the loop must know the parts list of every computer that uses it.
+What does the loop actually need from each chip? One answer is visible in the declaration of MCHEmul::Chip.
+~Source Code   include/CORE/Chip.hpp, Chip|virtual bool simulate (CPU*) = 0;
+The declaration gives the caller an operation to invoke, a processor to pass in and a result to inspect. The final zero makes the function pure virtual. A concrete chip must have an implementation, which it may inherit from a class further up the hierarchy.
++Who calls whom?
+A timer library would let our program decide when to call a timer. In EMULATORS, the computer already has a loop. A developer supplies a chip and the loop calls that chip through the agreed interface. This reversal of responsibility is often called inversion of control. It is one reason the word framework fits.
+In Computer::runComputerCycle(), a failed chip simulation sets an error and stops the normal path through the loop. The computer can handle failure without knowing whether the chip was counting pulses or generating video. The chip still has to decide what constitutes failure.
++What the declaration leaves out
+Does one call mean one clock tick? Look inside COMMODORE::CIA::simulate(). On its initial timing path the CIA records the CPU clock and returns. On subsequent calls it can work through the difference between the current clock count and the last one it processed. A call may therefore cover several cycles.
+Two implementations can have identical C++ signatures and disagree about elapsed time. A useful interface needs an account of what the caller supplies, what progress the callee makes and what the return value means. Only part of that agreement fits in the declaration.
+!3.4. Composition and Inheritance
+Look again at the four timers on our board. We can explain where they come from with a small class diagram. Start at the bottom and follow the hollow triangles upwards.
+%uml
+A C64::CIA1 object can be used where a COMMODORE::CIA is expected. In turn, the shared CIA can be used through the Chip interface. The same route is available to C64::CIA2. That is the relationship the computer relies on when it calls simulate().
+Now follow the line with the solid diamond. Each CIA contains two CIATimer objects. In the header they are ordinary data members.
+~Source Code   include/COMMODORE/CIA/CIA.hpp, CIA|CIATimer _timerA, _timerB;
+The timers come into existence with their containing chip and share its lifetime. Each CIA supplies a separate pair. A change to _timerA in the first CIA cannot change _timerA in the second merely because both members have the same name.
++Try the substitution
+Should CIATimer itself derive from Chip? In this design the CIA decides when to supply a CNT edge and when to pass Timer A’s underflow to Timer B. If the computer also advanced those timers independently, who would prevent a double count? Keeping the timers inside the CIA gives one component responsibility for that ordering.
+Inheritance lets the outer loop treat different chips alike. Composition lets the CIA keep a smaller conversation between its timers private.
+!3.5. Extensibility and Reusability
+CIA 1 and CIA 2 illustrate two ways to reuse an implementation. CIA 2 inherits the shared simulation method. CIA 1 overrides it. Here is the body of the override.
+~Source Code   src/C64/CIA1.cpp, CIA1::simulate()|bool result = COMMODORE::CIA::simulate (cpu);||_IFDEBUG debugCIA1Cycle ();||return (result);
+The qualified call selects the shared implementation. The next line provides a place for chip-specific diagnostic output. The last line preserves the result that the computer expects. Copying the timer logic into this method would make a future correction depend on somebody remembering to update both copies.
++The same processor family on two boards
+Now cross a manufacturer boundary. Open the computer constructors in src/MSX/MSX.cpp and src/ZXSpectrum/ZXSpectrum.cpp. Both machines need a Z80. The names used at the construction sites differ in one important respect.
+@Two ways to install a Z80|Computer¦Constructed type¦Relationship to the shared CPU|MSX¦FZ80::CZ80¦Uses the family implementation directly|Spectrum¦ZXSPECTRUM::CZ80¦Derives from FZ80::CZ80
+The Spectrum class records information about accesses so it can account for waits caused by contention. A delay on one access can shift the time of the next. The instruction still belongs to the Z80 family. The reason for the extra wait belongs to the environment in which this Z80 runs.
+The class header also records limits. For example, deferred port effects leave gaps in the ordering of events within an instruction. The existence of a specialist class tells us where to investigate a timing question. We still need evidence for the particular case.
++Try it yourself
+Suppose a new machine uses the same instruction set and different keyboard wiring. Before deriving another processor, find the component that answers the keyboard read. What fact about the instruction itself would the new CPU class have to know?
+!3.6. Performance and Maintainability
+A computer needs to find a particular chip when it connects the board. Later, during execution, it repeatedly visits all the chips. Choosing a representation for the first task and using it everywhere is convenient. The two tasks have quite different access patterns.
+In Computer.cpp, the constructor walks the chip collection and puts pointers to the same objects into an array called _plainChips. The simulation loop can then visit consecutive entries. The objects themselves have not been copied. A register change made through one pointer is visible when the chip is reached through the other route.
+@Two routes to the same objects|Question¦Representation¦What must stay true?|Which chip?¦Collection by ID¦Each ID finds the intended object.|Which next?¦Array of pointers¦Every entry refers to a live chip in the intended order.
+The array costs storage and work during construction. Whether it saves enough time to matter is a measurement question. A fair comparison would run the same machine and program for the same number of emulated cycles, with tracing and host pacing controlled. It would also compare the resulting machine state. Skipping a chip would make a very fast loop.
+## 3.7. Design Decisions and Architectural Trade-offs
+Imagine allowing a user to replace a chip while the machine is paused. Updating the collection alone could leave an old pointer in the array. Even replacing one pointer would leave questions about register bindings and observers. This is a design exercise, not a feature claim.
+One solution is to assemble a new computer with the replacement fitted. Another is to define a point at which execution stops, old connections are removed and every affected reference is rebuilt. The second solution can preserve more running state. It also needs a rule for what happens if the new component fails to initialise.
+A seemingly local optimisation has exposed a larger decision about the lifetime of a machine. Before adding an extension point, ask which existing assumptions it would invalidate and who would have to restore them.
+!3.8. The Design Philosophy of EMULATORS
+There is a useful way to read an unfamiliar framework. Pick a change that sounds small and follow it until you find the first piece of code that ought to care. Then look for the pieces that ought to remain untouched.
++An experiment in reading source code
+Open TESTCIA1IRQ.asm and TESTCIA2NMI.asm in the C64 test programs. Cover the filenames. Can you identify the intended adapter from the instructions alone? Start with the timer setup, then find the instruction that reads the interrupt status inside each handler.
+The first program configures registers at $DC04 and $DC05 and reads $DC0D in its handler. In the second, the setup writes to $DD04 and $DD05 and enables an interrupt source at $DD0D. The handler contains this line.
+~Source Code   TESTCIA2NMI.asm, NMIPRG1_LOOP|lda $dc0d
+With I/O visible, that instruction reads CIA 1. The setup points to CIA 2. A filename can tell us what an author set out to test. The address on the bus tells us which device actually receives the read.
+Before drawing a conclusion about the complete program, follow the interrupt path and look for any other read of $DD0D. Record the address and the value returned by each existing read. As we saw in Chapter 1, adding a diagnostic read can itself acknowledge the event. The discrepancy gives us a precise question to investigate without changing a line of the emulator.
++From one byte to a framework
+We began with a byte that turned a border red. To explain the first red pixel we needed a processor, an address map, a register and a notion of time. A second experiment gave us two timers that could show the same count and still behave differently. Now we have two whole chips that share an implementation while leading the processor to different interrupt handlers.
+The design principle that connects these examples is simple. Keep each rule where the information needed to apply it is available. Give each physical instance its own history. Make the connections visible enough that a reader can follow a single operation across them.
+In Part II we will use those connections to draw a map of EMULATORS, starting with the libraries that make up a complete application.

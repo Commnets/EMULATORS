@@ -412,6 +412,22 @@ all.bat reads EmulatorsSDLVersion directly from Directory.Build.props through MS
 
 Change the central selector, then clean and rebuild the whole solution before packaging. Reading the current configuration does not identify how existing executables were compiled. A previous build with a command-line /p:EmulatorsSDLVersion override does not change the persistent selector; ensure that the packaging query resolves the version used for the binaries being distributed.
 
+### Preparing the examples
+
+Phase 3 of all.bat prepares each machine immediately before invoking Inno Setup. To rebuild just one example folder, open a command prompt in the repository root and run the following command. It uses Windows PowerShell and leaves the installer executable unchanged.
+
+```
+setups\Commons\CopyExamples.bat C64
+```
+
+Replace C64 with VIC20, C264, ZX81, ZXSpectrum or MSX as needed. Each line in `setups/<machine>/Examples.lst` pairs a source path relative to `emulators/<machine>Programs` with its destination folder. For example, `KEY\HW.key|KEY` places HW.key in the KEY folder. Preserve the separate ZX80 and ZX81 paths because both contain HW.key.
+
+Edit the list or the machine’s `ExamplesREADME.txt` in setups. The preparation script copies the latter to `Examples\README.txt` and removes stale files from the generated tree. Keep personal work elsewhere. If a source is missing or two entries have the same destination, correct the list and rerun the command before compiling the installer.
+
+Check the staged files against the list. The six packages contain 106 examples in total, plus one README per package. C64 has 33, VIC20 and C264 have 21 each, ZX81 has 12 across both models, ZX Spectrum has 11 and MSX has 8. Both common Inno Setup scripts include the tree recursively under the application’s Examples folder. After installation, open its README and try the first exercise from the application directory.
+
+### Checking the installer inputs
+
 For a release installer, first prepare a complete Release binary and runtime set for the intended architecture. Inspect setups/<machine>/<machine>SDL2.iss or <machine>SDL3.iss and its matching setups/Commons/CommonsSDL2.iss or CommonsSDL3.iss. The common scripts select the corresponding SDL core, image, mixer, gfx and ttf DLLs and include a Win32 RakNet Release DLL and the x86 Visual C++ redistributable. Those inputs must exist and match the packaged executable.
 
 Changing EmulatorsSDLVersion does not rewrite the Inno Setup scripts or replace files in setups/Commons. Preparing the SDL3 installer inputs does not establish that the framework migration is complete or that SDL3 executables run correctly. Debug executables are development artifacts; do not assume that the release redistributable supplies their Debug C++ runtime.

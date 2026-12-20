@@ -4,6 +4,9 @@
 
 #define MyAppName "ZXSpectrumEmulator"
 #define MyAppExeName "ZXSpectrumEmulator.exe"
+#define MyShortcutName "ZX Spectrum Emulator"
+#define MyAppConsoleExeName "ZXSpectrumEmulatorC.exe"
+#define MyAppQtExeName "ZXSpectrumEmulatorQt.exe"
 #define MyProductName "Community Networks ZXSpectrumEmulator"
 #define MyProductInfo "Community Networks ZXSpectrumEmulator"
 #include "..\Commons\CommonsSDL3.iss"
@@ -55,9 +58,6 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Dirs]
 
 [CustomMessages]
-
-[Icons]
-Name: "{group}\ZXSpectrumEmulator Qt"; Filename: "{app}\ZXSpectrumEmulatorQt.exe"; WorkingDir: "{app}"
 
 [Code]
 { Begin of code }

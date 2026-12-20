@@ -659,6 +659,7 @@ COPY .\projects\CORE\*.ps .\setups\C64\ /Y
 COPY .\projects\ASSEMBLER\*.fmt .\setups\C64\ /Y
 COPY .\docs\C64Data\C64Emulator_UserGuide.docx .\setups\C64\ /Y
 COPY .\exe\x86\C64EmulatorQt.exe .\setups\C64\ /Y || exit /b 1
+CALL .\setups\Commons\CopyExamples.bat C64 || exit /b 1
 if "%SDLVERSION%"=="2" (
 	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\C64\C64SDL2.iss"
 ) else (
@@ -688,6 +689,7 @@ COPY .\projects\CORE\*.hlp .\setups\VIC20\ /Y
 COPY .\projects\CORE\*.ps .\setups\VIC20\ /Y
 COPY .\projects\ASSEMBLER\*.fmt .\setups\VIC20\ /Y
 COPY .\docs\VIC20Data\VIC20Emulator_UserGuide.docx .\setups\VIC20\ /Y
+CALL .\setups\Commons\CopyExamples.bat VIC20 || exit /b 1
 if "%SDLVERSION%"=="2" (
 	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\VIC20\VIC20SDL2.iss"
 ) else (
@@ -716,6 +718,7 @@ COPY .\projects\CORE\*.hlp .\setups\C264\ /Y
 COPY .\projects\CORE\*.ps .\setups\C264\ /Y
 COPY .\projects\ASSEMBLER\*.fmt .\setups\C264\ /Y
 COPY .\docs\C264Data\C264Emulator_UserGuide.docx .\setups\C264\ /Y
+CALL .\setups\Commons\CopyExamples.bat C264 || exit /b 1
 if "%SDLVERSION%"=="2" (
 	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\C264\C264SDL2.iss"
 ) else (
@@ -748,6 +751,7 @@ COPY .\projects\ASSEMBLER\*.fmt .\setups\ZX81\ /Y
 COPY .\projects\ZX81\ZX80SysVars.txt .\setups\ZX81\ /Y
 COPY .\projects\ZX81\ZX81SysVars.txt .\setups\ZX81\ /Y
 COPY .\docs\ZX81Data\ZX81Emulator_UserGuide.docx .\setups\ZX81\ /Y
+CALL .\setups\Commons\CopyExamples.bat ZX81 || exit /b 1
 if "%SDLVERSION%"=="2" (
 	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZX81\ZX81SDL2.iss" || exit /b 1
 ) else (
@@ -779,6 +783,7 @@ COPY .\projects\CORE\*.ps .\setups\ZXSpectrum\ /Y
 COPY .\projects\ASSEMBLER\*.fmt .\setups\ZXSpectrum\ /Y
 COPY .\projects\ZXSpectrum\ZXSpectrumSysVars.txt .\setups\ZXSpectrum\ /Y
 COPY .\docs\ZXSpectrumData\ZXSpectrumEmulator_UserGuide.docx .\setups\ZXSpectrum\ /Y
+CALL .\setups\Commons\CopyExamples.bat ZXSpectrum || exit /b 1
 if "%SDLVERSION%"=="2" (
 	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\ZXSpectrum\ZXSpectrumSDL2.iss" || exit /b 1
 ) else (
@@ -814,6 +819,7 @@ COPY .\projects\CORE\*.ps .\setups\MSX\ /Y || exit /b 1
 COPY .\projects\ASSEMBLER\*.fmt .\setups\MSX\ /Y || exit /b 1
 COPY .\projects\MSX\MSXSysVars.txt .\setups\MSX\ /Y || exit /b 1
 COPY .\docs\MSXData\MSXEmulator_UserGuide.docx .\setups\MSX\ /Y || exit /b 1
+CALL .\setups\Commons\CopyExamples.bat MSX || exit /b 1
 if "%SDLVERSION%"=="2" (
 	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\MSX\MSXSDL2.iss" || exit /b 1
 ) else (

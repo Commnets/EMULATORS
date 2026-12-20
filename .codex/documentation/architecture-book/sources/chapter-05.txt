@@ -1,0 +1,99 @@
+# Chapter 5. Fundamental Data Types
+A debugger shows the number 20. Is it a decimal count, a hexadecimal byte, the low half of an address or the position of a character on the screen? Even if we settle on hexadecimal, we still have three plausible answers.
+In the five bytes that opened this book, $20 occupies address $C003. It is the fourth byte of the program, the second byte of an instruction and the least significant byte of a destination address. Each description suggests a different operation. We can fetch it, select it from a sequence or combine it with its neighbour.
+## 5.1. Representing Binary Information
+Let us begin with a byte whose individual bits we already know. In Chapter 2, the program waiting for two pulses wrote $31 to the control register of Timer A. On paper we can split the number into two hexadecimal digits. Each digit accounts for four bits, a group often called a nibble.
+%bits
+Read the weights of the three set bits. They contribute 32, 16 and 1, giving 49 in decimal. Now read them as the CIA does. Bit 5 selects the count source, bit 4 requests a load and bit 0 starts the timer. The arithmetic explains the value. The register gives the pattern its purpose.
+## 5.2. The UByte Class
+MCHEmul::UByte keeps an unsigned char and provides operations on its eight bits. The examples in this chapter use names from MCHEmul. In C++ we write 0x31 for the value our assembly listings call $31.
+~Example Program   Change the count source|UByte control (0x31);|control.setBit (5, false);
+The result is $11. We cleared one bit without disturbing the other seven. Calling numberBitsOn() now returns two. The byte can answer that question without knowing that it will eventually reach a timer. The choice of bit 5 belongs to the code that understands the device.
+!5.3. Working with UBytes
+Return to the program in memory. Put the bytes into a UBytes object in the order in which the CPU encounters them. For the moment we want a copy of the operand of the store instruction. We can locate it without interpreting it.
+~Example Program   Extract the two operand bytes|UBytes code ({0xa9, 0x02, 0x8d, 0x20, 0xd0});|UBytes operand = code.subset (3, 2);
+The first argument is a zero-based byte index. The second is a length. The result contains $20 followed by $D0. It has no record of $C003 or of the instruction that preceded it. That is precisely what makes the same operation useful for extracting a field from a file.
++Two origins in the same object
+Now arrange the pair in order of significance, with the most significant byte first. The example below deliberately changes the order so that we can see how the two indexing operations work.
+~Example Program   A pair in order of significance|UBytes pair ({0xd0, 0x20});
+%index
+Ask for pair[0] and you receive the first byte, $D0. Ask for pair.bit(0) and you examine the rightmost bit of $20. The bit is clear. In our test, pair.bit(5) and pair.bit(15) both returned true. One belongs to the right-hand byte and the other to the left.
+In UBytes.hpp, integer division by eight tells us how many bytes to step back from the right. The remainder selects the bit inside that byte. Try position 13. It is five places into the left-hand byte. The value $D0 has that bit clear.
++Check the range before taking a slice
+For the five-byte program, a two-byte operand fits at index 3. It cannot fit at index 4. The implementation constructs a range of vector iterators. Check that the start is within the sequence and the requested length fits in the remaining bytes before calling subset() on input of uncertain length.
+!5.4. Unsigned Integers and Arithmetic
+What follows $FF? Somebody counting bytes in a file might answer $100. Somebody incrementing an eight-bit register will see $00. Both answers describe the same addition. They disagree about how much room we have for the result.
+UInt gives a sequence of bytes an arithmetic interpretation. For the following experiment, construct each operand from one UByte so that the width is explicit. The incoming carry defaults to zero.
+~Example Program   Add at a width of one byte|UInt left {UByte (0x7f)};|UInt sum = left.add (UInt (UByte (1)));
+The value returned by sum.asUnsignedInt() is 128. That fits in eight unsigned bits, so carry() is false. Yet overflow() is true. To understand why, read the very same bits as a signed two’s complement quantity. Adding one to 127 has crossed the largest positive value that fits. The retained pattern, $80, represents −128 under that interpretation.
+@Binary addition with eight-bit operands and no incoming carry|Operands¦Stored byte¦Carry and overflow|$7F + $01¦$80¦Carry 0, overflow 1|$FF + $01¦$00¦Carry 1, overflow 0|$80 + $80¦$00¦Carry 1, overflow 1
+The last two additions leave exactly the same byte. If we keep only that byte, we cannot recover the overflow flag. A debugger that wants to explain the result needs the inputs or the flags recorded at the time of the operation.
++Inside the Framework
+In src/CORE/UInt.cpp, BinaryFormatManager::add() asks the byte sequence to perform bitAdding(). It receives the carry and overflow separately and saves both in the result. A processor implementation can then decide which flags an instruction should change.
+That last decision matters. Two instructions might calculate the same number while having different effects on the status register. The arithmetic helper knows how to add. The instruction knows what the programmer should be allowed to observe afterwards.
+!5.5. Representing Addresses
+The next byte after $FF might live at $00 or at $0100. This time the question concerns the width of an address. The number of digits needed to print the current position tells us very little about the size of the address space.
+~Example Program   The last location in a 16-bit space|Address last (2, 0xffff);|Address first = last.next (1);
+The first constructor argument is a size in bytes. Here the address occupies two bytes. Adding one takes us back to $0000. The object named last still holds $FFFF. Its next() method returns another address.
+@One step forward at two different address widths|Width in bytes¦Starting value¦Result of next (1)|1¦$FF¦$00|2¦$00FF¦$0100|2¦$FFFF¦$0000
+The first two rows begin with the same numerical value. At $00FF the low byte rolls over and the high byte increases. On the first row there is nowhere for that extra bit to go. A conversion that keeps only the numerical value can lose the information that distinguishes these two cases.
++An address still needs a reader
+Take the two-byte address $D020. We can calculate its successor without constructing a C64. To discover the effect of writing there, we must supply a memory view and a configuration. With I/O visible the write can reach the VIC-II. With RAM selected it can change an ordinary storage location.
+This separation gives us a practical debugging technique. First check whether the processor computed the intended destination. Only then ask which region received the transaction. An incorrectly assembled address and a correctly assembled address in the wrong memory configuration can produce the same blue border.
++Try it yourself
+Write down the two addresses that follow $FFFE in a 16-bit space. Repeat with a three-byte address starting at $00FFFE. The first step looks the same if you ignore leading zeroes. The second step tells you why the width deserved to travel with the value.
+!5.6. Endianness
+We left the operand of STA in a UBytes object containing $20 and $D0. The processor fetches the low byte first. A reader looking at the printed address expects to see the high byte first. Which piece of code should put them in the right order?
+%order
+In the constructor below, false is the argument named bE in Address.hpp. It tells the constructor that the incoming sequence is little-endian. The first byte contributes $20. The second contributes $D0 multiplied by 256. Together they give $D020.
+~Example Program   Decode the operand from section 5.3|Address target (operand, false);
+If we omit the second argument, the default is true. The same bytes then produce $20D0. That is a perfectly ordinary address. There is no reason for a memory access to fail, so the mistake may first appear as an unexpected change in RAM.
++The double reversal
+There is another route to $20D0. Reverse the operand explicitly and then pass false to the constructor. The first operation has already put $D0 first. The second gives that byte the lower weight. In the small test used for this chapter, both mistakes produced the same wrong destination.
+The conversion back to bytes deserves equal care. Address::bytes() emits the most significant byte first. If you are reconstructing the operand in the instruction stream, reverse that pair for the 6510. Leave the opcode where it was.
+One useful test is to decode an operand and write it back. Compare the reconstructed bytes with the original pair and also check the intermediate address against $D020. A reader and a writer with complementary mistakes can pass a round trip while agreeing on the wrong address.
+!5.7. Bit Manipulation
+A shift can send information beyond the edge of a byte. A processor may need that bit for the next operation. To see the two directions of travel, put a one at each end of a byte and supply a one as the incoming carry.
+~Example Program   One left shift through carry|UByte x (0x81);|bool out = x.shiftLeftC (true);
+%shift
+The old bit 7 leaves the byte. The old bit 0 moves into position 1. The incoming carry fills position 0. After the call, x holds $03 and out is true. The return value describes the bit that left. The object itself contains the new pattern.
++An operator worth reading twice
+In ordinary C++ arithmetic, an expression such as n << 1 can be evaluated without changing n. Look at the corresponding overload in include/CORE/UByte.hpp.
+~Source Code   UByte.hpp, left shift operator|UByte& operator << (size_t p)|    { return (shiftLeft (p)); }
+The function delegates to shiftLeft() and returns a reference. The shift changes the object. If a trace routine evaluates this expression on a live register byte merely to show the reader a shifted value, the act of observing the machine can alter it.
+For a diagnostic display, take a copy first. For an emulated instruction, decide whether the outgoing bit is needed before choosing the operation. The method that returns the carry gives the caller information that the ordinary shift discards.
++Try it yourself
+Repeat the first example with false as the incoming carry. Which result changes? The old high bit is still one. The new low bit is now zero, so the stored byte should be $02. This isolates the input to the shift from its output.
+!5.8. Conversions and Representations
+The debugger and the assembler often appear to perform opposite jobs. One takes a value and writes text. The other reads text and constructs a value. In practice, the reader may need information that the writer left out.
+@Four results from UByte::asString() for the byte $D0|Output format¦Text returned¦What it makes easy to see|_BINARY¦11010000¦Individual bit positions|_DECIMAL¦208¦An unsigned quantity|_OCTAL¦320¦Groups of three bits|_HEXA¦d0¦Two four-bit groups
+The hexadecimal string contains no dollar sign. A minimum width of two gives 02 for the byte $02. That padding matters in a dump. Without padding or separators, both 02 10 and 21 00 would appear as 210. We could no longer reconstruct the original pair.
++Changing the interpretation
+Formatting $42 as decimal gives 66. Treat its two nibbles as packed binary-coded decimal and they describe the decimal digits 4 and 2. In the following example the format belongs to the UInt object itself.
+~Example Program   Interpret two packed decimal digits|UInt bcd (UByte (0x42), UInt::_PACKAGEDBCD);
+The test returned 42 from bcd.asUnsignedInt(). We changed the rule used to interpret the bits before asking for a number. Changing only the output base of the ordinary binary value would still leave us with sixty-six.
++From the Debugger
+We found a small surprise while capturing the output of the C++ examples. Streaming the two-byte Address for $D020 produced five characters. Their hexadecimal codes were 64 30 00 32 30. Between the text d0 and the text 20 sat a zero byte.
+Address.hpp passes a null character as the separator. UBytes::asString() appends that separator between successive bytes. A length-aware string can keep all five characters. A consumer that treats the first zero as the end of a C string may show only d0. If an address appears truncated, inspect the output bytes before suspecting the processor.
+!5.9. Data and Memory Blocks
+A file containing A9 02 8D 20 D0 tells us what to load. Where should it go? A DataMemoryBlock associates a sequence of bytes with a starting address. The class lives in include/CORE/DtMemoryBlock.hpp. It also provides a name and a collection of attributes.
+~Example Program   Place the sequence from section 5.3|DataMemoryBlock block (Address (2, 0xc000), code.bytes ());
+%block
+The block has size five. Its first byte occupies $C000 and its last occupies $C004. A call to endAddress() returns $C005. If we place another block at that address, the two blocks meet without sharing a byte.
+~Source Code   DtMemoryBlock.hpp, endAddress()|Address endAddress () const|    { return (startAddress () + size ()); }
+The expression is short enough to conceal an important detail. Addition takes place in the address space we chose. A two-byte block beginning at $FFFF in a 16-bit space has a calculated end address of $0001. Comparing the start and end as ordinary unsigned numbers would suggest that the end came first.
++Count the bytes
+To visit the positions described by a block, use offsets from zero up to, but excluding, its size. Compute each position from the start address. That method also describes an empty block naturally. Deciding whether a particular loader permits a block to cross the boundary is a separate policy question.
+Now the distinction in Chapter 4 becomes concrete. The assembler can hand the emulator several addressed blocks. Two blocks at $C000 and $D000 need no invented filler between them. Concatenating their contents would erase the gap and move the second block into the wrong place.
+!5.10. Abstraction Costs in Critical Execution Paths
+Suppose a trace routine wants the low byte of every address the CPU visits. One implementation asks for the last element of the byte sequence. Another asks for the numerical value and masks off all but its low eight bits. How much work is hidden behind the first request?
+Start with the return types. Three classes in this chapter offer an operation called bytes(). The same spelling makes them easy to discover. It also makes it easy to assume that they have the same cost.
+@What a call to bytes() gives the caller|Object¦Return form¦Work visible in the source|UBytes¦Const reference¦Exposes the existing vector|DataMemoryBlock¦Const reference¦Exposes the block’s vector|Address¦Vector by value¦Builds a sequence from the address
+A reference to an existing vector is useful while its owner remains alive and the data remains valid. A copy can be the right choice if a trace record has to survive changes to the machine. Decide how long the result must live before trying to eliminate a copy.
++An experiment in measurement
+Choose a fixed sequence of two-byte addresses. Include $00FF, $0100, $D020 and $FFFF. Compare the last byte returned by bytes() with value() masked by 0xFF. Verify every result before timing either version. Keep formatting and file output outside the measured loop and use the accumulated result so the compiler has a reason to do the work.
+The source shows that one path constructs a vector. It does not tell us how much time an optimised executable will spend there. The examples for this chapter were checked in a 32-bit Debug build. They establish the values discussed here. They supply no performance figures.
++Back to the motherboard
+We can now name all the pieces of the original store. A UByte carries $02. A UBytes sequence preserves the instruction. An Address identifies $D020. A DataMemoryBlock tells the loader where the program belongs. None of these objects can turn the border red on its own.
+The next chapter brings them to the motherboard. We will ask what a component must know about its neighbours before it can take part in a running computer.
+

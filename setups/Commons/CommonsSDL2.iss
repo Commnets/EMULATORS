@@ -41,6 +41,7 @@ PrivilegesRequired=admin
 UsedUserAreasWarning=no
 
 [Files]
+Source: "Examples\*"; DestDir: "{app}\Examples"; Flags: ignoreversion recursesubdirs
 Source: "..\Commons\LICENSE.rtf"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\Commons\vc_redist.x86.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\..\commonlibs\SDL2.dll"; DestDir: "{app}"; Flags: ignoreversion
@@ -52,14 +53,26 @@ Source: "..\..\..\commonlibs\RakNet_VS2008_DLL_Release_Win32.dll"; DestDir: "{ap
 
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:DesktopShortcut,{#MyShortcutName}}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "consoleicon"; Description: "{cm:DesktopShortcut,{#MyShortcutName} Console}"; GroupDescription: "{cm:AdditionalIcons}"
+#ifdef MyAppQtExeName
+Name: "qticon"; Description: "{cm:DesktopShortcut,{#MyShortcutName} Qt}"; GroupDescription: "{cm:AdditionalIcons}"
+#endif
 Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{#MyShortcutName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
+Name: "{group}\{#MyShortcutName} Console"; Filename: "{app}\{#MyAppConsoleExeName}"; WorkingDir: "{app}"
+#ifdef MyAppQtExeName
+Name: "{group}\{#MyShortcutName} Qt"; Filename: "{app}\{#MyAppQtExeName}"; WorkingDir: "{app}"
+#endif
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
-Name: "{userappdata}\Microsoft\Internet Explorer\Quick Launch\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: quicklaunchicon
+Name: "{commondesktop}\{#MyShortcutName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{commondesktop}\{#MyShortcutName} Console"; Filename: "{app}\{#MyAppConsoleExeName}"; WorkingDir: "{app}"; Tasks: consoleicon
+#ifdef MyAppQtExeName
+Name: "{commondesktop}\{#MyShortcutName} Qt"; Filename: "{app}\{#MyAppQtExeName}"; WorkingDir: "{app}"; Tasks: qticon
+#endif
+Name: "{userappdata}\Microsoft\Internet Explorer\Quick Launch\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: quicklaunchicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Flags: nowait postinstall skipifsilent; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"
@@ -68,6 +81,8 @@ Filename: "{app}\vc_redist.x86.exe"; WorkingDir: "{app}"; Flags: postinstall ski
 [Dirs]
 
 [CustomMessages]
+english.DesktopShortcut=Create a desktop shortcut for %1
+spanish.DesktopShortcut=Crear un acceso directo en el escritorio para %1
 english.windowLicensePageTitle=License file
 spanish.windowLicensePageTitle=Fichero de licencias
 english.windowLicensePageSubtitle=Where is the license file?

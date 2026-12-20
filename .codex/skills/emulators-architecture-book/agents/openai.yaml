@@ -1,0 +1,4 @@
+interface:
+  display_name: "Libro de arquitectura de EMULATORS"
+  short_description: "Redacta y mantiene el libro en Word con plantilla ARGOS"
+  default_prompt: "Usa $emulators-architecture-book para continuar la siguiente entrega del libro en inglés y actualizar el Word acumulativo."

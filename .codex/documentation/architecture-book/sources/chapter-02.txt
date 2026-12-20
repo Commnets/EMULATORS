@@ -1,0 +1,71 @@
+# Chapter 2. Thinking in Hardware
+A Commodore 64 is sitting on a workbench with a yellow border around the screen. A short program is running. You can leave it there all afternoon and the border will stay yellow. Connect a signal generator to one input and send two pulses. The border turns green.
+Which instruction made the computer wait all afternoon?
+You can read every line of the program without finding a delay of that length. The processor has been busy all along. The part that waited was a counter, and the programmer chose what it should count.
+## 2.1. Computers as Networks of Components
+The program is TESTCIA1TIMERCNT.asm, one of the C64 tests in EMULATORS. Its comments describe an experiment we can follow on paper. The processor sets up Timer A in the first Complex Interface Adapter, CIA 1. It then reads the timer and checks a flag until the flag is set. Only then does it ask the VIC-II to change the border.
+%network
++Follow the two paths
+Begin at the left of the diagram. A change at the CNT input can advance the timer without the processor issuing a command. Now start at the right. To change the border, the processor must learn about the timer event and write to the video chip. The flag between those paths lets the two sides work at different speeds.
+Imagine removing the connection from the signal generator. The CPU can still execute instructions, the video chip can still refresh the display and the timer can still answer a read. Only one kind of progress has become impossible. That is a useful diagnostic question to ask of any emulator. When a program appears to have stopped, which component is actually waiting, and what could wake it?
+!2.2. Processors and Instructions
+Here is the waiting loop. The labels in the original source give the addresses names. Keep an eye on the accumulator. It does two unrelated jobs on every trip round the loop.
+~Source Code   TESTCIA1TIMERCNT.asm, CNT_WAIT|CNT_WAIT:   lda CIA1TALO|            sta SCREENBASE + 1|            lda CIA1ICR|            and #$01|            beq CNT_WAIT
+The first load reads the low byte of Timer A. The store leaves a copy in screen memory. The next load replaces the accumulator with the interrupt status. AND keeps just bit 0. If that bit was clear, the result is zero and BEQ takes us back to the beginning.
+Imagine a pulse arriving between the two loads. The screen may record the count from before the pulse while the branch takes its decision from the status after it. Both instructions can be correct. The two observations belong to different instants.
+## 2.3. Memory and Address Spaces
+The processor reaches the timer through its ordinary address space. With I/O visible on the C64, CIA 1 starts at $DC00. Adding four gives $DC04. Which byte lives there?
+@CIA 1 as seen by the processor|Address¦Read¦Write|$DC04¦Counter low byte¦Reload latch low byte|$DC05¦Counter high byte¦Reload latch high byte|$DC0D¦Pending events¦Change interrupt masks|$DC0E¦Control register A¦Configure Timer A
+Each row is a pair of operations. The two columns for $DC04 describe different pieces of state. Software can prepare a new starting value while the counter continues to run. The same address serves both purposes because the processor also tells the chip which way the data is travelling.
+This difference matters when designing a memory interface. A reference to a byte would let the caller replace whatever it had just read. Separate read and write operations give the device a chance to interpret each request.
+!2.4. Buses and Electrical Signals
+Consider a store of $31 to $DC0E. On paper we can describe it in one line. On the board, several groups of signals must agree. Address lines identify the destination. Data lines carry $31. A control line indicates a write. Decoding the address in the current memory configuration selects CIA 1. The chip uses the low address bits to select its control register.
+On a read, the processor still supplies the address, but the selected device supplies the data. A diagram that shows only an arrow from the CPU to the CIA loses this change of direction. A diagram that shows only the eight data lines loses the reason those bits matter.
++What does a wire remember?
+For the CNT input we need one signal. Draw its level at six successive observation points. Suppose the first observation establishes a low starting level. The next five give us enough information to identify two rising edges.
+%wave
+At observations 2 and 3 the line is high. Only observation 2 follows a low level. Counting every high observation would make the result depend on the width of the pulse. A program that counted passing objects with a light sensor would count a slow object several times.
+The distinction is visible in the framework. In Pulse::set(), the previous value is still available when the new one arrives. The implementation can therefore tell a rise from a fall. Wire::setValue() uses the result to notify observers when the level changes.
+Those classes illustrate the general idea. The CIA has its own input handling. In CIA::processEvent(), the chip compares the incoming CNT value with the level it remembers and records pending edges. That extra step lets an input change survive until the timer has an opportunity to use it.
+!2.5. Clocks and Synchronization
+How long is one tick? For the processor we might answer in fractions of a second. For our timer we cannot answer until somebody tells us when the signal generator will produce its next edge.
+The test writes $31 to control register A. Written in binary, that byte is 00110001. Reading the three set bits from right to left gives a compact description of the experiment.
+@The three set bits in $31|Bit¦Meaning¦Effect in this experiment|0¦Start¦Enable Timer A|4¦Force load¦Copy the latch into the counter|5¦Select CNT¦Count rising edges on CNT
+The test loads $0002 before it starts Timer A. In CIATimer::simulate(), the first rising edge takes the count from two to one. The second triggers underflow, sets the pending flag and reloads two. If the CPU misses the intermediate count, it can read two both times. The flag is the evidence that a complete countdown took place.
+Change $31 to $11. We have cleared bit 5 and left the load and start commands intact. Timer A now counts processor cycles. The same waiting loop has acquired a different relationship with time. Disconnecting the signal generator will no longer keep the border yellow.
++Timing Matters
+An emulator has to translate an arrival in one time domain into an observation in another. Suppose a low input goes high and then low again between two calls to the timer. A comparison of the two end levels says that nothing happened. A record of the rising edge says that one count is due.
+In CIA.cpp the rising and falling events have separate pending counts. When the CIA catches up with processor time, consumeCNTRisingEdge() takes at most one pending rise for each simulated cycle. Holding the line high creates no extra rises. Two rises waiting in the queue can be consumed on successive cycles.
+This choice preserves a count that a single Boolean could lose. It also has a limit. Two event counts alone cannot tell us the exact time of each transition. If another device needs to distinguish two histories with the same counts, we must decide what extra timing information to retain. The answer depends on what that device can observe.
+!2.6. Registers, Latches and State Machines
+Return to the question about $DC04. How can we tell whether an emulator keeps the reload value separate from the live count? The test TESTCIA1TIMERLATCH.asm gives us a particularly clean experiment.
+Start with the timer stopped. Write $00 to the low byte and $08 to the high byte. The high-byte write while stopped loads the counter. Start the timer in processor-cycle mode and, while it runs, write $34 to the low byte and $12 to the high byte. Then stop it again.
+@What the two values should tell us|Step¦Reload latch¦Live counter|Set up¦$0800¦$0800|Run¦$0800¦Counting down|Rewrite¦$1234¦Still on the original count|Stop¦$1234¦Frozen at its last count|Force load¦$1234¦$1234
+There is a reason for choosing $1234. It is larger than $0800. A short countdown from $0800 cannot reach it by decrementing. If we find $1234 in the stopped counter before the explicit load, it is easy to spot the unwanted copy. The test saves the observed bytes at $0401 and $0402 so that we can examine them afterwards.
++The same input in two states
+%state
+The diagram leaves out the count source and underflow behaviour to isolate one decision. A high-byte write changes the latch in either state. In the stopped state it also copies the latch to the counter. We can now specify a test by naming a starting state, an input and the state we expect to observe afterwards.
+A latch here means the timer’s retained reload value. In the implementation it is a member called _initialValue. A hardware term tells us what must be remembered. We still have to decide how to represent it in C++.
+!2.7. Interrupts and External Events
+Our yellow border changes colour in response to an external event. Yet one of the first instructions in the test is SEI, which masks ordinary IRQs at the processor. The program also clears the CIA interrupt masks. Why does it still work?
+A timer can record that something happened even when it has no permission to interrupt the processor. The waiting loop asks for that information explicitly. This is polling. Enabling the appropriate interrupt source would give the chip another way to attract the processor’s attention.
++Three questions about one event
+Did the timer reach its terminal count? The timer can set a pending flag. Is the source enabled? The CIA uses its mask when deciding whether to request service. Can the CPU take an IRQ now? That depends on the processor’s own state and when it recognises the request.
+The program needs only the first answer. Reading $DC0D obtains the pending flags and acknowledges them. The AND instruction then examines a copy in the accumulator. Clearing the flag inside the CIA cannot reach back into the CPU and change the byte it has already received.
+## 2.8. Concurrent Hardware in a Sequential Program
+Now give Timer B a job. Configure it to count underflows of Timer A. Both timers belong to the same chip. In the model, one call can compute an event that another call needs during the very same simulated cycle.
+~Source Code   CIA.cpp, inside CIA::simulate()|CIATimer::CycleResult timerAResult =|    _timerA.simulate (true, CNTRisingEdge, false, _CNTPin);|CIATimer::CycleResult timerBResult = _timerB|    .simulate (true, CNTRisingEdge, timerAResult._underflow, _CNTPin);
+The CIA keeps the result of the first call. It passes timerAResult._underflow into Timer B’s simulation. Reverse the calls without changing how the event is delivered and B can miss the new result or use an old one.
+This is a dependency between two calculations. It does not imply that Timer B has to wait an extra hardware cycle. The host needs an order in which to evaluate the model. The target needs both observations assigned to the correct instant.
+!2.9. Translating Hardware Concepts into C++
+Let us design the smallest part of the timer that can explain the latch experiment. Start with a question about the future. Could two stopped timers show the same count now and respond differently to the next force load?
+Yes. Give both counters the value $0040. Write $34 to the low latch byte of one and $56 to the other, leaving the high latch byte at zero. Both counters still read $0040. Force a load and they diverge. Any model that had saved only the visible counter would have lost the information needed to answer the second question.
++Inside the Framework
+In CIATimer.hpp the two values are unsigned short members. The operation that connects them is short enough to read in full.
+~Source Code   CIATimer.hpp, forceLoad()|void forceLoad ()|    { _currentValue = _initialValue; }
+The interesting design decision is where to call it. In CIATimer.cpp, setLatchHigh() updates the high half of _initialValue and then checks whether the timer is enabled. In CIARegisters.cpp, a write with bit 4 set in the control register requests the same operation directly. Two distinct causes share one implementation of the transfer.
++Try it yourself
+Write down the two values after every step in the latch experiment. Repeat it with the stop command moved just before the high-byte write. The low byte has already been prepared. This time the high-byte write completes $1234 while the timer is stopped, so the counter should contain $1234 even before the explicit force load.
+Now return to the yellow border. We know where the program spends its time, where the edge is remembered, which read acknowledges the flag and which store makes the result visible. We can also explain why changing one bit in a control register removes the need for the signal generator.
+When we build a second computer, some of these decisions will survive intact. Others belong to the wiring of this particular board. Choosing which ones to share is the first step towards an emulation framework.
+

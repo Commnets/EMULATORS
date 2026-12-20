@@ -4,6 +4,9 @@
 
 #define MyAppName "MSXEmulator"
 #define MyAppExeName "MSXEmulator.exe"
+#define MyShortcutName "MSX Emulator"
+#define MyAppConsoleExeName "MSXEmulatorC.exe"
+#define MyAppQtExeName "MSXEmulatorQt.exe"
 #define MyProductName "Community Networks MSXEmulator"
 #define MyProductInfo "Community Networks MSXEmulator"
 #include "..\Commons\CommonsSDL3.iss"
@@ -61,9 +64,6 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Dirs]
 
 [CustomMessages]
-
-[Icons]
-Name: "{group}\MSXEmulator Qt"; Filename: "{app}\MSXEmulatorQt.exe"; WorkingDir: "{app}"
 
 [Code]
 { Begin of code }

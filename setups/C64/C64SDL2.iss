@@ -4,6 +4,9 @@
 
 #define MyAppName "C64Emulator"
 #define MyAppExeName "C64Emulator.exe"
+#define MyShortcutName "C64 Emulator"
+#define MyAppConsoleExeName "C64EmulatorC.exe"
+#define MyAppQtExeName "C64EmulatorQt.exe"
 #define MyProductName "Community Networks C64Emulator"
 #define MyProductInfo "Community Networks C64Emulator"
 #include "..\Commons\CommonsSDL2.iss"
@@ -62,9 +65,6 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Dirs]
 
 [CustomMessages]
-
-[Icons]
-Name: "{group}\C64Emulator Qt"; Filename: "{app}\C64EmulatorQt.exe"; WorkingDir: "{app}"
 
 [Code]
 { Begin of code }

@@ -1,0 +1,84 @@
+# Chapter 4. A Bird's-Eye View of EMULATORS
+There are two files called C64Emulator.cpp. Open one and you will find the entry point of a program. Open the other and you will find code that can be used by several programs. Which one would you change if the Commodore 64 ran perfectly from a console but failed to start in a Qt window?
+Keep that question in mind as we explore the repository. We will need three maps. One shows where responsibilities live. Another shows which objects call one another. The third tells the build system which pieces to put into an executable. The same names appear on all three maps, often in different places.
+## 4.1. The Overall Architecture
+Start with the program we used to turn the border red. Someone has to accept the source text, translate it into bytes and place those bytes in memory. Someone must also choose a processor, connect it to the video chip and arrange for the clock to advance. Only the second group of tasks belongs to the computer we are reproducing.
+%map
+Read the diagram from the top. Pick an application, follow it down to the emulator and then to the computer it controls. At the bottom are the parts from which that computer is built. The assembler enters from the side because a program can also arrive as a binary file.
+This is a map of responsibilities. A rectangle can span several projects, and a single project can contribute to more than one rectangle. We will see both cases before we return to our two files.
+!4.2. The CORE Library
+Imagine pausing the C64 and asking for the address of the next instruction. Now ask the same question of a ZX Spectrum. The two processors encode their instructions differently, yet a debugger can begin both enquiries in the same way. It needs a computer, the CPU attached to it and that processor’s program counter.
+These are good starting points in include/CORE. The directory brings together several kinds of code that we tend to meet at different times when reading an emulator.
+@Four ways into CORE|Question¦Start in¦Look for|What is a byte?¦UByte.hpp¦The value and its individual bits|Who sees it?¦Memory.hpp¦The active view and its regions|Who uses it?¦CPU.hpp¦Processor state and execution|Who advances time?¦Computer.hpp¦Coordination of CPU and chips
+A useful habit is to read a declaration with a specific caller in mind. In Computer.hpp, find the operation that gives access to the CPU. Then look for the code that uses it to fetch the program counter. This tells us what a caller can learn before it knows the processor family.
+## 4.3. Processor Families
+The paths for our two machines now diverge. In F6500, C6500 derives from MCHEmul::CPU and C6510 derives from C6500. In FZ80, CZ80 derives from MCHEmul::CPU. The shared type gives the computer a way to work with either processor. The family supplies the vocabulary of instructions the program can use.
+Consider the byte $A9. In the 6500 instruction definitions we can find it beside the immediate form of LDA. To understand what that byte means in a Z80 program we must begin again in FZ80. The number survived the move. Its interpretation belonged to the processor.
+This gives us a practical rule for navigating the source. If the question concerns how a program counter is exposed, begin in CORE. If it concerns how far the counter should advance after a particular opcode, take the instruction bytes to the family that decoded them.
+!4.4. Hardware Manufacturer Libraries
+Look for the implementation of a C64 border write in src/C64. You can find the memory map there, but a search restricted to that directory will miss the code that divides a horizontal span into two colours. We saw that code in src/COMMODORE/VICII.
+The repository groups a number of device models by manufacturer. Their names give us another route into a machine. In the MSX code, for example, the names of two small classes lead directly to the video and sound implementations.
+@Following an MSX interface to a device model|MSX header¦Adapter¦Device namespace|VDP.hpp¦VDP_TMS99xxFamily¦TEXASINSTRUMENTS|PSG.hpp¦PSG_AY38910¦GENERALINSTRUMENTS
+In include/MSX/PSG.hpp the adapter holds a pointer to an AY38910. It forwards a register read to readRegister() and an inspection to peekRegister(). The distinction we encountered in the CIA debugger example survives the journey through the adapter. A caller has a way to say which operation it intends.
+## 4.5. Computer-Specific Libraries
+To find out which devices actually meet on a motherboard, turn back to the computer library. In src/C64/C64.cpp, the Commodore64 constructor supplies a C6510 and a C64 memory object. Further down, the code that builds the collection of chips selects a PAL or NTSC version of the VIC-II.
+That selection is a useful landmark. If a PAL machine has been requested and an NTSC chip appears, start by tracing the choice through the C64 code. If the expected chip is present and the raster still wraps at the wrong line, follow the selected object into the video implementation.
++Inside the Framework
+The name COMMODORE appears in both a chip path and a computer hierarchy. The library contains a Computer class as well as devices. Manufacturer names provide a useful index, but the declarations tell us whether we have found a device, a shared computer base or an adapter for a particular model.
+!4.6. The Emulation Layer
+The distinction between Emulator and Computer becomes much easier to see when we put their inheritance trees next to one another. Follow either column upwards to find a more general interface. Move across the bottom to see the choice of machine made by the C64 emulator.
+%classes
+The dashed arrow represents creation. In include/C64/C64Emulator.hpp, createComputer() constructs a Commodore64 using choices that include the video standard, sound implementation and language. The application can supply those choices before the machine exists.
++When does the computer appear?
+The shared declaration in include/EMULATORS/Emulator.hpp gives us a clue. Here is the body of the const overload of computer().
+~Source Code   Emulator.hpp, computer()|{ return (_computer == nullptr) ? (_computer = createComputer ()) : _computer; }
+On a successful first request, the accessor stores the pointer returned by the factory. A second request returns the stored pointer. The two callers can therefore reach the same running machine. The const qualifier on the accessor gives little indication that the first call may involve constructing an entire computer.
+This matters when tracing startup. A breakpoint in the constructor tells you when the computer comes into existence. A breakpoint in initialize() answers a different question about preparing it to run. Inspect the call stack at the first breakpoint to discover which request caused construction.
+!4.7. The Assembler
+Return to the first two instructions of the book. Suppose they are part of an assembly source file with an origin of $C000. Where does a line such as STA $D020 cease to be text? At what point does it change the colour of the border?
+These moments can be separated by as much time as the user wishes. A program can be assembled and loaded into a stopped machine. Its store instruction is then present in memory, waiting for the CPU to reach it.
+%assembly
+In src/EMULATORS/Emulator.cpp, createParser() supplies the parser with the computer’s CPU and a character converter. The target matters even before a single instruction has run. The parser needs to work with the instruction vocabulary chosen for this computer.
++What crosses the boundary?
+The compile() operation returns a ByteCode object. In loadProgram(), the emulator checks the compiler for errors. On the success path, it performs two separate operations.
+~Source Code   Emulator.cpp, loadProgram()|_computer -> memory () -> put (cL.asDataMemoryBlocks ());|_computer -> addActions (cL.listOfActions ());
+The first line transfers addressed blocks of bytes. The second hands the computer any actions carried by the assembled program. Saving only a flat byte sequence would leave the reader to recover the placement of the blocks and the separate information about actions.
++Try it yourself
+With execution stopped, inspect the five bytes beginning at $C000 after loading the example. Expect A9 02 8D 20 D0. The value 02 is already present at $C001. The border register need not have changed. To see the write, follow the CPU through the second instruction with I/O visible. This separates a loading problem from an execution problem with a single inspection.
+!4.8. Consoles and Communication Libraries
+Suppose you want to inspect the computer without closing the display. You can run a console in the same process, or use a separate program that talks to an emulator configured for remote communication. The distinction becomes concrete when we look at what each entry point constructs.
+@Where the C64 command is entered|Program¦Object of interest¦How it reaches the machine|C64EmulatorC¦LocalConsole¦Receives the emulator’s address|R64Console¦RemoteConsole¦Uses a CommunicationSystem
+In emulators/C64EmulatorC/C64EmulatorC.cpp the local console is given &myEmulator. It can ask that object to advance the machine. The remote program in monitors/R64Console/R64Console.cpp builds a command interpreter and a communication system. Giving it the same pointer would be meaningless in a different process.
+Follow the other end of the connection into Emulator::runCycle(). If a communication system is attached, the emulator gives it an opportunity to process messages on the computer before the cycle calls below.
+~Source Code   src/EMULATORS/Emulator.cpp, runCycle()|result &= computer () -> runComputerCycle (a);|result &= computer () -> runIOCycle ();|result &= additionalRunCycle ();
+The first two calls separate computer work from I/O. The third gives the emulator an opportunity to do additional work. Notice the operator. Each right-hand side is evaluated even if the previous call made result false. Replacing these lines with a chain of logical AND expressions could skip work on a failure path.
++Following a missing reply
+If a command works locally and receives no reply remotely, first establish whether the remote command reached the computer. The C64 entry point makes communication optional. Check the construction of the communication system and the processing of incoming messages before investigating the register that the command was meant to read.
+!4.9. Graphical User Interfaces
+In the standalone C64 application the entry point calls myEmulator.run(). The local console has a loop of its own. A Qt program has a third requirement. The window must remain able to receive a click even when the emulated computer has no intention of stopping.
+%loops
+Look at runEmulationSlice() in src/QTCONSOLE/QtMainWindow.cpp. It establishes a deadline two milliseconds ahead on the host’s steady clock. The inner loop can make up to 32 calls to runCycle() before the next ordinary time check. A stop or exit can interrupt that batch.
+What does the number 32 tell us about the clock speed of the 6510? Very little. It describes how often this part of the interface checks the host clock. A batch can end early, and the deadline can pass while a batch is executing. The two milliseconds are a scheduling target for the window.
++The lifetime of a window
+The C64 Qt entry point creates a window and passes a native display surface to the emulator. After successful initialisation it attaches the emulator to the window. Near the end of main(), two short lines mark the period during which Qt controls the application.
+~Source Code   emulators/C64EmulatorQt/main.cpp, comment omitted|const int result = app.exec ();|window.setEmulator (nullptr);
+A comment between these lines explains the order of destruction. The window must stop using the emulator before the latter tears down its SDL screen. The native panel has to remain valid during that work. A fault that appears only on closing the window can therefore be a lifetime problem even when every emulated instruction is correct.
+!4.10. Projects and Dependencies
+We can now resolve a small mystery in the source tree. There is a directory called src/EMULATORS. Look for an identically named library project under projects and you will come up empty. The project is called EMULS.
+Open Emulators.sln to locate the projects, then follow the source entries in the project files. Here are three entries worth comparing. The paths in the right column are relative to the project file that contains them.
+@Which project compiles which file?|Project¦Kind¦Source entry|EMULS¦Static library¦..\..\src\EMULATORS\Emulator.cpp|C64¦Static library¦..\..\src\C64\C64Emulator.cpp|C64Emulator¦Application¦C64Emulator.cpp
+The last two rows contain the same filename. One translation unit belongs to the C64 library. The other sits beside the executable project and supplies its entry point. A breakpoint set by filename alone is an invitation to debug the wrong program.
++Three different kinds of evidence
+An include directive tells us which declarations a translation unit asks to see. A ClCompile entry tells us that a project lists a source file for compilation. The linker settings tell us which libraries a particular build configuration asks the linker to search. Each answers a different question.
+For example, the x64 Release settings in C64Emulator.vcxproj name COMMODORE.lib, C64.lib, F6500.lib, ASSEMBLER.lib, COMMS.lib, EMULS.lib and CORE.lib among their dependencies. The Debug list uses names such as EMULSD.lib. Always choose a platform and configuration before comparing lists.
+A library on that list does not prove that its code ran. The executable can link support for communications and still start without a communication system. To discover which path this particular run took, return to the entry point and examine the options that were supplied.
+!4.11. Navigating the Source Code
+Let us return to the question at the beginning of the chapter. The standalone C64 starts. The Qt version opens a window but never reaches BASIC. Which C64Emulator.cpp should we edit?
+We have enough information now to postpone the edit and choose a first observation. The Qt executable starts in emulators/C64EmulatorQt/main.cpp. A breakpoint in the standalone entry point would never be reached. A breakpoint in shared C64 code might be reached by both applications.
++Walk the two paths together
+First compare the choices that reach C64Emulator::createComputer(). Are both runs asking for the same machine? Check the video standard, language and sound selection. If they differ, reproduce the problem with matching choices before tracing the processor.
+Next, check the return from initialize(). If both machines initialise, follow the first call to Emulator::runCycle(). In one application it comes from the emulator’s own loop. In the other, look for QtMainWindow::runEmulationSlice(). A missing call on the Qt path narrows the search to the code that attaches and schedules the emulator.
+Finally, compare progress inside Computer::runComputerCycle(). If the CPU is advancing in both runs, ask whether the same instructions execute and whether the same image reaches screen memory. Matching images with different windows move the investigation towards presentation. Different instruction streams take us back into the machine.
++Reading in the other direction
+The same route works in reverse. Start with the byte $02 at $C001. Which type represents the byte? Which object supplies its address? Which view makes it visible to the processor? By the time we reach the application, each question has led us to a different part of the framework.
+We have used the words byte, value and address almost interchangeably in conversation. In C++ they carry different promises. The next chapter begins with the byte and asks what a single byte should know how to do.

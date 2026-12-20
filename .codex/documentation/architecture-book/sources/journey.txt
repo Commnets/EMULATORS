@@ -1,0 +1,31 @@
+# The Journey of a Single Byte
+Imagine a Commodore 64 with a blue border. You want to turn it red. The entire job fits into two lines of assembly language.
+@Example Program|LDA #$02|STA $D020
+Pause the processor just after the second instruction. What colour is the border?
+If you inspect the colour register, the answer is red. Now point to the top left corner of the screen. Is it red too? By the time the processor writes the new colour, the video chip may already have drawn that spot.
+To see why this matters, we will follow a single byte through EMULATORS. Along the way we will meet three different questions. What value did the processor write? Which component received it? When could anyone see the result?
+## Five bytes in memory
+The dollar sign marks a hexadecimal number. In the first line, the hash sign tells the processor to take the value itself. Without it, the same digits could send the processor looking for a value in memory. That small difference survives assembly in the choice of opcode.
+@Machine code|A9 02       LDA #$02|8D 20 D0    STA $D020
+The assembler emits five bytes. Two describe operations, two give a destination and just one carries the value we care about. Find the 02 in the first line. Now look for it in the second.
+It is missing. The link between the two instructions lives inside the processor.
+!The address chooses the recipient
+The MOS 6510 in the Commodore 64 has a register called the accumulator, usually written A. The first instruction loads A with $02. The second writes the contents of A to an address. The accumulator still holds $02 afterwards, so the program could store the same value again without loading it a second time.
+The destination appears in memory as 20 D0. The processor reads the low byte first, then the high byte. Together they form $D020. That tells us which address the 6510 puts on the bus. We still need the rest of the computer to tell us what answers there.
+## One address, two outcomes
+Assume an ordinary C64 with no cartridge and with I/O visible at $D000. The VIC-II video chip responds to a range of addresses starting there. Count $20 bytes into that range and you reach its border colour register.
+Now imagine running the same five bytes from ordinary RAM with RAM also selected at $D020. The processor performs the same store. This time a byte of RAM changes and the border stays blue. A trace of the two instructions alone would give you little reason to suspect a difference.
+This is why the framework separates a memory view from the storage behind it. The view describes what a particular component can reach under the current configuration. On the C64, one of the regions available to the CPU is an object of type VICIIRegisters. A write to that region gives the video chip a chance to act.
+## Four bits arrive
+@Source Code|_foregroundColor = v.value () & 0x0f;
+In VICIIRegisters.cpp, case 0x20 handles the write. The mask keeps the low four bits. Both $02 and $F2 therefore select colour 2, red. The name _foregroundColor may surprise you. Follow the value into the video output code and you will find it recorded as _borderColor.
+!Which pixel turns red first?
+Picture the raster moving across the top border from left to right. The video chip is producing a stream of pixels. At some point the new register value reaches the output. Pixels already produced keep their old colour. The next eligible border pixel takes the new one.
+%The eight pixels above illustrate one possible split. The position is chosen for clarity and does not specify a hardware delay.
+## Two views of the same instant
+In VICII.cpp the drawing code can consult two sets of values, one from before the CPU write and one from afterwards. It uses firstOutputPixelAfterCPUWrite() to locate the transition within a group of eight pixels.
+Consider the three pixels on the left in the diagram. A drawing routine that read only the latest register value would paint them red. A routine that kept the previous value for the whole group would paint the five pixels on the right blue. Both routines could pass a test that checked only the register.
+When the transition falls inside the span being drawn, the framework can split the work into two calls to setHorizontalLine(). Each call writes its own stretch of colour into screen memory. The host can present that image later. A single store has left a boundary that survives long after the instruction has finished.
+## Try it yourself
+Start with I/O visible and a blue border. Step through the two instructions, then let the machine run for a full frame with no further colour writes. Repeat with $F2. The accumulator values should differ, yet both runs should leave a red border.
+Now ask a different question. Could a screenshot taken a frame later tell you whether the first red pixel appeared one position too early? To answer that, you would need to catch the transition itself. That is where the architecture of an emulator becomes visible, in the distance between a write the processor has finished and a pixel the video chip has yet to draw.
