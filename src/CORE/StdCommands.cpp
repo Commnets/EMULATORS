@@ -66,36 +66,11 @@ const std::string MCHEmul::MemoryAnaysisCommand::_NAME = "CMEMORYANALYSIS";
 
 // ---
 MCHEmul::HelpCommand::HelpCommand (const std::string& hF)
-	: Command (_ID, _NAME), 
-	  _helpInfo ()
+	: Command (_ID, _NAME),
+	  _helpInfo (),
+	  _helpFile ()
 {
-	MCHEmul::Strings hls = loadHelpFile (hF);
-	MCHEmul::Strings::const_iterator i = hls.begin ();
-	while (i != hls.end ())
-	{
-		if ((*i)[0] != ';')
-			continue; // A line to define a command is expected, otherwise ignored!
-		else
-		{
-			// Gets the command line...
-			std::string cN = MCHEmul::upper (MCHEmul::trim ((*i++).substr (1)));
-			// ...extract just the name of the command...
-			auto ecN = std::find_if (cN.begin (), cN.end (), std::isspace);
-			std::string cNS = (ecN == cN.end ()) ? cN : cN.substr (0, cN.find (*ecN)); // Only the main word is inserted as key...
-			// Insert the full command as part of the information to show...
-			MCHEmul::Strings hI;
-			hI.push_back (cN);
-			// ...and then insert the rest of the instructions associated
-			while (i != hls.end () && (*i)[0] != ';')
-				hI.push_back ((*i++));
-
-			// If the help command existed it would be replaced by the new one...
-			MCHEmul::HelpCommand::HelpInfo::const_iterator j;
-			if ((j = _helpInfo.find (cNS)) != _helpInfo.end ())
-				_helpInfo.erase (j); // ...simulating overloaded...
-			_helpInfo.insert (std::pair <std::string, MCHEmul::Strings> (cNS, hI));
-		}
-	}
+	createHelpInfo (hF);
 }
 
 // ---
@@ -132,33 +107,65 @@ void MCHEmul::HelpCommand::executeImpl (MCHEmul::CommandExecuter* cE, MCHEmul::C
 }
 
 // ---
-MCHEmul::Strings MCHEmul::HelpCommand::loadHelpFile (const std::string& hF)
+void MCHEmul::HelpCommand::createHelpInfo (const std::string& hF)
 {
-	MCHEmul::Strings result;
+	if (hF == _helpFile)
+		return;
 
-	std::fstream hFile (hF, std::ios_base::in);
-	if (hFile.is_open ())
+	MCHEmul::Strings lines;
+	if (!loadHelpFile (hF, lines))
+		return;
+
+	// Build a replacement so that commands from the previous file cannot survive.
+	HelpInfo info;
+	MCHEmul::Strings* entry = nullptr;
+	for (const auto& line : lines)
 	{
-		char l [255];
-		while (!hFile.eof ())
+		if (!line.empty () && line [0] == ';')
 		{
-			hFile.getline (l, 255);
-			std::string ls = MCHEmul::trim (l);
-			if (ls != "" && ls [0] == '#') continue; // Comments are not taken into account...
-			if (ls != "" && ls [0] == '?') // It means an include command!
+			std::string command = MCHEmul::upper (MCHEmul::trim (line.substr (1)));
+			if (command.empty ())
 			{
-				MCHEmul::Strings hls = loadHelpFile (MCHEmul::trim (ls.substr (1)));
-
-				result.insert (result.end (), hls.begin (), hls.end ());
+				entry = nullptr;
+				continue;
 			}
-			else
-				result.emplace_back (ls);
-		}
 
-		hFile.close ();
+			// A later definition overrides the one read from an included file.
+			entry = &info [command.substr (0, command.find_first_of (" \t\r\n\v\f"))];
+			*entry = { command };
+		}
+		else if (entry != nullptr)
+			entry -> push_back (line);
 	}
 
-	return (result);
+	_helpInfo.swap (info);
+	_helpFile = hF;
+}
+
+// ---
+bool MCHEmul::HelpCommand::loadHelpFile (const std::string& hF, MCHEmul::Strings& lines)
+{
+	std::ifstream file (hF);
+	if (!file.is_open ())
+		return (false);
+
+	std::string line;
+	while (std::getline (file, line))
+	{
+		line = MCHEmul::trim (line);
+		if (!line.empty () && line [0] == '#')
+			continue;
+
+		if (!line.empty () && line [0] == '?')
+		{
+			if (!loadHelpFile (MCHEmul::trim (line.substr (1)), lines))
+				return (false);
+		}
+		else
+			lines.emplace_back (line);
+	}
+
+	return (file.eof () && !file.bad ());
 }
 
 // ---
@@ -237,6 +244,7 @@ void MCHEmul::StackStatusCommand::executeImpl (MCHEmul::CommandExecuter* cE, MCH
 		return;
 
 	MCHEmul::InfoStructure iS = c -> memory () -> stack () -> getInfoStructure ();
+	iS.remove ("STORAGES");
 	if (_parameters.size () == 0 || (_parameters.size () == 1 && parameter ("00") != "ALL"))
 		iS.remove ("Memory"); // Reduce the size...
 

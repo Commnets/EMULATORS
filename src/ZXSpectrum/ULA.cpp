@@ -89,6 +89,7 @@ MCHEmul::InfoStructure ZXSPECTRUM::ULA::SoundFunction::getInfoStructure () const
 {
 	MCHEmul::InfoStructure result = std::move (MCHEmul::SoundChip::getInfoStructure ());
 
+	result.remove ("Memory");
 	result.add ("SAMPLINGFREQ", std::to_string (samplingFrecuency ()));
 	result.add ("CLOCKSSAMPLING", std::to_string (_clocksPerSample));
 

@@ -1,0 +1,74 @@
+# Chapter 9. Modelling Time
+Leave the C64 stopped at $C000 for the length of a coffee break. When we return, the first instruction is still waiting. We can read the registers from the console. We can also ask how long the machine has been running. Before answering, we need to know which clock the question refers to.
+## 9.1. Real Time and Emulated Time
+A stopwatch on the desk measures the interval between our stop and continue commands. The processor measures progress in cycles. While it waits at the breakpoint, the host can spend time handling messages without adding a single cycle to the processor’s total.
+%pause
+Illustration {fig} shows two short bursts of work separated by a pause. The horizontal axis counts host milliseconds from the first observation. The vertical axis counts completed CPU cycles relative to that same observation. Straight lines join the samples. The numbers are illustrative. The flat section is the important part.
+Suppose a timer is driven solely by those CPU cycles. Subtracting the host timestamps at the ends of the pause and feeding the difference to the timer would invent work. A timer interrupt could then appear in a program simply because we spent longer inspecting its registers.
+The reverse problem matters too. A fast host can finish a millisecond of emulated work in a fraction of a millisecond. We want to preserve what happened inside the machine and still play sound at a useful pace. CORE separates the counting of work from the decision to let the next batch begin.
+!9.2. Clock Frequencies
+At $C000 our five bytes are A9 02 8D 20 D0. The first instruction loads $02 into the accumulator. The second stores it at $D020. The declarations in include/F6500/Instructions.hpp assign two cycles to immediate LDA and four to absolute STA. Assume that the CPU can use all six cycles without interruption or a bus stall.
+How long is that? A frequency tells us how many cycles fit into one second. Divide the cycle count by the frequency in hertz to obtain the nominal duration in seconds.
+=Nominal elapsed time at a constant frequency|Δt = N / f
+Here N counts cycles in the clock domain whose frequency is f. The distinction matters even between two versions of the same computer. The C64 factory in Chapter 8 selected a visual system. The machine constructor used that choice to select one of these constants from include/C64/C64.hpp.
+@Six nominal cycles at the frequencies used by EMULATORS|C64 model¦Cycles per second¦Duration of LDA and STA|PAL¦985,248¦6.090 µs|NTSC¦1,022,727¦5.867 µs
+The NTSC configuration takes less nominal time for the same six cycles. The calculation says nothing about when the display presents the new border colour. That question also needs the position of the write within the instruction and the point at which the video logic uses the value.
++What changes at double speed?
+Keep the PAL configuration and set the speed factor of its pacing clock to 2. The target becomes 1,970,496 cycles per host second. The pair still occupies six cycles of the emulated program. The host now has about 3.045 µs per pair on average if it is to maintain that pace.
+The distinction gives us a practical choice. To study the NTSC machine, select its configuration. To get through a long calculation more quickly on the PAL machine, change the pace and check that the host can sustain it.
+!9.3. Clock Cycles and Machine Cycles
+The six cycles in our example can be divided in several useful ways. The debugger sees two instructions. A memory observer sees opcode and operand reads followed by a write. A clock sees six units of work. Each view answers a different question about the same interval.
+%access
+Illustration {fig} uses zero-based positions from the first opcode fetch. The absolute address is encoded low byte first. The processor reads $20 and then $D0 before it writes $02 to $D020. A trace that records only the final address and a total of six cycles loses the distinction between fetching the address and using it.
++Where a machine cycle fits
+Open include/FZ80/MCycle.hpp. The Z80 description groups T-states into machine cycles. A memory read is one possible machine cycle. Its descriptor can identify the point at which the byte is sampled and the point supplied to contention logic. A single integer giving the duration would lose both positions.
+@Reading a nominal FZ80::MCycle descriptor|Accessor¦Unit¦Question answered|numberTCycles()¦T-states¦How long is this group?|dataCycle()¦Local index¦Where is data sampled or written?|contentionCycle()¦Local index¦Where is contention checked?|refreshCycle()¦Local index¦Where does refresh begin?
+Local indexes start at zero. The sentinel _NOCYCLE marks an absent point. Treating it as a valid offset would turn a missing event into an enormous displacement. The descriptor also leaves runtime addresses and inserted waits to the execution path.
+In a Spectrum timing investigation, start with the particular memory operation and its local reference point. Only then translate it to the running machine’s timeline. Two instructions with equal totals need not present their addresses to the bus at the same instant.
+!9.4. The Clock Class
+MCHEmul::Clock receives a nominal rate and a positive speed factor. It can also hold a collection of TicksCounterDelayed objects. The clock uses a monotonic host time source, std::chrono::steady_clock, to decide when another batch of work is due.
+The opening lines of countCycles() show which information is safe to update before asking the host for the time.
+~Source Code   src/CORE/Clock.cpp, Clock::countCycles() excerpt · 88f8864e|_realCyclesPerSecondTmp += cC;||for (auto& i : _ticks)|    i.count (cC);
+Each configured counter sees the entire argument, including a zero. The host time check comes later and can be skipped. This order lets a device obtain a fresh tick count even when the clock has no reason to calculate a new speed.
+@Three operations on a configured Clock|Operation¦Pacing state¦Effect on derived counters|countCycles(n)¦Accumulate work¦Pass n to every counter|setFactor(f)¦Start a new interval¦Keep totals and remainders|start()¦Reset timing origin¦Reset totals and remainders
+The last two rows are easy to confuse. setFactor() discards a deadline calculated at the old rate. It does not erase the cycles already accumulated for the rate measurement. start() clears that measurement as well as the derived counters. Calling start() to make a wait disappear can therefore change the state seen by a component.
++The lifetime of a counter
+A motherboard element can retain the address of a counter, as we saw in Chapter 6. Configure the vector with setTicksCounters() before handing out references. Replacing the collection later invalidates the old references. Resetting the counters in place is a different operation.
+An empty collection is valid. In that case the clock still measures throughput and regulates execution. A request for ticksCounter(0), however, requires an actual first counter.
+!9.5. Measuring Time
+Imagine a device that advances once for every three reference cycles. Give it the two cycles of LDA and the four cycles of STA in separate calls. Integer division on each call gives zero and one. Dividing the combined six by three gives two. Where did the missing tick go?
+TicksCounterDelayed keeps the remainder. The two unused cycles from the first call join the four from the second. Here is the central calculation from include/CORE/Ticks.hpp.
+~Source Code   include/CORE/Ticks.hpp, TicksCounterDelayed::count() excerpt · 88f8864e|unsigned long long requests =|    (unsigned long long) _requestsLeft + (unsigned long long) nC;|_requestsLeft = (unsigned short)|    (requests % (unsigned long long) _numberRequestsToWait);
+The method passes the quotient to its internal counter. We can observe the effect through two accessors. ticks() gives the accumulated total. elapsedTicks() reports the increment in the most recent call.
+~Example Program   Feed one derived counter in four batches|Clock pace (985248);|pace.setTicksCounters ({ TicksCounterDelayed (3) });|for (auto part : {2, 4, 0, 2}) {|    pace.countCycles (part);|    std::cout << part << " " << pace.ticksCounter ().ticks () << " "|        << pace.ticksCounter ().elapsedTicks () << "\n";|}
+@Observed output with CORED.lib in Debug Win32|Input cycles¦Total ticks¦Ticks in this call|2¦0¦0|4¦2¦2|0¦2¦0|2¦2¦0
+The last two rows look identical from the outside. Only the last one leaves two cycles towards the next tick. In the same run we doubled the factor and supplied one more cycle. The total reached three. After start() a single cycle produced zero ticks.
+The examples use names from MCHEmul. For a useful variation, replace the first two calls by one call with six cycles. The total agrees, but a consumer that acts between calls now sees a different sequence of observations.
+!9.6. Controlling Execution Speed
+At the PAL rate, checking the host clock after every simulated cycle would require nearly a million time queries per second. Clock instead calculates a threshold by dividing the target rate by 1,000, discarding the fractional part and using at least one cycle.
+At normal speed the PAL threshold is 985. Suppose the count has reached 984 and the next call contributes two. The deadline must account for 986 cycles. At 985,248 Hz the interval used by Clock is 1,000,763 nanoseconds after truncation. Charging only the threshold would lose one cycle from the schedule.
+~Source Code   src/CORE/Clock.cpp, Clock::countCycles() excerpt · 88f8864e|_tooQuick = n < _resumeClock;||if (!_tooQuick)|    finishAdjustment (n);
+If the host is early, the next computer pass takes a short path. It submits zero cycles and returns. In the absence of a positive count, Clock consults the host time on every 32nd such request. This reduces the number of time queries while the application continues to service its loop.
++Under the Microscope
+We slowed the example to ten cycles per second so that a single cycle would buy us a 100 ms interval. We submitted a cycle immediately after start().
+~Example Program   Poll after the deadline has passed|Clock slow (10);|slow.setTicksCounters ({ TicksCounterDelayed (1) });|slow.start ();|slow.countCycles (1);|bool early = slow.tooQuick ();|std::this_thread::sleep_for (std::chrono::milliseconds (130));|for (int i = 0; i < 31; ++i)|    slow.countCycles (0);|bool before = slow.tooQuick ();|slow.countCycles (0);|bool after = slow.tooQuick ();
+The three flags were true, true and false in our Debug Win32 run. The counter still read one. The sleep belongs to the experiment. Clock itself simply retains its decision until a qualifying call samples the time again. A host interruption before the first submission could change the first flag.
+!9.7. Host Performance Limitations
+A host can also arrive late. Suppose one batch represents exactly one millisecond. If the host finishes at 1.2 ms and starts the next interval from there, repeated small delays will move the schedule steadily backwards. If it always tries to catch up, a long pause could be followed by a burst of work.
+%late
+Illustration {fig} shows the two decisions in finishAdjustment(). Both rows begin at the same host time and have a deadline at 1 ms. The triangles mark the origin chosen for the next interval. The circles mark when the host actually checked the time.
+~Source Code   src/CORE/Clock.cpp, Clock::finishAdjustment() excerpt · 88f8864e|_adjustmentClock =|    (n < (_resumeClock + adjustmentDuration))|        ? _resumeClock|        : n;
+In the upper row the next equal batch is due at 2 ms, leaving 0.8 ms to complete it. In the lower row the host checks at 2.4 ms. The next equal batch is due at 3.4 ms. Equality at 2 ms also selects the new origin because the comparison is strict.
++What the speed display can tell us
+realCyclesPerSecond() reports the last completed measurement. The clock waits until at least one second has elapsed at a time check and divides the accumulated work by the actual elapsed interval. An initial zero may simply mean that no interval has closed yet.
+A sustained shortfall calls for a comparison over the same workload with tracing and presentation costs controlled. Increasing the target factor alone cannot make the host execute the same work in less time. Record the achieved rate alongside the requested one.
+!9.8. Maintaining Temporal Consistency
+Two emulators finish the border program with the same accumulator, the same byte at the VIC-II register and the same cycle total. Can they disagree about the picture? Yes. A video component that samples the register between two operations can distinguish their order even when the final state cannot.
+The first step in comparing traces is to name the unit at each boundary. In runComputerCycle() the computer asks clockCyclesForPacing() how much work to report. Its default implementation passes through the supplied CPU count. A machine can override that choice.
+~Source Code   src/C264/C264.cpp, Commodore264::clockCyclesForPacing() · 88f8864e|const unsigned int pacingCycles = _ted -> takePendingPacingCycles ();
+The C264 override returns the count collected from the TED. A tool that labels every value passed to Clock as a CPU cycle count would hide this distinction. Keep the CPU count and the pacing count in separate columns until the machine’s conversion is understood.
+@Choosing evidence for a timing discrepancy|Symptom¦First comparison¦What to inspect next|Wrong byte¦Ordered accesses¦Read and write positions|Right byte, late pixel¦Video sample point¦Phase relative to the write|Slow playback¦Achieved rate¦Host cost and speed factor|Lost derived tick¦Input batches¦Remainder and resets
++Try It Yourself
+In tests/TestCPU/TestCPU.cpp find the clock with divisors 1, 2 and 8. Its test supplies 16 cycles and expects totals of 16, 8 and 2. Split the input into 7, 0 and 9 on paper. At the first boundary the totals are 7, 3 and 0. The zero clears the latest increments. The final totals agree with the original test because the partial groups survive.
+Now put a device read after the first seven cycles. A test that examines only the final totals will miss what that reader saw. Preserving the total is necessary. Preserving the points at which components can observe one another is what makes the total useful.
+Chapter 10 follows one pass through the execution loop to locate those observation points in the running machine.

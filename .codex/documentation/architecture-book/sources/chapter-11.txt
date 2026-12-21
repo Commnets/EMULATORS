@@ -1,0 +1,84 @@
+# Chapter 11. Synchronization and Hardware Timing
+Start a comparison on raster line 50, cycle 59. It reads $32. Move the start one cycle later and it reads $33. The program spends one cycle less in the following branch and arrives at exactly the same place at exactly the same time.
+That sounds like a successful timing trick. Yet the regression test marks the second result as an error. It wanted a different pair of starting positions to converge. To understand why, we need to follow the instant at which one component can observe another.
+## 11.1. Components Running at Different Frequencies
+Suppose two devices share a reference clock. One advances every two reference ticks, the other every three. Both start with an empty counter. The processor hands us six ticks in a single call. How many times does each device advance, and which one sees a change first?
+%rates
+Illustration {fig} shows the answers for two TicksCounterDelayed objects. The first produces three ticks and the second produces two. If the first device raises a line on its second tick, the second device has already taken its first sample. Running all three updates of the first device before either update of the second could expose the change too soon.
+A shared origin and two divisors give us the positions of the ticks. We still need a rule for the coincidence at six. If one device writes and the other samples on that boundary, the circuit determines which value is visible. The order of two C++ calls only settles the question if it implements that rule.
+The clock in Chapter 9 can regulate the pace of this whole experiment. Slowing it down will give us more time to inspect a wrong sample. It cannot change which value the sample should have contained.
+!11.2. Synchronizing the CPU and Other Chips
+Chapter 10 left the CPU ahead of the chips at the end of a full instruction. Imagine that the VIC-II last saw a CPU count of 100 and that the next call finds 104. At what instant should it fetch the first byte? If we begin at 104 we have already stepped past the four cycles we owe the chip.
+The VIC-II keeps its own record of progress. When _lastCPUCycles is zero, simulate() records the current CPU count and returns. Once a non-zero reference has been established, the following loop reconstructs the interval between consecutive samples.
+~Source Code   src/COMMODORE/VICII/VICII.cpp, VICII::simulate() excerpt · 88f8864e|for (unsigned int i = currentCPUCycles - _lastCPUCycles,|        cC = _lastCPUCycles; i > 0; i--, cC++)|    simulateRasterCycle (cpu, cC, i);
+@Four recovered cycles with the CPU count fixed at 104|Absolute cycle cC¦Remaining count i¦Position in this batch|100¦4¦First cycle to process|101¦3¦Second cycle|102¦2¦Third cycle|103¦1¦Last cycle before 104
+The interval includes 100 and excludes 104. After processing it, the VIC-II checks whether the screen needs a graphics-ready notification and saves 104 as its new reference. Calling it again at 104 gives the loop zero iterations. A debugger that counts entries to simulate() would count two visits.
++An interrupt in the middle
+The CIA uses a related calculation. Inside its loop it reports an interrupt reason with a timestamp obtained by subtracting the remaining count from the CPU clock.
+~Source Code   src/COMMODORE/CIA/CIA.cpp, CIA::simulate() excerpt · 88f8864e|cpu -> requestInterrupt (_interruptId, cpu -> clockCycles () - i, this, cI);
+With the same starting count and a reason detected on the third iteration, the request carries 102. Stamping it with 104 instead would move it across the sampling boundary we shall examine in section 11.8.
+!11.3. Instruction Boundaries
+Consider the store to $D020 again. The instruction has a beginning, a write and an end. The call that executes the instruction can return to the computer before the video chip has simulated the cycle containing the write. How can the video chip still see the old colour during the earlier cycles?
+The C64 supplies instruction context to the VIC-II before execution. The chip can prepare a prediction from the bus cycle structure and the relevant stop windows. When it later processes a batch, it extracts pending register writes and applies each at its assigned position.
+~Source Code   src/COMMODORE/VICII/VICII.cpp, simulateRasterCycle() excerpt · 88f8864e|if (!_pendingRegisterWrites.empty ())|    registerWriteApplied = executePendingRegisterWriteAt|        (cC, &dC._registerEffect, &horizontalDisplayZoneChanged);
+This call is deliberately late in the recovered cycle. To see the consequence, follow a write to $D011 that changes the vertical scroll bits. These bits participate in the decision to fetch a new row of screen information.
+@Selected observations around a CPU write assigned to cycle N|Point¦Register state¦Decision or operation|Beginning of N¦Before the write¦Evaluate the bad-line condition|Bus work in N¦Before the write¦Perform the scheduled accesses|CPU write in N¦Apply the change¦Update the selected register|Beginning of N + 1¦After the write¦Re-evaluate the condition
+The table describes bus decisions. The output path can distinguish portions of the same group of pixels. In visible areas the implementation captures output state before applying the CPU write. A pixel comparator and a memory fetch can therefore require different evidence even when both are labelled with cycle N.
++Try It Yourself
+Break at treatBadLineStateAtCurrentCycle() and executePendingRegisterWriteAt(). Record cC in the caller, the line-local cycle and the low three bits of $D011. Compare the first decision of the next cycle with the decision already made in this one. Counting only the writes will miss the ordering we want to verify.
+!11.4. Bus Ownership
+On the C64 the VIC-II normally uses the first phase of a clock cycle and the 6510 can use the second. To refresh its row of screen information the video chip needs additional accesses. The processor needs advance warning because it can be part-way through a sequence of writes.
+In the usual display case, the raster lies between $30 and $F7, the low three line bits match YSCROLL and the display enable condition was established on line $30. We call the resulting fetch line a bad line. Changing $D011 during a line can change the condition, so a table marking every eighth line is insufficient.
+%bus
+Illustration {fig} uses one-based PAL line cycles and isolates a normal bad line without overlapping sprite DMA. BA goes low at 12 to signal the impending demand. From 15 through 54 the VIC-II takes the second phase for forty matrix accesses. AEC controls whether the CPU can drive the address bus. The three warning cycles explain why a CPU can be held for more than forty cycles.
+The test fixture in TestVICIIStop names all three boundaries explicitly. The constructor arguments are the first BA cycle, the first AEC takeover cycle and the last affected cycle.
+~Source Code   tests/TestVICIIStop/TestVICIIStop.cpp, main() excerpt · 88f8864e|const TestVICII <COMMODORE::VICII_PAL>::CPUStopWindows badLineWindows =|    { TestVICII <COMMODORE::VICII_PAL>::CPUStopWindow (12, 15, 54) };
+A pending write can use the warning interval. A read can be held as soon as BA falls. For a trace at cycle 12 we therefore need the direction of the CPU access. The raster position alone cannot tell us whether the processor made progress.
+!11.5. Wait States
+A wait extends an operation while the rest of the machine can advance. The practical difficulty is deciding when to charge it. Suppose an opcode fetch takes six extra T-states. An operand access scheduled four T-states after the original start will now arrive at offset ten. Looking up its delay at offset four would sample the wrong phase.
+The Spectrum case at the end of Chapter 10 gives us a way to calculate the error. Let F be the first active contention point in the PAL 48K fixture. The test uses a zero-based frame position of 14,335 for F. Offsets below are measured from that point.
+## 11.6. Memory Contention
+For the eight consecutive data-read phases the Spectrum test specifies these expected delays. They apply to the selected contended region during the active interval.
+~Source Code   tests/TestZXSpectrumMemoryAccess/TestZXSpectrumMemoryAccess.cpp · 88f8864e|const unsigned int phaseDelays [8] = { 6, 5, 4, 3, 2, 1, 0, 0 };
+@Reconstructing the two accesses of LD A,(HL) in the PAL 48K fixture|Access¦Arrival¦Wait from the phase table|Fetch at $5000¦F + 0¦Phase 0 gives 6 T-states|Read at $6000¦F + 4 + 6¦Phase 2 gives 4 T-states|If fetch delay is lost¦F + 4¦Phase 4 would give 2 T-states
+The correct sum for this case is 7 + 6 + 4 = 17. Looking up both delays at their nominal positions would give 7 + 6 + 2 = 15. The first lookup would be right, leaving us with an error that appears only on the second access.
+The diagram in Chapter 10 showed how the test consumes outstanding time after the operation. Here we calculated how much time is owed in the first place. A single block of pending time can represent delays incurred at several different points in an instruction.
+A general implementation must also check whether an address is contended and whether the display is in an active interval. Repeating the eight numbers throughout an entire frame would delay accesses that the test expects to complete at normal speed.
+!11.7. CPU Stalls
+Bring the comparison back to the C64. Place an absolute load and an absolute store at the same starting position, cycle 9. Both take four cycles in the absence of interference. Both have completed three reads when BA goes low. Only the direction of the fourth access differs.
+~Source Code   tests/TestVICIIStop/TestVICIIStop.cpp, main() excerpt · 88f8864e|const MCHEmul::CycleStructure staAbsolute =|    { MCHEmul::CPUCycle::_READ, MCHEmul::CPUCycle::_READ,|      MCHEmul::CPUCycle::_READ, MCHEmul::CPUCycle::_WRITE };
+The PAL predictor test supplies these access patterns to the same window. We ran TestVICIIStopD in Debug Win32. The following cases matched the test’s expected predictions. The middle column counts CPU cycles already completed before cycle 12.
+@Selected PAL predictions, with no overlapping sprite access|Operation¦Cycles completed¦First stop / effect / held cycles|LDA absolute¦3¦12 / 55 / 43|STA absolute¦3¦13 / 12 / 42|STA absolute¦2¦12 / 56 / 43|Read-modify-write¦4¦14 / 13 / 41|IRQ or NMI entry¦2¦15 / 56 / 40
+The load needs a read at 12. It must wait through 54 inclusive, so the read can complete at 55. The store can write at 12. Its effect is already visible when the next read is held at 13. The processor can resume normal activity at 55 in the store case even though the load still needs that cycle to finish.
++Move the store one cycle later
+Start at 10 instead of 9. At 12 the store still needs the high byte of its address. That read is held until 55 and the write moves to 56. Shifting the start by one cycle has shifted the write by forty-four. Adding a fixed penalty to every instruction that overlaps a bad line would miss this change.
+The last two rows show why the predictor accepts a sequence of bus directions. A memory modification can finish two writes in succession. Interrupt entry can use all three warning cycles for stack writes before it needs another read.
+!11.8. Interrupt Sampling
+At the end of section 11.2 the CIA reported a request at 102 while the CPU clock already read 104. Suppose a normal instruction has just finished at 104. How much does that distinction matter?
+In the F6500 implementation the processor records the instruction end and a sampling position two cycles earlier. The test for a request uses the end clock directly.
+~Source Code   include/F6500/C6500.hpp, interruptRequestSampled() · 88f8864e|bool interruptRequestSampled (unsigned int cC) const|    { return (_interruptSamplingValid &&|        cC <= _instructionEndClock &&|        (_instructionEndClock - cC) >= 2); }
+%sample
+Illustration {fig} assumes a valid sample and uses absolute CPU counts. A request at 102 passes the timing test. A request at 103 must wait. Reporting every event at 104 would make both requests look late. The timing check precedes the separate IRQ mask check.
++Which version of the interrupt mask?
+The C6500 saves the I flag at instruction entry. When it finishes collecting sampling data, three opcodes select that saved value.
+~Source Code   src/F6500/C6500.cpp, finishInterruptSamplingData() excerpt · 88f8864e|case 0x58: // CLI|case 0x78: // SEI|case 0x28: // PLP|    _IRQDisabledAtInterruptSampling = _IRQDisabledAtInstructionStart;|    break;
+Consider CLI starting with I set. The status register after CLI shows a clear bit. The saved sample still has I set, so an IRQ that passed the time check can still be masked. RTI takes the default path and uses the restored value. A register dump taken after the instruction cannot by itself reconstruct that decision.
+For an IRQ trace record the source time, instruction end, sampled I and eventual service time separately. An interrupt that was requested, sampled and then masked has a different history from one that arrived too late.
+!11.9. Timing-Sensitive Software
+We can now reconstruct the opening puzzle. The PAL regression test called test10000MembersRasterReadStabilizer() models a comparison with $D012 followed by a conditional branch with a displacement of zero. Both branch outcomes reach the same next instruction. The taken branch spends one more cycle getting there.
+For this experiment the line number is decimal 50, or $32. A comparison that sees $32 takes the three-cycle path. A comparison that sees $33 takes the two-cycle path. The fixture sets up four read cycles and queries the VIC-II register. It calculates the branch duration directly.
+~Source Code   tests/TestVICIIStop/TestVICIIStop.cpp, stabilizer excerpt · 88f8864e|const unsigned int branchCycles = raster == 0x32 ? 3 : 2;|const unsigned int continuationPosition =|    (unsigned int) (starts [i] - 1) + 4 + branchCycles;
+The subtraction converts the one-based starting cycle into a zero-based position. A PAL line in this fixture has 63 cycles. Divide the continuation position by 63 to find the line advance. Add one to the remainder to recover the cycle number.
+@PAL stabiliser in Debug Win32, register value and continuation line:cycle|Start¦Expected¦Observed|50:59¦$32 → 51:3¦$32 → 51:3|50:60¦$32 → 51:4¦$33 → 51:3|50:61¦$33 → 51:4¦$33 → 51:4
+Run TestVICIIStopD.exe with --members-raster-stabilizer to isolate the three comparisons. Our run returned 1. The middle case failed twice, once in the general run and once in isolation. The test expects starts 60 and 61 to converge. The implementation makes starts 59 and 60 converge instead.
+The fixture tests a register read and the arithmetic that follows it. It does not execute the complete demo. We can use it to identify the first disputed value without assuming that we know the appearance of the final picture.
+!11.10. The Consequences of Being One Cycle Late
+Start at cycle 60. The fourth read of the comparison has displacement three. In one-based notation that puts the access at cycle 63. We have located the disputed point. We still have to decide which line number the CPU can see during that phase.
+The register implementation receives the starting position and the predicted effect displacement. In rasterLineAtInstructionEffect() it adds an extra position to represent the CPU read phase.
+~Source Code   include/COMMODORE/VICII/VICIIRegisters.hpp, read position · 88f8864e|const unsigned int p =|    (unsigned int) (_rasterCycleAtInstructionStart - 1) +|    _numberPositionsToInstructionEffect + 1;
+%edge
+Illustration {fig} compares the two conventions at this boundary. The register calculation gives 59 + 3 + 1 = 63. Integer division by 63 advances the reported line to 51. Using the access position alone gives 62 and leaves the line at 50. The earlier line value would lengthen the branch by one cycle.
++What would settle the disagreement?
+A useful reference trace would identify the PAL chip revision, the line and phase of the final CPU read, the data on the bus and the first cycle after the branch. Capture starts 59, 60 and 61 with the same initial conditions. A screenshot cannot distinguish an early register transition from a compensating change in branch timing.
+The wider test run stopped later at the matrix index assertion in VICII::videoMatrixLineIndex(). The isolated case reproduces the read discrepancy without reaching that assertion. The available evidence establishes a disagreement between the test and the model. It does not establish a common cause or justify changing the read phase.
+This is the practical test of a timing model. Find the first observation on which two accounts disagree. Chapter 12 asks where we need that degree of detail and where a less expensive calculation preserves the same observations.

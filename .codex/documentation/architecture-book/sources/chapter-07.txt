@@ -1,0 +1,76 @@
+# Chapter 7. Communication Between Components
+Put a second probe on the wire from Chapter 6. Start with the line low, raise it once and ask each probe two questions. What level did you receive? Did you see a rising edge?
+Both probes report a high level. A reports a rising edge. B says there was none. Exchange their places in the subscription list and B sees the edge instead.
+We can account for every answer by following a single call to setValue(). Along the way we shall have to decide exactly what a connection promises to deliver.
+## 7.1. Modelling Hardware Connections
+Imagine a peripheral presenting a byte to a receiver. It places $41 on eight data lines and raises a separate signal to say that the byte is ready. The receiver takes a copy. The peripheral lowers the signal and prepares the next byte. That byte happens to be $41 again.
+%strobe
+In this teaching model each rising edge marks a transfer. Illustration {fig} shows two transfers and just one change on the data lines. A receiver that counted changes of data would lose the second byte. A receiver that counted every change of the ready signal would count the falling edges as well.
+CORE gives us several ways to describe this small circuit. A Bus can hold the data, a Wire can carry the ready level and a Latch can retain a sample until it is read. We still have to choose which operation tells the receiver to take the sample.
+That choice belongs to the protocol. Before writing a callback, try describing in one sentence what the recipient may infer when it runs. Here the sentence is quite precise. On a rise of ready, the current byte is available to copy.
+!7.2. The Observer Pattern
+Suppose we want a count of the transfers as well as a copy of each byte. We could add a counter to the peripheral. Now every build of the peripheral knows about a diagnostic instrument, and removing it means editing the sender.
+Instead we can let the counter subscribe to the same signal as the receiver. The sender knows how to report a change. Each interested object decides what the change means to it. This division of work is the Observer pattern.
+%roles
+In Illustration {fig}, read the upper arrow in the direction in which the relationship is established. Read the lower one in the direction information travels. An object can play both roles in a longer chain. A register may receive a write and notify a chip, which in turn reports a change to another object.
+## 7.3. Observers and Notifiers
+The two ends keep separate vectors of pointers. Observer::observe() searches its own list before asking the notifier to add the observer. Registering A twice with the same wire leaves one entry for A. The check concerns object identity. Two probes with identical code are still two observers.
+~Source Code   src/CORE/NotifyObserver.cpp, Notifier::notify() · 88f8864e|for (Observer* i : _observers)|    i -> processEvent (evnt, this);
+The entire delivery loop fits here. Each observer receives the same event by reference and a pointer to the sender. The base implementation of processEvent() does nothing. If a probe stays silent, put a breakpoint in the loop and check that the intended override runs.
+unObserve() removes the relationship from both lists. Each base destructor also removes its object from the other side. Neither list owns its entries. During delivery the loop walks the live vector, so changing subscriptions inside a callback can invalidate its iterators. Defer that work until the loop has returned.
+!7.4. Events and Event Data
+A debugger stops in processEvent(). The event value is zero. Is a line low? Has a bus been cleared? Was a zero written to a cartridge? All three are plausible guesses until we identify the sender and the event.
+An MCHEmul::Event has an unsigned identifier, an unsigned value that defaults to zero and an optional shared pointer to Event::Data. The sender travels separately as the second argument of processEvent(). The table shows where to look for the information in three actual protocols.
+@Where the receiver finds the data|Sender¦Event ID¦Information to inspect|Wire¦_WIREDCHANGED¦New level in event.value()|Bus¦_BUSACTUALIZED¦Current bytes in bus.value()|IOExpansionMemory¦_SET or _READ¦Position and byte in event.data()
++Inside the Framework
+In src/C64/C64.cpp the expansion port observes two memory subsets, IO1 and IO2. Both can issue the same kind of write event. A position of zero on its own cannot tell a cartridge which window the program addressed. The sender supplies the missing part of the address.
+~Source Code   include/C64/IOExpansionMemory.hpp, EventData excerpt · 88f8864e|EventData (size_t p, const MCHEmul::UByte& v)|    : _position (p), _value (v)|    { }
+The constructor copies the byte. In IOExpansionMemory::setValue() the call to the base storage implementation precedes notification. The event then carries the position and the supplied byte together. Its scalar value is zero even when the byte is $41.
+The callback receives a reference to a temporary Event in this path. Keeping that reference after delivery would be unsafe. Copying the shared pointer keeps the payload alive, although other holders can still modify it. For a permanent trace, copy the fields you need and record the identity of the source while it is available.
+!7.5. Modelling Buses
+Return to the data lines of our peripheral. Construct Bus bus (7, 1) and we have bus number seven with room for one byte. Its initial contents are zero. The first argument identifies the object. The second determines how many bytes an update must supply.
+~Source Code   include/CORE/Bus.hpp, Bus::setValue() excerpt · 88f8864e|if (v != _value && v.size () == _value.size ()) /** Always of the same size... */|{|    _value = v;|    notify (Event (_BUSACTUALIZED));|}
+The assignment precedes the call to notify(). A subscriber can therefore read the new contents as soon as its callback starts, provided no earlier callback has written to the bus again. The event constructor receives only an identifier.
+We attached a meter to this one-byte bus and logged the event ID, the scalar event value and the byte obtained from the sender. The following run used CORED.lib in Debug Win32. Values in the last column are shown in hexadecimal.
+@One-byte bus with a single passive observer|Attempted write¦Event ID / value¦Bus after the call|$41¦110 / 0¦$41|$41 again¦No callback¦$41|$00 $42¦No callback¦$41|$42¦110 / 0¦$42
+Two consecutive silences have different explanations. The repeated byte already matches the stored value. The next write offers two bytes to a one-byte bus. The method returns void in both cases. If a device appears to miss a transfer, log the offered width and the previous contents at the caller.
++What does the bus guarantee?
+Bus::value() returns a const reference. Keeping that reference lets us inspect subsequent changes through the same object. A trace of past transactions needs a copy. Neither the width check nor the notification loop decides which of two writers has the right to use the bus. A machine that needs arbitration must supply that rule elsewhere.
+!7.6. Modelling Wires
+A Wire starts low. Its setValue() method asks a Pulse to remember the proposed level and returns whether the level changed. On a change it sends _WIREDCHANGED with the new level converted to an unsigned integer. Setting a high wire high again produces no callback.
+Here is the instrument from the opening experiment. It uses the MCHEmul namespace and subscribes only to a Wire, so the cast has a known target. The output columns are the probe name, the level in the event and the result of asking the wire for a positive edge.
+~Example Program   Two probes with the same callback|struct Tap : Observer|{|    char name;|    explicit Tap (char c) : name (c) {}|    void processEvent (const Event& e, Notifier* n) override|    {|        auto& w = *dynamic_cast<Wire*> (n);|        bool edge = w.positiveEdge ();|        std::cout << name << " " << e.value () << " " << edge << "\n";|    }|};
+~Example Program   Register A twice and B once, then drive the line|Wire w (7);|Tap a ('A'), b ('B');|a.observe (&w);|a.observe (&w);|b.observe (&w);|w.setValue (true);|w.setValue (true);|w.setValue (false);
+The first two lines of output are A 1 1 and B 1 0. The repeated high produces no output. Lowering the line gives A 0 0 and B 0 0. Those last two zeroes in the edge column are exactly what we would expect on a fall. The discrepancy on the rise needs a closer look.
+The probes use observe() directly. They need no motherboard identifier or connection map. This lets us isolate the delivery mechanism from the connection bookkeeping examined in Chapter 6.
+!7.7. Pulses and Latches
+A level answers a question about the present. An edge records a change. In Pulse the two edge flags are OBool objects. Reading one through its Boolean conversion clears it. An unchanged input leaves the flags alone. A new transition rewrites both flags, so a rise followed by a fall can erase evidence of the rise before anyone asks.
+@Successive calls on a fresh wire after one rise|Call in order¦Result¦Pending rise afterwards|value()¦true¦Yes|peekPositiveEdge()¦true¦Yes|positiveEdge()¦true¦No|positiveEdge()¦false¦No|value()¦true¦No
++Under the Microscope
+There is a trap in the spelling of one method. Pulse::peekTransition() examines the flags without consuming them. The corresponding Wire wrapper in this revision calls the consuming method.
+~Source Code   include/CORE/Wire.hpp, Wire::peekTransition() · 88f8864e|bool peekTransition () const|    { return (_pulse.transition ()); }
+On a separate wire we raised the level once and called peekTransition() twice, then value(). The results were 1, 0, 1. Even a debugger expression can change what the next observer sees. For a passive check of the rising flag use peekPositiveEdge() before any consumer has run.
++A byte that waits for a reader
+Latch has a different rule. The first accepted write of the correct width closes the latch. Further writes are ignored until a read releases it. The following fragment uses a one-byte latch l and a helper one(x) that packages a byte as UBytes.
+~Example Program   A sample and a live reference|l.set (one (0x41));|l.set (one (0x42));|const auto& ref = l.values ();|auto copy = ref;|l.set (one (0x42));
+In the test, copy still held $41 and ref showed $42. The call to values() released the latch and returned a reference to its storage. Reading through operator[] also calls values(). Adding a diagnostic read between the first two writes would change which byte survived.
+!7.8. Direct and Event-Based Communication
+Follow a cartridge write one step further. In src/C64/ExpansionPort.cpp the port checks that an expansion element is present and that the sender is an IOExpansionMemory object. It checks the cartridge and the payload types before dispatching on the event ID.
+~Source Code   src/C64/ExpansionPort.cpp, processEvent() excerpt · 88f8864e|case C64::IOExpansionMemory::_SET:|    cT -> expansionMemorySet (static_cast <C64::IOExpansionMemory*> (ntfier),|        ioEvnt -> _position, ioEvnt -> _value);|    break;
+The memory subset can announce a write without knowing which cartridge is installed. The port knows the cartridge and can call it directly. The price of that separation is visible in the checks. A mismatch can end the callback before it reaches the cartridge.
+## 7.9. Propagation and Execution Order
+The sequence below follows the write with a compatible cartridge present. It shows selected calls on one C++ stack. The port receives the notification through the notifier implementation inherited by the memory subset.
+%sequence
+In Illustration {fig} the cartridge call finishes before control leaves the port callback. If another observer follows the port in the vector, it runs after that call. A nested notification can therefore complete a whole second chain before the next observer gets its turn.
+There is no unit of emulated time on this diagram. To find the cycle in which a chip uses the result, follow the state written by the callback to the operation that samples it. A synchronous callback can leave a value waiting for a later cycle.
+!7.10. Avoiding Unnecessary Dependencies
+Each probe in our opening experiment acquired a dependency that appears nowhere in its constructor. Its answer depends on which other observers run first. We can expose that dependency without changing a line of the callback.
+~Example Program   Move A to the end after the falling edge|a.unObserve (&w);|a.observe (&w);|w.setValue (true);
+@The two rises observed with CORED.lib in Debug Win32|Registration order¦First callback¦Second callback|A then B¦A 1 1¦B 1 0|B then A¦B 1 1¦A 1 0
+The event reaches both probes in each run. The first callback consumes the flag. Moving A to the end transfers that privilege to B. Changing the order again would only choose which instrument gives the wrong answer.
++Try It Yourself
+Give each probe a private count of rises. Keep its subscription restricted to this wire and increment its count when the event ID is Wire::_WIREDCHANGED and the event value is one. A Wire emits this event only on change, so a new high implies a rise. Neither probe needs to touch the shared flag.
+Repeat the two rises with the same change of order. In our run, each counter recorded two rises. Then attach a third probe while the wire is already high. It will need an explicit read of value() if it wants the initial level. Subscribing alone cannot recover the earlier transition.
+Return to the two identical bytes in the first drawing. Let the receiver use the ready event to decide when to copy bus.value(). Let the counter count the same rises independently. If the receiver uses a latch, arrange for a read before the next transfer or define how the sender will wait. A perfect count of two still leaves room for a lost byte.
+We can now read a connection in terms of who subscribes, what survives delivery and when the recipient acts. One question remains about the whole machine. Who creates these objects and gives them a chance to run? Chapter 8 takes us from the computer to the emulator that drives it.
+

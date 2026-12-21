@@ -34,11 +34,13 @@ Source: "bios/zx81_2.rom"; DestDir: "{app}/bios"; Flags: ignoreversion
 Source: "bios/zx81_3.rom"; DestDir: "{app}/bios"; Flags: ignoreversion
 Source: "ZX81Emulator_UserGuide.docx"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ZX81.hlp"; DestDir: "{app}"; Flags: ignoreversion
+Source: "ZX81RConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "SINCLAIR.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Standard.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "console.def"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ZX81.fmt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "ZX81RConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "SINCLAIR.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Standard.fmt"; DestDir: "{app}"; Flags: ignoreversion

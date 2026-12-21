@@ -1,0 +1,4 @@
+Fetch shifts data access [offset=0][Full][PAL][48K]
+PASS
+Fetch shifts data access [offset=0][PerCycle][PAL][48K]
+PASS

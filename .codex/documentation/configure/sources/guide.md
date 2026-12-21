@@ -63,13 +63,13 @@ The debugger uses emulators/C64EmulatorQt as the working directory for the BIOS,
 
 The C64 section of all.bat copies C64EmulatorQt.exe from exe/x86 into emulators/C64EmulatorQt and stages another copy in setups/C64. Build C64EmulatorQt in Release x86 with the same EmulatorsSDLVersion before running all.bat. The application folder receives the BIOS, formatter, command reference, user guide and printer files, the selected SDL runtime, RakNet and Qt. Prepare Qt5Core.dll, Qt5Gui.dll, Qt5Widgets.dll and platforms/qwindows.dll in ../commonlibs/Qt5Win32 using the Release x86 Qt 5.15.2 kit. The script copies qt.conf from setups/C64 and makes vc_redist.x86.exe available in the application folder. Start the staged executable with emulators/C64EmulatorQt as its working directory.
 
-The SDL2 and SDL3 C64 installers both install C64EmulatorQt.exe, qt.conf and the matching Qt 5 runtime. The C64Emulator Qt Start menu shortcut uses the shared installation directory as its working directory, where the BIOS, formatters, help files, user guide and printer files are installed.
+The SDL2 and SDL3 C64 installers both install C64EmulatorQt.exe, qt.conf and the matching Qt 5 runtime. The C64 Emulator Qt Start menu shortcut uses the shared installation directory as its working directory, where the BIOS, formatters, help files, user guide and printer files are installed.
 
 ZXSpectrumEmulatorQt and ZX81EmulatorQt use the same Qt kits and SDL selector as C64EmulatorQt. In Configuration Manager, enable the project for the selected configuration to include it in a solution build. For local testing, build Debug x86 and start the project from Visual Studio. The debugger uses emulators/ZXSpectrumEmulatorC or emulators/ZX81EmulatorC for the existing runtime resources, with the selected Qt, SDL and RakNet paths. If command-line Qt/MSBuild cannot resolve the registered kit, pass QtInstallDir and QtToolsPath for the Qt 5.15.2 Win32 installation and its bin directory.
 
 For distribution, prepare the matching Release Win32 executables and use the same Qt runtime supply as C64EmulatorQt. Run all.bat with the EmulatorsSDLVersion used to build the binaries. The individual Spectrum and ZX81 sections copy their executables, ROMs, system-variable tables, help, formatters, guides, printer templates and runtime files to emulators/ZXSpectrumEmulatorQt and emulators/ZX81EmulatorQt. Start each application with that folder as its working directory. The ZX81 executable defaults to ZX80. Select a ROM with /mZX80, /mZX811, /mZX812 or /mZX813.
 
-The packaging phase copies the Qt executables to setups/ZXSpectrum and setups/ZX81 and invokes Inno Setup for the selected SDL backend. It writes one ZX80/ZX81 installer to setups/ZX81/output/ZX81Emulator.exe. SDL2 and SDL3 use that same path and filename. The installers place qt.conf next to the executable and qwindows.dll under platforms. The Qt Start menu shortcuts use the shared installation directory as their working directory.
+The packaging phase copies the Qt executables to setups/ZXSpectrum and setups/ZX81 and invokes Inno Setup for the selected SDL backend. It writes one ZX80/ZX81 installer to setups/ZX81/output/ZX81Emulator.exe. SDL2 and SDL3 use that same path and filename. The installers place qt.conf next to the executable and qwindows.dll under platforms. The ZX Spectrum Emulator Qt and ZX80-ZX81 Emulator Qt shortcuts use the shared installation directory as their working directory.
 
 # External dependencies
 
@@ -266,7 +266,7 @@ VIC20CRTGenerator links CORE as its only internal library and does not enable SD
 
 RMSXConsole is the remote client for MSXEmulator. Build both projects with the same SDL backend, platform and configuration. RMSXConsole enables SDL and SDL_image linking through the property sheet. Its Win32 build also links MSX, TEXASINSTRUMENTS, GENERALINSTRUMENTS, FZ80, ASSEMBLER, COMMS, EMULS, CORE, CONSOLE and RakNet. Use the matching Debug or Release libraries.
 
-For distribution, build Release Win32 before running all.bat. The script copies RMSXConsole.exe from exe/x86 to monitors/RMSXConsole and setups/MSX. Start MSXEmulator.exe /o in the emulator directory. From a second command prompt, run RMSXConsole.exe in its own directory and enter REGISTERS. The default destination is 127.0.0.1:60000 and the client listens for replies on port 60001.
+Build each standalone emulator and its remote client in Release Win32 with the same SDL version before running all.bat. For MSX, the script copies RMSXConsole.exe from exe/x86 to monitors/RMSXConsole and setups/MSX. See “Remote console executables and resource files” for all six pairs and a connection test.
 
 Other existing SDL core, image, SDL2main and RakNet link choices are preserved pending a separate review of the object files brought into each executable. An unused-looking API at the entry point is insufficient evidence to remove a library: shared framework code can introduce references. The static library build-order table above is maintained separately from these linker inputs.
 
@@ -400,7 +400,7 @@ Keep the nine ROM files in emulators/MSXCommons/bios. The MSX section of all.bat
 
 Prepare the Win32 Release runtime in ../commonlibs, including Qt5Core.dll, Qt5Gui.dll, Qt5Widgets.dll and platforms/qwindows.dll under Qt5Win32. The script copies these files and setups/MSX/qt.conf into the Qt distribution. Run MSXEmulatorQt.exe /mCANONV20 from emulators/MSXEmulatorQt to check that the model title and BASIC appear without a Qt SDK on PATH.
 
-The selected MSX installer in setups/MSX/output includes all three applications. Its MSXEmulator Qt shortcut starts in the installation directory. The default shortcut still launches MSXEmulator.exe.
+The selected MSX installer in setups/MSX/output includes all three applications. Its MSX Emulator Qt shortcut starts in the installation directory. The default shortcut still launches MSXEmulator.exe.
 
 # Distribution and setup
 
@@ -434,6 +434,44 @@ Changing EmulatorsSDLVersion does not rewrite the Inno Setup scripts or replace 
 
 Where SDL3 Debug and Release share an execution folder, replace the runtime set when changing configuration: both use filenames such as SDL3.dll. The latest copied DLLs determine what is available, independently of the D suffix on an EMULATORS executable.
 
+### Installed applications and shortcuts
+
+SDL2 and SDL3 use the same shortcut names. In the default Commnets Games group, the base name opens the standalone emulator. Choose the entry ending in Console for the local command prompt or Qt for the graphical interface. A dash means the package has no Qt application.
+
+| Start menu name | Standalone | Console | Qt |
+| --- | --- | --- | --- |
+| C64 Emulator | C64Emulator.exe | C64EmulatorC.exe | C64EmulatorQt.exe |
+| C264 Emulator | C264Emulator.exe | C264EmulatorC.exe | — |
+| VIC20 Emulator | VIC20Emulator.exe | VIC20EmulatorC.exe | — |
+| ZX80-ZX81 Emulator | ZX81Emulator.exe | ZX81EmulatorC.exe | ZX81EmulatorQt.exe |
+| ZX Spectrum Emulator | ZXSpectrumEmulator.exe | ZXSpectrumEmulatorC.exe | ZXSpectrumEmulatorQt.exe |
+| MSX Emulator | MSXEmulator.exe | MSXEmulatorC.exe | MSXEmulatorQt.exe |
+
+Select desktop shortcuts independently during setup. Each shortcut uses the installation folder as its working directory. Launch each one and check its target and “Start in” folder. The remote client is a separate executable in that folder.
+
+### Remote console executables and resource files
+
+The standalone emulator accepts remote commands when started with /o. Its client reads the files below relative to the client’s working directory.
+
+| Machine | Remote client | Reply format | Command help |
+| --- | --- | --- | --- |
+| C64 | R64Console.exe | C64RConsole.fmt | C64RConsole.hlp |
+| C264 | R264Console.exe | C264RConsole.fmt | C264RConsole.hlp |
+| VIC20 | RVIC20Console.exe | VIC20RConsole.fmt | VIC20RConsole.hlp |
+| ZX81 | RZX81Console.exe | ZX81RConsole.fmt | ZX81RConsole.hlp |
+| ZXSpectrum | RZXSpectrumConsole.exe | ZXSpectrumRConsole.fmt | ZXSpectrumRConsole.hlp |
+| MSX | RMSXConsole.exe | MSXRConsole.fmt | MSXRConsole.hlp |
+
+**Development folders.** Phase 1 of all.bat copies the executables from exe/x86 and refreshes the resources in each working folder. For C64, start the standalone emulator in emulators/C64Emulator, the local console in emulators/C64EmulatorC and the remote client in monitors/R64Console. For other machines, use the corresponding executable name without .exe as the folder name.
+
+**Installer inputs.** Phase 3 stages the client and both sets of resources in setups/<machine> for Inno Setup. For example, C64.fmt and C64.hlp serve the local console, while C64RConsole.fmt and C64RConsole.hlp serve the client. Check the matching .iss file for all four entries.
+
+**Shared files.** Keep the files referenced by the ?./ lines with the client. These include Standard.hlp, Standard.fmt and Default.fmt, plus Commodore or SINCLAIR files as appropriate. MSX also uses TexasInstruments.hlp, TexasInstruments.fmt and GeneralInstruments.fmt.
+
+**System variables.** Check the emulator folder for ZX80SysVars.txt and ZX81SysVars.txt in the combined ZX80/ZX81 package, ZXSpectrumSysVars.txt for Spectrum and MSXSysVars.txt for MSX. Keep the files with their emulator when copying a runtime folder.
+
+**Test an installation.** Open two command prompts in the installation folder. Run C64Emulator.exe /o in the first and R64Console.exe in the second. The client sends commands to 127.0.0.1 on port 60000 and listens on 60001. Enter HELP VICII for a local description, then REGISTERS to verify a formatted reply from the emulator.
+
 # Troubleshooting
 
 ## Dependency validation errors
@@ -461,6 +499,16 @@ A missing DLL message is a runtime deployment issue. Check both direct imports a
 
 For missing C64.fmt or BIOS files, check the working directory, formatter include chain and relative resource layout. Review C64E.log there. Confirm that you launched the freshly built executable rather than an older copy.
 
+## Remote console and system variables
+
+**No reply.** Check /o and the ports. For a different port pair, start C64Emulator.exe /o /u61000 and R64Console.exe /i127.0.0.1:61000 /p61001. HELP runs in the client, so use REGISTERS to test the connection.
+
+**Missing help or incorrect formatting.** Check the client’s working directory and restore the matching .hlp or .fmt files and their includes. Restart the client. For an oversized memory reply, request a smaller range.
+
+**Missing system variables.** Run SYSVAR D_FILE on a Sinclair ZX80 or ZX81. If the definition is missing, restore the original system variable files in the emulator’s working directory and restart it. The remote client does not load these files.
+
+**Empty display file.** Wait for BASIC to initialize. On ZX80, DFDUMP uses D_FILE and DF_END. On ZX81 it uses D_FILE and VARS. Use SYSVAR to inspect each pointer. An end address at or below D_FILE produces an empty dump.
+
 # Appendices
 
 ## Reference checklist
@@ -473,7 +521,7 @@ For missing C64.fmt or BIOS files, check the working directory, formatter includ
 - ValidateEmulatorsSDL succeeds for the selected executable profile.
 - The whole solution has been rebuilt after an SDL version change.
 - The executable, DLLs, working directory, BIOS and formatter chain match.
-- Installer staging is reviewed separately from the compiler configuration.
+- Each installed shortcut launches the intended executable. The remote client displays HELP and receives a reply to REGISTERS.
 
 ## Sources and verification scope
 

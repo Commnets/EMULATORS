@@ -1,0 +1,71 @@
+TestVICIIStop
+Instruction | completed cycles | predicted/Bauer
+10000Members $d012 stabilizer | start 50:59 | read $32 | BEQ 3 cycles | continuation 51:3 | expected read $32 / BEQ 3 / continuation 51:3 | OK
+10000Members $d012 stabilizer | start 50:60 | read $33 | BEQ 2 cycles | continuation 51:3 | expected read $32 / BEQ 3 / continuation 51:4 | ERROR
+10000Members $d012 stabilizer | start 50:61 | read $33 | BEQ 2 cycles | continuation 51:4 | expected read $33 / BEQ 2 / continuation 51:4 | OK
+LDA abs | 1 | stop 12/12 | effect 57/57 | normal 58/58 | stop cycles 43/43 | writes OK | OK
+LDA abs | 2 | stop 12/12 | effect 56/56 | normal 57/57 | stop cycles 43/43 | writes OK | OK
+LDA abs | 3 | stop 12/12 | effect 55/55 | normal 56/56 | stop cycles 43/43 | writes OK | OK
+LDA abs | 4 | stop 12/12 | effect 11/11 | normal 55/55 | stop cycles 43/43 | writes OK | OK
+STA abs | 1 | stop 12/12 | effect 57/57 | normal 58/58 | stop cycles 43/43 | writes OK | OK
+STA abs | 2 | stop 12/12 | effect 56/56 | normal 57/57 | stop cycles 43/43 | writes OK | OK
+STA abs | 3 | stop 13/13 | effect 12/12 | normal 55/55 | stop cycles 42/42 | writes OK | OK
+STA abs | 4 | stop 12/12 | effect 11/11 | normal 55/55 | stop cycles 43/43 | writes OK | OK
+RMW abs before BA | 6 | stop 12/12 | effect 11/11 | normal 55/55 | stop cycles 43/43 | writes OK | OK
+RMW abs during BA lead | 4 | stop 14/14 | effect 13/13 | normal 55/55 | stop cycles 41/41 | writes OK | OK
+RMW abs after AEC | 2 | stop 12/12 | effect 58/58 | normal 59/59 | stop cycles 43/43 | writes OK | OK
+IRQ/NMI 6500 | 2 | stop 15/15 | effect 56/56 | normal 57/57 | stop cycles 40/40 | writes OK | OK
+PAL write across raster line | start 62 | effect 65 | write position 3 | OK
+NTSC write across raster line | start 63 | effect 66 | write position 3 | OK
+Single VIC-II write timing | OK
+RMW VIC-II write order | OK
+Deferred $d016 horizontal geometry | OK
+VIC-II output-state capture | OK
+VIC-II aligned phi2 background write | RC/RCA 100/96 | boundary 104 | OK
+VIC-II aligned phi2 XSCROLL write | RC/RCA 100/96 | boundary 104 | OK
+VIC-II invalid-mode pixel mask | OK
+VIC-II sprite horizontal start phases | phi1 1, preserve 1, phi2 1, elapsed 1, boundary 1/1 | OK
+Left border at slice beginning | OK
+Main border comparator phases | OK
+Vertical border at left comparator | OK
+PAL vertical border comparator | cycle 63 | OK
+NTSC vertical border comparator | cycle 64 | OK
+Projected sprite DMA mask | finishing $f8 | held $ff | continuing $ff | OK
+Predicted sprite DMA start masks | current $1/9 | next $0/1 | OK
+Staggered c/g access windows | OK
+Bad-line scenario start 12 | BA/AEC 12/15 | first C reported/effective 15/15 | first valid C 15 | target first/valid C/G 15/15/16 | OK
+Bad-line scenario start 13 | BA/AEC 13/16 | first C reported/effective 15/15 | first valid C 16 | target first/valid C/G 15/16/17 | OK
+Bad-line scenario start 14 | BA/AEC 14/17 | first C reported/effective 15/15 | first valid C 17 | target first/valid C/G 15/17/18 | OK
+Bad-line scenario start 15 idle | BA/AEC 15/18 | first C reported/effective 15/15 | first valid C 18 | target first/valid C/G 15/18/19 | OK
+Bad-line scenario Taboo 16 display | BA/AEC 16/19 | first C reported/effective 16/16 | first valid C 19 | target first/valid C/G 16/19/20 | OK
+Bad-line scenario 10000Members 18 idle | BA/AEC 18/21 | first C reported/effective 18/18 | first valid C 21 | target first/valid C/G 18/21/22 | OK
+Bad-line scenario 10000Members 19 idle | BA/AEC 19/22 | first C reported/effective 19/19 | first valid C 22 | target first/valid C/G 19/22/23 | OK
+Bad-line scenario LetsScrollitB 22 idle | BA/AEC 22/25 | first C reported/effective 22/22 | first valid C 25 | target first/valid C/G 22/25/26 | OK
+Bad-line scenario LetsScrollitB 34 display | BA/AEC 34/37 | first C reported/effective 34/34 | first valid C 37 | target first/valid C/G 34/37/38 | OK
+Bad-line scenario LetsScrollitB 35 display | BA/AEC 35/38 | first C reported/effective 35/35 | first valid C 38 | target first/valid C/G 35/38/39 | OK
+Bad-line scenario Nameless 44 idle | BA/AEC 44/47 | first C reported/effective 44/44 | first valid C 47 | target first/valid C/G 44/47/48 | OK
+Bad-line scenario 10000Members 45 idle | BA/AEC 45/48 | first C reported/effective 45/45 | first valid C 48 | target first/valid C/G 45/48/49 | OK
+Bad-line scenario Taboo 48 display | BA/AEC 48/51 | first C reported/effective 48/48 | first valid C 51 | target first/valid C/G 48/51/52 | OK
+Bad-line scenario Nameless 48 idle | BA/AEC 48/51 | first C reported/effective 48/48 | first valid C 51 | target first/valid C/G 48/51/52 | OK
+Bad-line scenario LetsScrollitA 50 idle | BA/AEC 50/53 | first C reported/effective 50/50 | first valid C 53 | target first/valid C/G 50/53/54 | OK
+Bad-line scenario late start 53 idle | BA/AEC 53/56 | first C reported/effective 53/53 | first valid C 0 | target first/valid C/G 53/0/0 | OK
+Bad-line scenario LetsScrollitB 54 display | BA/AEC 54/57 | first C reported/effective 54/54 | first valid C 0 | target first/valid C/G 54/0/0 | OK
+Bad-line scenario start 54 idle | BA/AEC 54/57 | first C reported/effective 54/54 | first valid C 0 | target first/valid C/G 54/0/0 | OK
+Bad-line scenario start 55 | BA/AEC 0/0 | first C reported/effective 0/0 | first valid C 0 | target first/valid C/G 0/0/0 | OK
+Bad-line scenario start 57 | BA/AEC 0/0 | first C reported/effective 0/0 | first valid C 0 | target first/valid C/G 0/0/0 | OK
+$d011 bad-line write phase early cycle 11 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase regular start cycle 12 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase early cycle 13 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase early cycle 14 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase first g-access cycle 15 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase LetsScrollitB cycle 21 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase cancel cycle 26 display | condition 1/1 | BA/C/prefetch 21/21/0 | target 21/21/0 | OK
+$d011 bad-line write phase restart cycle 30 display | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase LetsScrollitA cycle 31 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase cycle 34 display | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase 10000Members cycle 45 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase cycle 54 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+$d011 bad-line write phase cycle 55 idle | condition 0/0 | BA/C/prefetch 0/0/4 | target 0/0/4 | OK
+Late $d011 bad-line pipeline LetsScrollitB cycle 21 idle | condition/BA/AEC 22/22/25 | C first/last/index/count/invalid 22/54/0/33/3 | VC/G-index 320/7 | valid C/G/G-index 25/26/10 | OK
+Late $d011 bad-line pipeline LetsScrollitA cycle 31 idle | condition/BA/AEC 32/32/35 | C first/last/index/count/invalid 32/54/0/23/3 | VC/G-index 40/17 | valid C/G/G-index 35/36/20 | OK
+Assertion failed: _vicGraphicInfo._VLMI < _GRAPHMAXCHARCOLUMNS, file C:\Workspaces\EMULATORS\include\COMMODORE\VICII\VICII.hpp, line 2383

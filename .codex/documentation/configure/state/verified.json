@@ -1,7 +1,7 @@
 {
   "document": "Configure.docx",
   "language": "English",
-  "pages_including_cover": 27,
+  "pages_including_cover": 29,
   "visually_reviewed_pages": [
     1,
     2,
@@ -29,12 +29,16 @@
     24,
     25,
     26,
-    27
+    27,
+    28,
+    29
   ],
   "template_sha256": "5e17d131537a43c7f893b3e9cb064ee4049fc3bf498828e9ace3163d486b822d",
-  "document_sha256": "0846fd9e9e14bd7ac41b3bf14d89b7dc61f11408068ef862f94f15618454b0be",
+  "document_sha256": "7ac6bc8f5c8d84dd8a9acbce683af32e2b6b2429de56d38f1d142b604cb5f1b0",
   "fields_updated_with": "Microsoft Word",
-  "rendered_with": "Microsoft Word PDF export and Poppler",
+  "rendered_with": "Microsoft Word PDF export and PDFium",
   "compile_or_runtime_test_performed": false,
-  "scope": "Preparing installed examples, manifest validation and SDL installer inputs."
+  "scope": "Checked application shortcuts, remote consoles, resource files, system variables and troubleshooting against the six machine guides and both SDL installer variants. Regenerated the guide and compared its 269 content blocks, including 10 tables, and page-by-page text.",
+  "source_sha256": "63f91829a91a9fb4800637c4c5424b6de5b17eefdbe7a2581276a8928307aa71",
+  "generator_sha256": "aec1e5eb3bdcb3b43e8ecb482e7ea75d892d3d8300c57cd85f4e7861db692ee3"
 }

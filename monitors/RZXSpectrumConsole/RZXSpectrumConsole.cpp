@@ -23,7 +23,7 @@ int _tmain (int argc, _TCHAR *argv [])
 	std::cout << "\t\tBy default 60001. Above 1000 recommended" << std::endl << std::endl;
 
 	// The formatter for the messages related with the ZX Spectrum...
-	MCHEmul::FormatterBuilder::instance ({ "./ZXSpectrum.fmt" });
+	MCHEmul::FormatterBuilder::instance ({ "./ZXSpectrumRConsole.fmt" });
 
 	// This remote console is only for ZX Spectrum systems
 	// Notice that the command builder passed as parameter is the one done for its parameters...
@@ -34,6 +34,14 @@ int _tmain (int argc, _TCHAR *argv [])
 			new MCHEmul::PeerCommunicationChannel (listenPort, 10 /** simultaneous comms. */), 
 			new MCHEmul::CommsSystemAnswerCommandBuilder), 
 		consoleAddress);
+
+	// In the remote console, the help file is the specific one for the console..
+	// ...because not all commands are available in the remote console, and some of them have different parameters...
+	MCHEmul::HelpCommand* hC = 
+		dynamic_cast <MCHEmul::HelpCommand*> (myConsole.commandBuilder () -> command ("HELP"));
+	if (hC != nullptr) // It has to be defined obviously!
+		hC -> setHelpFile ("./ZXSpectrumRConsole.hlp");
+
 	myConsole.run ();
 
 	return (0);

@@ -239,6 +239,14 @@ std::string MCHEmul::StdFormatter::ArrayPiece::format (const MCHEmul::InfoStruct
 				(FormatterBuilder::instance () -> defaultFormatter ());
 			if (dF != nullptr)
 			{ 
+				// Keep the original configuration...
+				std::string oS = dF -> _defSeparator;
+				std::string oE = dF -> _defEqual;
+				bool oP = dF -> _printFirst;
+				std::string oW = dF -> _whenEmpty;
+				int oB = dF -> _blockSize;
+
+				// Set the temporary configuration...
 				dF -> setDefFormatElements 
 					(_post, 
 					 attribute ("equal"), 
@@ -248,6 +256,9 @@ std::string MCHEmul::StdFormatter::ArrayPiece::format (const MCHEmul::InfoStruct
 						? std::atoi (attribute ("blocksize").c_str ()) : -1); // The size of the block can be defined...
 
 				r = dF -> format (iS);
+
+				// Restore the original configuration...
+				dF -> setDefFormatElements (oS, oE, oP, oW, oB);
 			}
 			else
 				r = iS.asString (); // ...a very very default one might be also used...

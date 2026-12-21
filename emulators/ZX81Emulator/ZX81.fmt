@@ -6,7 +6,8 @@
 ;ULARegisters
 NTSC:@NTSC@
 NMIGenerator:@NMIGEN@, SYNCWhite:@SYNCWHITE@, LineCtrl:@LINECNTRL@
-Casette:@CASETTE@
+Cassette MIC output:@MIC@
+Cassette EAR input:@EAR@
 #---
 #---
 ;ULA

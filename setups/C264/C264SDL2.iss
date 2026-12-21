@@ -30,11 +30,13 @@ Source: "bios/CP4/3-plus-1.317053-01.bin"; DestDir: "{app}/bios/CP4"; Flags: ign
 Source: "bios/CP4/3-plus-1.317054-01.bin"; DestDir: "{app}/bios/CP4"; Flags: ignoreversion
 Source: "C264Emulator_UserGuide.docx"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C264.hlp"; DestDir: "{app}"; Flags: ignoreversion
+Source: "C264RConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Commodore.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Standard.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "console.def"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C264.fmt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "C264RConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Commodore.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Standard.fmt"; DestDir: "{app}"; Flags: ignoreversion

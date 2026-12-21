@@ -30,11 +30,13 @@ Source: "Z80Compiler.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "TestZ80.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ZXSpectrumEmulator_UserGuide.docx"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ZXSpectrum.hlp"; DestDir: "{app}"; Flags: ignoreversion
+Source: "ZXSpectrumRConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "SINCLAIR.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Standard.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "console.def"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ZXSpectrum.fmt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "ZXSpectrumRConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "SINCLAIR.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Standard.fmt"; DestDir: "{app}"; Flags: ignoreversion

@@ -1,0 +1,4 @@
+TestVICIIStop
+10000Members $d012 stabilizer | start 50:59 | read $32 | BEQ 3 cycles | continuation 51:3 | expected read $32 / BEQ 3 / continuation 51:3 | OK
+10000Members $d012 stabilizer | start 50:60 | read $33 | BEQ 2 cycles | continuation 51:3 | expected read $32 / BEQ 3 / continuation 51:4 | ERROR
+10000Members $d012 stabilizer | start 50:61 | read $33 | BEQ 2 cycles | continuation 51:4 | expected read $33 / BEQ 2 / continuation 51:4 | OK

@@ -34,11 +34,13 @@ Source: "bios/characters.NecP22101-207-SWE.bin"; DestDir: "{app}/bios"; Flags: i
 Source: "bios/kernal.NecP22081-206-SWE.bin"; DestDir: "{app}/bios"; Flags: ignoreversion
 Source: "VIC20Emulator_UserGuide.docx"; DestDir: "{app}"; Flags: ignoreversion
 Source: "VIC20.hlp"; DestDir: "{app}"; Flags: ignoreversion
+Source: "VIC20RConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Commodore.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Standard.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "console.def"; DestDir: "{app}"; Flags: ignoreversion
 Source: "VIC20.fmt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "VIC20RConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Commodore.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Standard.fmt"; DestDir: "{app}"; Flags: ignoreversion

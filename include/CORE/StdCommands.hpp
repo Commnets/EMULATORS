@@ -39,6 +39,14 @@ namespace MCHEmul
 	
 		HelpCommand (const std::string& hF = "./Standard.hlp");
 
+		// Mamaning the file supporting the help...
+		/** To change the help file to be used. */
+		void setHelpFile (const std::string& hF)
+							{ createHelpInfo (hF); }
+		/** To know the help file used. */
+		std::string helpFile () const
+							{ return (_helpFile); }
+
 		/** Eiher no parameters to show all commands possible or 
 			just a command with the name of the command which info has be shown. */
 		virtual bool canBeExecuted () const override
@@ -48,14 +56,21 @@ namespace MCHEmul
 		virtual void executeImpl (CommandExecuter* cE, Computer* c, InfoStructure& rst) override;
 
 		// Implementation
+		/** Just to create the create the help info. \n
+			This method is invoked both from the constructor and from the setFileFile method,
+			as the help info can be reset. */
+		void createHelpInfo (const std::string& hF);
 		/** Just to read a file and get the info of the commands managed. \n
 			In many help files were nested (starting with '?') they would be all loaded. \n
 			The comment lines (starting with '#') are ignored. */
-		Strings loadHelpFile (const std::string& hF);
+		bool loadHelpFile (const std::string& hF, Strings& lines);
 
 		private:
 		using HelpInfo = std::map <std::string, Strings>;
 		HelpInfo _helpInfo;
+
+		// Implementation
+		std::string _helpFile; // The file where the info about the commands is stored...
 	};
 
 	/** Just to know the name of the author. \n

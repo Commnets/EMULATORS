@@ -1,0 +1,85 @@
+# Chapter 8. The Computer and the Emulator
+The program counter reads $C000. We have placed a stop at that address, just before the instruction that loads the accumulator in our border program. The processor waits. From a remote console we ask for the registers, inspect memory and tell the machine to continue.
+Who was listening while the processor was stopped?
+Follow the standalone C64 application with remote control enabled. Two objects have a method called run(). Choosing the wrong one would leave us searching for a network request in a loop that never checks for one.
+## 8.1. The Computer Class
+MCHEmul::Computer holds the working parts of the machine. It can obtain the current address from the CPU, find an action registered there and decide whether the CPU may proceed. It can also ask the I/O devices to do their work independently of that decision.
+%classes
+The hollow triangles in Illustration {fig} point to base classes. Follow the right column upwards from the concrete C64. COMMODORE::Computer offers convenient access to chips used across the family. The generic Computer supplies the execution machinery. A decision about stopping at an address belongs here because it makes sense for more than one processor family.
+The left column gives us a second route into the same machine. The application creates a C64Emulator. That object can build a Commodore64 and retain it for the duration of the session. The two columns meet through an object reference.
+!8.2. The Emulator Class
+The executable begins with host concerns. In emulators/C64Emulator/C64Emulator.cpp it installs a log channel, reads arguments and selects C64.fmt. If remote control is enabled it supplies a communication system to the emulator. Otherwise it passes a null pointer.
+The constructor of MCHEmul::Emulator leaves _computer null. The first call to computer() asks a virtual factory for the machine and saves the result. Subsequent calls return that same pointer. Even the const overload can cause construction.
+~Source Code   include/EMULATORS/Emulator.hpp, computer() · 88f8864e|const Computer* computer () const|    { return (_computer == nullptr) ? (_computer = createComputer ()) : _computer; }
++From the Debugger
+Suppose we add a line to print the machine name just before calling initialize(). To get the name we call computer(). The line prints a perfectly reasonable answer. Initialisation then refuses to proceed. The base emulator treats an existing computer pointer as evidence that initialisation has already been attempted.
+A watch expression that invokes the accessor can have the same effect. Inspect the pointer directly at the entry to initialize(), or wait until the factory has returned before exploring the machine through its public interface.
+## 8.3. Responsibility Boundaries
+A stop address passes through both objects. One understands how a user supplied it. The other understands when it matters. The same distinction helps us place several other decisions.
+@Where a request becomes machine behaviour|Request¦Emulator¦Computer and components|Stop at $C000¦Parse the address¦Compare with the current PC|Load a binary¦Read the file¦Store the resulting block|Select NTSC¦Read the option¦Choose chips, devices and clock|Quit the session¦Leave the loop¦Report an exit request
+A new spelling for a command-line option should leave the CPU untouched. A change to the way the CPU exposes its program counter should leave the command-line parser untouched. The Address object from Chapter 5 gives the two sides a common vocabulary.
+!8.4. Building a Computer
+Consider a run with /n and /iESP. The first option selects NTSC timing. The second selects a Spanish ROM set. Neither option has to travel as text all the way to the processor. The C64 factory turns the choices into constructor arguments.
+~Source Code   include/C64/C64Emulator.hpp, createComputer() · 88f8864e|virtual MCHEmul::Computer* createComputer () const override|    { return (new C64::Commodore64 (|        asciiToCodeConverter (),|        NTSCSystem ()|            ? C64::Commodore64::VisualSystem::_NTSC : C64::Commodore64::VisualSystem::_PAL,|        SIDEmulationLib (),|        computerLanguage (), _nativeWindow)); }
+Now open src/C64/C64.cpp and follow the visual system argument, vS. It appears three times in the arguments passed to the family constructor. A single choice has to reach several parts of the machine consistently.
+@Selected inputs to the Commodore64 constructor|Input¦Destination¦Effect in construction|vS¦standardChips¦Select the chip configuration|vS¦standardDevices¦Build matching devices|vS¦Clock argument¦Select _PALCLOCK or _NTSCCLOCK|lang¦C64::Memory¦Select the memory contents|sS¦standardChips¦Supply the SID library choice
+The processor is constructed as an F6500::C6510 with ID zero in either video system. If we were investigating a machine with NTSC video and an unexpected pace, checking the processor type would tell us little. We would follow vS to all three consumers and inspect the resulting objects.
++The same factory in another family
+In include/ZXSpectrum/ZXSpectrumEmulator.hpp the corresponding override builds a SinclairZXSpectrum and passes a memory configuration derived from configurationMode(). The application can still ask for a Computer. The concrete factory knows which choices must be settled before that particular machine can exist.
+!8.5. Connecting Its Components
+Look at the two empty collections in the C64 constructor arguments. They occupy the slots for buses and wires. If we drew a connection diagram from those collections alone, the computer from Chapter 7 would appear to have no way of delivering a cartridge write.
+The missing links are established at different stages. The base constructor gives the CPU and chips a reference to memory and calls linkToChips() on each device. The C64 constructor body supplies colour RAM to the VIC-II. Later, the C64 initialiser arranges for the expansion port to observe the two I/O windows.
+~Source Code   src/C64/C64.cpp, Commodore64::initialize() excerpt · 88f8864e|device (COMMODORE::ExpansionIOPort::_ID) -> observe|    (memory () -> subset (C64::IOExpansionMemoryI::_IO1_SUBSET));
+This is the IO1 subscription. A second call establishes the IO2 subscription. A breakpoint in the constructor is too early to verify either of them. A breakpoint at the end of the C64 initialiser lets us examine the actual senders and recipient.
+## 8.6. Initialization
+The call to initialize() crosses the boundary twice. First the application asks the emulator to prepare the session. The emulator creates the computer and asks it to initialise its components. When control comes back, the emulator still has work to do.
+@Selected stages in the standalone start-up path|Stage¦Responsible object¦What becomes available|Construction¦C64 factory¦A machine with component objects|Machine setup¦Commodore64¦Initialised devices and subscriptions|Session setup¦Emulator¦Optional communications and files|Display setup¦C64Emulator¦The requested screen grid
+The order explains a subtle failure mode. If communications fail to initialise, the chips may already be ready. If a binary fails to load, the communication system may already be active. A false result tells us that the session cannot start. It gives no assurance that earlier stages have been undone.
+The help path is shorter. The base emulator creates the computer before checking for help, prints the parameters and returns false before machine initialisation. Seeing a constructor run during a help request is therefore consistent with the source.
+!8.7. Running the Computer
+Return to the two run() methods. Computer::run() has a loop of its own for machine and I/O work. The standalone C64 calls Emulator::run(). Its inner loop calls runCycle(), which in turn asks the computer for two separate operations. It never needs to enter Computer::run().
+%cycle
+Illustration {fig} follows one pass with communications enabled. The arrows give call order. The height of the drawing carries no information about elapsed time. The default additionalRunCycle() updates global time and returns true.
+~Source Code   src/EMULATORS/Emulator.cpp, Emulator::runCycle() excerpt · 88f8864e|result &= computer () -> runComputerCycle (a);|result &= computer () -> runIOCycle ();|result &= additionalRunCycle ();
+Each right-hand side is evaluated even if the previous one returned false. A failed computer step therefore still leaves an I/O call and the additional work in this pass. The combined result controls whether the enclosing loop can continue. The preceding message handler has its own error logging path.
++How much work fits in a pass?
+When the speed clock says the machine is ahead, runComputerCycle() counts zero cycles and returns true early. During stabilisation it can reach chip simulation without executing a CPU instruction. Counting calls to runCycle() would give a poor estimate of either instructions completed or time experienced by the processor.
+!8.8. Stopping and Restarting
+Suppose the machine is stable, the speed check lets it proceed and the CPU is about to execute at $C000. The selected StopAction changes the computer status to stopped and returns false. The caller forces buffered CPU effects to become visible, runs specificComputerCycle() and returns true.
+Those two Boolean results answer different questions. The action denies permission to advance the processor. The computer reports that it handled the request successfully. The ordinary CPU and chip steps are skipped on this path. I/O can still run, and the next pass can receive a remote command.
+%states
+Illustration {fig} separates a pause from leaving the inner loop. An exit request with a restart pending takes the outer loop round again. The emulator can reuse the same computer object and the same communication system.
++Which restart level reaches the machine?
+Chapter 6 described what Computer::restart() does with a level. Now follow the caller. RestartComputerCommand records a requested level and asks the computer to exit. In Emulator::run() the following lines execute when a restart is pending.
+~Source Code   src/EMULATORS/Emulator.cpp, Emulator::run() excerpt · 88f8864e|computer () -> setRestartAfterExit (false, 1 /** Full, but without memory. */);|// ...and whether running again will depens on the restart...|computer () -> setExit (!computer () -> restart ());
+The setter writes both the flag and the level. Clearing the flag here also replaces the requested level with 1. The base restart consequently calls initialize(false). To diagnose a reset, inspect the level on entry to restart() as well as when the command is parsed. The separate Computer::run() loop clears its flag directly.
+!8.9. Computer Actions
+A stop at $C000 presents a small puzzle. If the machine checks the same address each time round the loop, how can we ever get past the breakpoint? Deleting the stop would let us run, but we would lose it on the next visit.
+The solution lies in executeActionAtPC(). It looks up the current address, then chooses one action. A pending action takes precedence over the argument supplied for this pass. The argument in turn takes precedence over the action stored at the address. In each case _ACTIONNOTHING lets the search continue.
+@Action selection with a stop installed at $C000|Pending action¦Pass argument¦Selected at $C000|None¦None¦Stop from the address map|None¦Continue¦Continue from the caller|Stop¦Continue¦Pending stop|Continue¦None¦Pending continue
+These are independent cases derived from the selection code. The last row is the useful one for a remote debugger. The continue command can set the pending action while messages are being processed. Continue wins this decision and the address map keeps its stop.
+~Source Code   src/CORE/Computer.cpp, ContinueAction::execute() body · 88f8864e|c -> _status = MCHEmul::Computer::_STATUSRUNNING;||return (true);
+The dispatcher clears the pending slot before executing the selected action. That order leaves the action free to schedule work for a later pass. It also records the selected action in _lastAction. NoAction consults this history, so a pass without a new command can still change the status.
++Try It Yourself
+Break at executeActionAtPC() and record the PC, the pending action, the argument and the selected ID. Continue from a stop and watch the next eligible pass. If the PC still reads $C000, the address rule can win again. Permission to enter the CPU step gives no guarantee that a whole instruction has retired.
+!8.10. Hooks and Traps
+A breakpoint answers a question about the current program counter. A maintainer looking for a write to the border register has a different question. Which operation accessed $D020? Stopping when the PC equals $D020 would look for execution at the register address.
++A hook samples a condition
+After the exit and speed checks, runComputerCycle() evaluates computer hooks before selecting the action at the PC. A ComputerHook can execute an action object directly or find one by ID. The caller ignores the combined Boolean result of the hooks. The effects of their actions still matter.
+ComputerMemoryAccessHook examines the CPU’s lastINOUTAddress(). It checks an inclusive range and remembers the last matching address. Consider the range $D020 to $D021, starting with no previous match in that range.
+@Predicted decisions for successive samples of lastINOUTAddress()|Sample¦Condition met¦Remembered match|$D020¦Yes¦$D020|$C003¦No¦$D020|$D020¦No¦$D020|$D021¦Yes¦$D021
+The out-of-range sample leaves the remembered match intact. Even the second visit to $D020 is suppressed. This hook cannot count every write. Its condition also lacks a read versus write test. For a history of stores we would need to observe the access itself.
++A trap can divert execution
+The C64 tape injection device takes a different approach. Its Find Header trap specifies an entry at $F72F, three expected bytes and a continuation at $F732. The following lines are part of the C64 definition, with the low address byte first.
+~Source Code   src/C64/1530Datasette.cpp, _DEFINITION excerpt · 88f8864e|MCHEmul::Address ({ 0x2f, 0xf7 }, false),|MCHEmul::Address ({ 0x32, 0xf7 }, false),|{ 0x20, 0x41, 0xf8 }
+During simulation the injection device checks the PC and the bytes visible in memory. On a match it flushes buffered memory writes and attempts the trap. Only if executeTrap() returns true does it redirect the PC. A different ROM can put different code at the same address. Checking the bytes guards against that particular mistake.
+!8.11. The Complete Application Lifecycle
+We can now follow the standalone executable from its first request for a machine to the destruction of the last session objects. The table follows the normal start-up path with a remote channel and a stop registered at $C000. It assumes the loaded program reaches that address.
+@Following one standalone C64 session through the source|Checkpoint¦Where to look¦What to verify|Create the session¦C64 entry point¦Channel supplied to the emulator|Build the machine¦createComputer()¦Selected model and clock inputs|Prepare the run¦initialize()¦Program loaded and stop installed|Reach $C000¦executeActionAtPC()¦Stop wins the first decision|Resume¦runCycle()¦A message supplies a new action|Leave the loop¦Emulator::run()¦No further restart is pending
+Once the outer loop finishes, the emulator finalises the optional communication system. The application still has to turn the result into a process exit code. This last boundary deserves the same care as the first.
+~Source Code   src/EMULATORS/Emulator.cpp, Emulator::run() excerpt · 88f8864e|bool result = (_computer -> error () != MCHEmul::_NOERROR);
+The method returns this result. The header describes true as success. Compare that description with the expression above and the final line of the standalone application.
+~Source Code   emulators/C64Emulator/C64Emulator.cpp, entry point · 88f8864e|return (myEmulator.run () ? 0 /** no error. */ : 1);
+With _NOERROR the comparison yields false and the executable returns 1. A recorded computer error yields true and the executable returns 0. This inversion follows from the two expressions in this revision. It concerns the path that reaches run(). An initialisation failure returns earlier.
+On leaving the function, the local emulator is destroyed. Its destructor deletes the communication system and the computer. The computer in turn releases its devices, chips, processor and memory.
+The answer to our opening question was in the order of the calls. The emulator can accept a command before asking the computer whether its processor may advance. To find out how much simulated time advances when permission is granted, we need to look at the clocks. That is where Part III begins.

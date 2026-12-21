@@ -117,13 +117,11 @@ COPY .\projects\C64\*.fmt .\emulators\C64EmulatorC\ /Y
 DEL .\emulators\C64EmulatorC\C64RConsole.fmt
 COPY .\projects\C64\*.fmt .\monitors\R64Console\ /Y
 DEL .\monitors\R64Console\C64.fmt
-RENAME .\monitors\R64Console\C64RConsole.fmt C64.fmt
 COPY .\projects\C64\*.def .\monitors\R64Console\ /Y
 COPY .\projects\C64\*.hlp .\emulators\C64EmulatorC\ /Y
 DEL .\emulators\C64EmulatorC\C64RConsole.hlp
 COPY .\projects\C64\*.hlp .\monitors\R64Console\ /Y
 DEL .\monitors\R64Console\C64.hlp
-RENAME .\monitors\R64Console\C64RConsole.hlp C64.hlp
 COPY .\projects\COMMODORE\*.fmt .\emulators\C64EmulatorC\ /Y
 COPY .\projects\COMMODORE\*.fmt .\emulators\C64Emulator\ /Y
 COPY .\projects\COMMODORE\*.fmt .\monitors\R64Console\ /Y
@@ -212,13 +210,11 @@ COPY .\projects\VIC20\*.fmt .\emulators\VIC20EmulatorC\ /Y
 DEL .\emulators\VIC20EmulatorC\VIC20RConsole.fmt
 COPY .\projects\VIC20\*.fmt .\monitors\RVIC20Console\ /Y
 DEL .\monitors\RVIC20Console\VIC20.fmt
-RENAME .\monitors\RVIC20Console\VIC20RConsole.fmt VIC20.fmt
 COPY .\projects\VIC20\*.def .\emulators\VIC20EmulatorC\ /Y
 COPY .\projects\VIC20\*.hlp .\emulators\VIC20EmulatorC\ /Y
 DEL .\emulators\VIC20EmulatorC\VIC20RConsole.hlp
 COPY .\projects\VIC20\*.hlp .\monitors\RVIC20Console\ /Y
 DEL .\monitors\RVIC20Console\VIC20.hlp
-RENAME .\monitors\RVIC20Console\VIC20RConsole.hlp VIC20.hlp
 COPY .\projects\COMMODORE\*.fmt .\emulators\VIC20EmulatorC\ /Y
 COPY .\projects\COMMODORE\*.fmt .\emulators\VIC20Emulator\ /Y
 COPY .\projects\COMMODORE\*.fmt .\monitors\RVIC20Console\ /Y
@@ -263,13 +259,11 @@ COPY .\projects\C264\*.fmt .\emulators\C264EmulatorC\ /Y
 DEL .\emulators\C264EmulatorC\C264RConsole.fmt
 COPY .\projects\C264\*.fmt .\monitors\R264Console\ /Y
 DEL .\monitors\R264Console\C264.fmt
-RENAME .\monitors\R264Console\C264RConsole.fmt C264.fmt
 COPY .\projects\C264\*.def .\emulators\C264EmulatorC\ /Y
 COPY .\projects\C264\*.hlp .\emulators\C264EmulatorC\ /Y
 DEL .\emulators\C264EmulatorC\C264RConsole.hlp
 COPY .\projects\C264\*.hlp .\monitors\R264Console\ /Y
 DEL .\monitors\R264Console\C264.hlp
-RENAME .\monitors\R264Console\C264RConsole.hlp C264.hlp
 COPY .\projects\COMMODORE\*.fmt .\emulators\C264EmulatorC\ /Y
 COPY .\projects\COMMODORE\*.fmt .\emulators\C264Emulator\ /Y
 COPY .\projects\COMMODORE\*.fmt .\monitors\R264Console\ /Y
@@ -324,13 +318,11 @@ COPY .\projects\ZX81\*.fmt .\emulators\ZX81EmulatorC\ /Y
 DEL .\emulators\ZX81EmulatorC\ZX81RConsole.fmt
 COPY .\projects\ZX81\*.fmt .\monitors\RZX81Console\ /Y
 DEL .\monitors\RZX81Console\ZX81.fmt
-RENAME .\monitors\RZX81Console\ZX81RConsole.fmt ZX81.fmt
 COPY .\projects\ZX81\*.def .\emulators\ZX81EmulatorC\ /Y
 COPY .\projects\ZX81\*.hlp .\emulators\ZX81EmulatorC\ /Y
 DEL .\emulators\ZX81EmulatorC\ZX81RConsole.hlp
 COPY .\projects\ZX81\*.hlp .\monitors\RZX81Console\ /Y
 DEL .\monitors\RZX81Console\ZX81.hlp
-RENAME .\monitors\RZX81Console\ZX81RConsole.hlp ZX81.hlp
 COPY .\projects\SINCLAIR\*.fmt .\emulators\ZX81EmulatorC\ /Y
 COPY .\projects\SINCLAIR\*.fmt .\emulators\ZX81Emulator\ /Y
 COPY .\projects\SINCLAIR\*.fmt .\monitors\RZX81Console\ /Y
@@ -427,13 +419,11 @@ COPY .\projects\ZXSpectrum\*.fmt .\emulators\ZXSpectrumEmulatorC\ /Y
 DEL .\emulators\ZXSpectrumEmulatorC\ZXSpectrumRConsole.fmt
 COPY .\projects\ZXSpectrum\*.fmt .\monitors\RZXSpectrumConsole\ /Y
 DEL .\monitors\RZXSpectrumConsole\ZXSpectrum.fmt
-RENAME .\monitors\RZXSpectrumConsole\ZXSpectrumRConsole.fmt ZXSpectrum.fmt
 COPY .\projects\ZXSpectrum\*.def .\emulators\ZXSpectrumEmulatorC\ /Y
 COPY .\projects\ZXSpectrum\*.hlp .\emulators\ZXSpectrumEmulatorC\ /Y
 DEL .\emulators\ZXSpectrumEmulatorC\ZXSpectrumRConsole.hlp
 COPY .\projects\ZXSpectrum\*.hlp .\monitors\RZXSpectrumConsole\ /Y
 DEL .\monitors\RZXSpectrumConsole\ZXSpectrum.hlp
-RENAME .\monitors\RZXSpectrumConsole\ZXSpectrumRConsole.hlp ZXSpectrum.hlp
 COPY .\projects\SINCLAIR\*.fmt .\emulators\ZXSpectrumEmulatorC\ /Y
 COPY .\projects\SINCLAIR\*.fmt .\emulators\ZXSpectrumEmulator\ /Y
 COPY .\projects\SINCLAIR\*.fmt .\monitors\RZXSpectrumConsole\ /Y
@@ -529,13 +519,11 @@ COPY .\projects\MSX\*.fmt .\emulators\MSXEmulatorC\ /Y
 DEL .\emulators\MSXEmulatorC\MSXRConsole.fmt
 COPY .\projects\MSX\*.fmt .\monitors\RMSXConsole\ /Y
 DEL .\monitors\RMSXConsole\MSX.fmt
-RENAME .\monitors\RMSXConsole\MSXRConsole.fmt MSX.fmt
 COPY .\projects\MSX\*.def .\emulators\MSXEmulatorC\ /Y
 COPY .\projects\MSX\*.hlp .\emulators\MSXEmulatorC\ /Y
 DEL .\emulators\MSXEmulatorC\MSXRConsole.hlp
 COPY .\projects\MSX\*.hlp .\monitors\RMSXConsole\ /Y
 DEL .\monitors\RMSXConsole\MSX.hlp
-RENAME .\monitors\RMSXConsole\MSXRConsole.hlp MSX.hlp
 COPY .\projects\TEXASINSTRUMENTS\*.fmt .\emulators\MSXEmulatorC\ /Y
 COPY .\projects\TEXASINSTRUMENTS\*.fmt .\emulators\MSXEmulator\ /Y
 COPY .\projects\TEXASINSTRUMENTS\*.fmt .\monitors\RMSXConsole\ /Y

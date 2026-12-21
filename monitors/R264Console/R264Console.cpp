@@ -19,7 +19,7 @@ int _tmain (int argc, _TCHAR *argv [])
 	std::cout << "/i[IPADDRESS]\tEmulator address and port (default 127.0.0.1:60000)." << std::endl;
 	std::cout << "/p[PORTNUMBER]\tLocal port for replies (default 60001)." << std::endl << std::endl;
 
-	MCHEmul::FormatterBuilder::instance ({ "./C264.fmt" });
+	MCHEmul::FormatterBuilder::instance ({ "./C264RConsole.fmt" });
 
 	// Notice that the command builder passed as parameter is the one done for its parameters...
 	MCHEmul::RemoteConsole myConsole (
@@ -29,6 +29,14 @@ int _tmain (int argc, _TCHAR *argv [])
 			new MCHEmul::PeerCommunicationChannel (listenPort, 10 /** simultaneous comms. */), 
 			new MCHEmul::CommsSystemAnswerCommandBuilder), 
 		consoleAddress);
+
+	// In the remote console, the help file is the specific one for the console..
+	// ...because not all commands are available in the remote console, and some of them have different parameters...
+	MCHEmul::HelpCommand* hC = 
+		dynamic_cast <MCHEmul::HelpCommand*> (myConsole.commandBuilder () -> command ("HELP"));
+	if (hC != nullptr) // It has to be defined obviously!
+		hC -> setHelpFile ("./C264RConsole.hlp");
+
 	myConsole.run ();
 
 	return (0);

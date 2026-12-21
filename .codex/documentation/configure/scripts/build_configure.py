@@ -35,7 +35,14 @@ def add_table(doc, lines):
     rows = [row for row in rows if not all(re.fullmatch(r'[:\- ]+', c) for c in row)]
     table = doc.add_table(rows=0, cols=len(rows[0]))
     table.autofit = False
-    widths = [5.0, 10.0] if len(rows[0]) == 2 else [3.3, 5.85, 5.85]
+    widths = {
+        2: [5.0, 10.0],
+        3: [3.3, 5.85, 5.85],
+        4: ([3.2, 3.8, 3.9, 4.1] if rows[0][0] == 'Start menu name'
+            else [2.1, 3.95, 4.45, 4.5]),
+    }[len(rows[0])]
+    if any(len(row) != len(widths) for row in rows):
+        raise ValueError(f'Inconsistent table columns: {rows[0]}')
     for col, width in zip(table.columns, widths):
         col.width = Cm(width)
     borders = OxmlElement('w:tblBorders')
@@ -59,7 +66,7 @@ def add_table(doc, lines):
             p.paragraph_format.line_spacing = 1.0
             add_text(p, value)
             for run in p.runs:
-                run.font.size = Pt(9)
+                run.font.size = Pt(8.5 if len(widths) == 4 else 9)
                 run.bold = number == 0
             shading = OxmlElement('w:shd')
             shading.set(qn('w:fill'), 'E8EDF1' if number == 0 else ('F6F7F8' if number % 2 == 0 else 'FFFFFF'))
@@ -95,7 +102,9 @@ def add_markdown(doc, source):
         elif line.startswith('## '):
             doc.add_paragraph(line[3:], style='Heading 1')
         elif line.startswith('### '):
-            doc.add_paragraph(line[4:], style='Heading 2')
+            heading = doc.add_paragraph(line[4:], style='Heading 2')
+            if heading.text == 'Remote console executables and resource files':
+                heading.paragraph_format.page_break_before = True
         elif line.strip():
             previous = doc.element.body[-2]
             previous_style = previous.find('w:pPr/w:pStyle', namespaces=previous.nsmap)
@@ -111,6 +120,11 @@ def add_markdown(doc, source):
                 p.paragraph_format.left_indent = Cm(0.45)
                 p.paragraph_format.first_line_indent = Cm(-0.3)
                 line = '\u2022 ' + line[2:]
+            label = re.match(r'^\*\*(.+?)\*\* (.+)$', line)
+            if label:
+                p.add_run(label.group(1) + '  ').bold = True
+                p.paragraph_format.keep_together = True
+                line = label.group(2)
             add_text(p, line)
         i += 1
 

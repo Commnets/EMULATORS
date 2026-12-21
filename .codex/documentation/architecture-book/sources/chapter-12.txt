@@ -1,0 +1,71 @@
+# Chapter 12. Accuracy and Performance
+A counter advances once every three ticks. A programmer replaces twenty-four calls with one, runs the test and gets eight, exactly as before. Then a device that used to wake up at tick five stops working. Which test did the programmer forget to run?
+## 12.1. What Does Cycle Accuracy Mean?
+Put a probe on the data bus of the Commodore 64 at the moment the processor reads $D012. What byte does it see? Now move the read one cycle earlier. A claim of cycle accuracy should tell us which of these experiments we can reproduce, on which machine, and at which phase of the clock.
+In Chapter 11 a single bit distinguished $32 from $33. That bit affected a comparison, the comparison affected a branch, and the next instruction began a cycle apart in the two accounts. Timing had become data and then turned back into timing.
+%read
+Illustration {fig} follows the two predictions for the disputed PAL read. We could add a wait to the shorter path and bring the next fetch into line. A trace of fetch times alone might then pass. The comparison would still have used a different operand.
++What should a test record?
+For this experiment, record the raster position, bus owner, address and value at the read, then the branch decision and the position of the next fetch. Keep the two predictions separate until a reference measurement resolves the read phase.
+A device whose only output is a total at the end of a frame poses a different problem. We may be able to calculate that total in one operation. First we must find out who else can ask the device a question before the frame ends.
+!12.2. Choosing the Appropriate Simulation Granularity
+Consider a small device built around MCHEmul::TicksCounterDelayed. Start with a fresh counter, set the divisor to three and supply 24 reference ticks. A second device reads the cumulative count just after tick 5. The first device reports its total again after tick 24.
+There are eight increments, at multiples of three. Only one has occurred when the second device reads the counter. We can calculate both answers without visiting all eight increments individually.
+%split
+Illustration {fig} marks the read between two increments. After five requests, integer division gives one complete tick and a remainder of two. Those two requests belong to the next calculation. Add nineteen more and we have twenty-one, enough for seven further ticks.
+~Source Code   include/CORE/Ticks.hpp, TicksCounterDelayed::count() · 88f8864e|unsigned long long requests =|    (unsigned long long) _requestsLeft + (unsigned long long) nC;||_requestsLeft = (unsigned short)|    (requests % (unsigned long long) _numberRequestsToWait);
+The implementation widens the operands before the addition. It saves the remainder and passes the quotient to the internal counter. Rounding each interval down independently would give one plus six. The missing tick would be a consequence of asking for a reading.
++When can we take a longer step?
+Suppose the first increment raises an interrupt that can change what the reader does at tick 5. We now have a reason to stop at tick 3. A list of scheduled reads is sufficient only while the device cannot introduce an earlier event of its own.
+!12.3. Immediate and Deferred Operations
+A store can take very little host time and still happen too early. Imagine a program that writes a byte to an address from which the processor will shortly fetch an opcode. There are two separate questions. When does the processor issue the write? When can a subsequent fetch see it?
+For an immediate write, updating the destination settles the second question as soon as the handler runs. A buffered memory command leaves work pending. The CPU has an explicit opportunity to release that work on entry to executeNextCycle().
+~Source Code   src/CORE/CPU.cpp, CPU::executeBufferedCommands() · 88f8864e|if (force ¤¤ unbufferCommands ())|    MCHEmul::Memory::configuration ().executeMemorySetCommandsBuffered ();
+The default unbufferCommands() returns true. A processor can refine that policy. The force argument lets a debugger request a flush even when the ordinary test would postpone it. This matters when comparing a program that runs freely with one that we stop to inspect.
+@A hypothetical store of $22 over $11 in ordinary RAM|Observation¦Immediate path¦Buffered path|Before issue¦$11¦$11|While pending¦$22¦$11 in storage|After release¦$22¦$22
+The table assumes a successful write to the same storage and a direct inspection with no forwarding or forced flush. A real CPU read may go through a different mapping. A register may act on the write even if the byte happens to equal its previous value.
+To test the opcode example, log the command when issued, log its release and record the next fetch. Reading the destination through a debugger that first drains the queue could remove the very interval we set out to examine.
+!12.4. Synchronization Strategies
+How often should two components meet? The answer depends on what each can change for the other. The counter could advance to a known read. A processor fetching instructions may discover its next address only after it has consumed the preceding operand.
+In the per-cycle path, EMULATORS can give the CPU several ticks in one call. The first step has already had an opportunity to release pending commands. Before a later step the loop examines the transaction in progress.
+~Source Code   src/CORE/CPU.cpp, inside the CPU batch · 88f8864e|if (!firstCycle &&|    _currentInstruction == nullptr &&|    _currentInterrupt == nullptr)|    executeBufferedCommands ();
+If an instruction or interrupt is still active, this particular release point is unavailable. If both have finished, a new transaction can see eligible writes from its predecessor. The loop can therefore cross an instruction boundary even when control has yet to return to the computer.
+%order
+Illustration {fig} shows one possible batch. The CPU finishes A and begins B before the computer calls the chips. A chip can work out how many cycles have passed. Can it also recover the value of a register that B has overwritten?
+@Ways to preserve a value needed inside an interval|Strategy¦What to retain¦When it works|Stop at the read¦Current state¦The read is known in time.|Replay writes¦Old state and timed writes¦Their order and effects are recoverable.|Predict a stop¦Next conflict¦The prediction remains valid until checked.
+A history of writes can reconstruct a past display value. If the chip should have denied the CPU a bus cycle during B, replaying the display alone comes too late. The processor needed that decision before it took the cycle.
+!12.5. Fast Execution Paths
+One way to reduce the cost of the main loop leaves every simulated instant in place. Look at how Computer prepares the collection of chips. A map is convenient when constructing a machine and looking up a chip by identifier. During a sweep the computer already knows that it wants to visit every entry.
+~Source Code   src/CORE/Computer.cpp, preparing the chip array · 88f8864e|_plainChips = new MCHEmul::Chip* [_chips.size ()];|size_t nC = 0;|for (const auto& i : _chips) _plainChips [nC++] = i.second;
+The array holds pointers to the same objects, in the order obtained by iterating the map. Only the pointers are contiguous. The chips can live anywhere in memory. The constructor prepares a similar array for the I/O devices.
+This buys simpler traversal at the cost of a second representation. If a future extension replaces a chip, every cached pointer to the old object deserves attention. A useful regression test records the identities and order of calls on the first sweep after the change.
++Changing how much the CPU does
+A second shortcut has a different burden of proof. The CPU chooses how to invoke its execution function according to the presence of a tick counter.
+~Source Code   src/CORE/CPU.cpp, full execution path · 88f8864e|if (ticksCounter () == nullptr)|    result = execFunction (true); // Full...
+Recall the Spectrum example in Chapter 10. The opcode fetch at $5000 and the operand read at $6000 both matter. A comparison of the two execution paths should include the waits at each access. Seven nominal T-states plus ten waits gives a useful total, but moving a wait from one access to the other could change what a device sees between them.
+!12.6. Avoiding Unnecessary Computation
+When a machine is running too quickly, the host may poll the clock many times without advancing the machine at all. Reading the host timer on every poll costs time. What would happen if we checked it less often?
+Clock::countCycles() begins by updating the work done by the emulated machine. Even a call with zero cycles reaches the derived counters.
+~Source Code   src/CORE/Clock.cpp, accounting before the time check · 88f8864e|_realCyclesPerSecondTmp += cC;||for (auto& i : _ticks)|    i.count (cC);
+A call with zero input leaves our example counter at eight. It also makes elapsedTicks() zero. Moving the early return above the loop could leave a consumer looking at the previous increment a second time.
+~Source Code   src/CORE/Clock.cpp, inside the zero-cycle branch · 88f8864e|if (++_requestsSinceLastTimeCheck <|    MCHEmul::Clock::_REQUESTSBETWEENTIMECHECKS)|    return;
+The guard postpones a host time check. When the check does run, the clock compares the sampled time with the deadline. The host may notice that the deadline has passed a little late. Skipping a sample cannot by itself authorise an early restart.
+@Three ways to reach eight, followed by a zero-input call|Calls in one block¦Last increment¦After count (0)|24 calls of 1¦1¦Total 8, increment 0|5 then 19¦7¦Total 8, increment 0|24 at once¦8¦Total 8, increment 0
+A screen refreshed only at the end of the block might use the total. A device that consumes elapsedTicks() after each call sees three quite different sequences. Before deleting a call whose result looks redundant, check which of those two interfaces its neighbours actually use.
+!12.7. Measuring Emulation Performance
+The example program runs 10,000 blocks of 24 reference ticks. Each block begins with an empty remainder because 24 divides evenly by three. We can therefore predict the successive readings at offset five. They are 1, 9, 17 and so on, ending at 79,993. Their sum is 399,970,000.
+~Example Program   chapter-12-probe.cpp, the split path · Debug Win32|counter.count (5);|sum += counter.ticks ();|counter.count (19);
+The baseline checks for the read on each iteration. The split path places it explicitly. Both produced the predicted sum and a final count of 80,000. The third path omits the read entirely. Its time answers a different question.
+@Host time per 240,000 inputs, in microseconds, MSVC x86 /Od /MDd|Schedule¦Median¦Minimum to maximum|One at a time¦5,407.6¦4,636.2 to 6,631.1|5 then 19¦386.3¦383.9 to 662.0|24 at once¦205.4¦185.8 to 380.4
+~Example Program   chapter-12-probe.cpp, timed region using steady_clock|auto start = Clock::now ();|Result v = run (m);|auto end = Clock::now ();
+We warmed up each path once, rotated the order for nine measured rounds and checked the results outside the timed region. The split loop took about one fourteenth of the baseline time here. That ratio includes the loop and the test for the read. It says little about an optimised build or a complete C64.
+For a machine measurement, replay the same input from the same state for a fixed number of frames. Check the trace first. Record host time with pacing disabled to measure throughput, then restore pacing and count missed frame deadlines. A machine can keep up on average and still deliver an occasional frame late.
+!12.8. Recognizing the Limits of the Model
+Our small benchmark has a weakness. An early reading one tick too high and a later reading one tick too low would leave the sum unchanged. Even a correct total and a correct checksum can conceal a fault. For a diagnostic run, compare each reading with 8 times the zero-based block number plus one. Stop at the first mismatch.
+@What the experiments in Part III can establish|Evidence¦What it tests¦What remains open|Counter totals¦Ticks produced¦When each tick was used|Spectrum waits¦Access timing in a test case¦Other addresses and phases|PAL raster read¦Where two predictions diverge¦Which matches the chip|Host timings¦Cost of this loop¦Frame delivery in a full machine
++Try It Yourself
+Move the read from tick 5 to tick 6. Before running the program, write down the two values you expect from ticks() and elapsedTicks() just after the read in the first block. Compare six calls of one with a single call of six.
+Both totals should be two. The last increments should be one and two respectively. Change the split to 6 and 18, the baseline condition to i == 6, the expected sum to 399,980,000 and the split path’s final increment to six. Keep the final total at 80,000. If a consumer needs the individual edges, ask it to record their positions as well.
++From time to memory
+The byte at $D012 has taken us from an instruction to a particular phase of a particular line. We can now say precisely when we want to read it. One question remains. Why does that address return a raster value at all?
+A machine can place RAM behind a register and expose either one to the processor. To follow the byte any further we need to separate the storage that exists from the address through which we reach it. Part IV begins with physical memory.

@@ -1,0 +1,69 @@
+# Chapter 6. The Building Blocks of a Computer
+A test instrument is connected to a bus and a wire. We change the voltage level represented by the wire twice. The instrument reports two events. We disconnect the wire, change its level once more and check the event count. Still two. So far, so good.
+Now we ask the instrument which connections it has left. It tells us the wire is still there and the bus has gone.
+This happened in a small C++ experiment with CORE. To understand how both answers can come from the same object, we need to follow the construction of a computer a little more closely. What does it mean for a component to be part of a board?
+## 6.1. The MotherboardElement Abstraction
+A processor can execute a store instruction. A memory object can resolve its destination. An interface chip can react to the write. Before any of them can do their work, the computer has to identify the objects and establish the relationships between them.
+%base
+The diagram shows selected inheritance paths from the declarations in include/CORE. The triangles point towards the more general type. CPU, Memory, Chip and IODevice all inherit from MotherboardElement. The shared base in turn inherits from InfoClass and Observer. Other bases of the four lower classes have been omitted.
+Look in MBElement.hpp for the common facilities. An element has an integer identifier, a class name, attributes and records of its bus and wire connections. It can observe events and describe itself. The base also provides an initialize() method whose default implementation simply returns true.
+There is no instruction decoder in that list. Nor does every element have to draw pixels or even advance a clock. A useful way to test a proposed addition to this base class is to ask what it would mean for a memory object as well as a processor.
+!6.2. Identifying Hardware Components
+In Chapter 3 we gave the C64 two interface adapters. Suppose a debugger wants to show the current count of Timer A in the first one. Which number should it use to identify the chip?
+Three answers can appear in the same stretch of source code. The chip has an ID in the computer’s collection. Its registers have an ID in the memory configuration. A program running on the 6510 uses an address. Each number makes sense to a different recipient.
+@Three ways of finding CIA 1 on the C64|Question¦Key¦Where it is used|Which chip?¦CIA1::_ID (200)¦The computer’s chip collection|Which region?¦_CIA1_SUBSET¦The memory subset lookup|Which byte?¦$DC04¦CPU read of Timer A low with I/O visible
+The distinction is practical. Move a region in a hypothetical memory map and an assembly program may need new addresses. A diagnostic tool that looks up the chip by its ID can still find the same object. Conversely, changing the collection key need not alter a single byte of the program.
+## 6.3. Component Configuration
+Read the constructor of C64::CIA1 again. The initialiser we met in Chapter 3 supplies the chip ID, the register subset ID and the IRQ interrupt ID. Two other initialisers in the same constructor tell us what the object still lacks.
+~Source Code   src/C64/CIA1.cpp, constructor excerpt|_CIA1Registers (nullptr),|_sid (nullptr),
+The constructor knows the name of the region it will need. It can record that choice before it has a pointer to the actual registers. This lets the computer assemble the memory and the chip as separate objects and arrange for them to meet later.
+The optional attributes on MotherboardElement serve another purpose. They let a component carry descriptive information that the common inspection code can report. Adding a descriptive attribute does not by itself select a register region. Follow the value to the code that consumes it before deciding what a configuration change will do.
+!6.4. Initialization and Reset
+Construction gives us a collection of objects. Initialisation asks whether those objects can work together. In the base Computer constructor, the CPU receives a reference to memory. Each chip receives one too. The computer looks for a graphical chip, a screen and an input system while assembling the board. It can accommodate a machine without a sound system.
+The base implementation of Computer::initialize() checks the required roles before it starts initialising components. Follow the successful path from left to right.
+%init
+Memory initialisation is conditional. The CPU comes next, followed by the chips and the I/O devices. After those stages succeed, the computer sets its running status, clears the next and last actions and starts the clock. A machine-specific override can have further work to do.
++How much of the machine should start again?
+Imagine loading the five bytes of our border example at $C000 and then pressing a reset control. Will the program still be there? The word reset leaves out the most important part of the question. Which operation did the control request?
+@The dispatch in the base Computer::restart() method|Restart level¦Operation¦Scope of the request|0¦cpu() → restart()¦Ask the processor to restart|1¦initialize(false)¦Skip the memory initialisation stage|Other values¦initialize(true)¦Include the memory initialisation stage
+Skipping the memory stage is a narrower promise than preserving every byte. A chip may reset its own registers and a machine may change the visible memory map. If $C000 looks different afterwards, inspect the underlying storage and the selected view separately.
++Try it yourself
+Find the call to restart() in the front end you use. Follow the restart level back to the code that set it. Predict which initialisers will run, then place breakpoints in the CPU, memory and one chip. Which observation would distinguish a CPU restart from a restart at level 1?
+!6.5. Component Relationships
+Return to the instrument on the bench. In the experiment it is a small subclass of MotherboardElement. Its only special behaviour is to increment a counter when processEvent() is called. The bus and wire each have ID 7. The instrument itself has ID 42.
+~Example Program   Connect two independent objects|Bus bus (7, 1);|Wire wire (7);|Probe probe;|bus.connectElement (&probe);|wire.connectElement (&probe);
+There are two sides to connecting a wire. In src/CORE/Wire.cpp, connectElement() asks the element to observe the wire. It also asks the element to record the connection. The first operation determines who receives events. The second lets us look up a wire by its ID.
+%links
+A common number makes the two records easy to distinguish in a test. A bus lookup searches _buses. A wire lookup searches _wires. An entry with key 7 in one collection can coexist with an entry with key 7 in the other.
++Which elements get connected?
+The Computer constructor builds a temporary list called mbE. In the implementation examined here it adds memory, chips and I/O devices. It passes that list to the buses and wires through connectElements(). The CPU receives its memory reference separately and does not appear in that particular list.
+This is a good reason to keep a class diagram and an object diagram side by side. The CPU qualifies as a MotherboardElement. To find out whether a particular CPU receives a particular signal, we must also follow the code that makes the connection.
+!6.6. Object Ownership and Lifetime
+The instrument knows where to find the wire. The wire knows whom to notify. If each object took this as permission to delete the other, the first attempt to dismantle the experiment would be a rather short one.
+Look at the order of the local declarations in the example. C++ destroys these local objects in reverse order of construction. The probe goes first, followed by the wire and the bus. The example explicitly removes the subscriptions before leaving the scope. That makes the intended lifetime of the relationship easy to see.
++Who owns the board?
+The production computer has a different arrangement. In src/CORE/Computer.cpp the destructor deletes the objects reached through its bus, wire, device and chip collections. It also deletes the CPU and memory. A chip’s pointer to that memory gives it access during execution. The computer takes responsibility for destroying the memory.
+@Pointers that answer different questions|Reference¦Meaning¦Lifetime consequence|Chip entry¦Managed object¦The computer deletes the chip.|_plainChips entry¦Another route¦It points to the same chip.|Chip memory link¦Shared access¦The chip relies on memory staying alive.|Tick counter link¦Borrowed counter¦Its owner must keep its address stable.
+The last row comes from MBElement.hpp. The entire body of assignTicksCounter() fits on one line.
+~Source Code   MBElement.hpp, assignTicksCounter()|void assignTicksCounter (TicksCounterDelayed& tc)|    { _ticksCounter = &tc; }
+The reference parameter requires a counter at the call site. The body saves its address for later. If a helper creates a local counter, assigns it to a longer-lived element and then returns, the pointer outlives the counter. Moving the counter to new storage can cause a similar problem even when the owner is still alive.
+When reviewing a connection, write down who creates the object, who keeps its address and which operation ends the relationship. A pointer declaration alone rarely answers all three questions.
+!6.7. Information and Introspection
+Suppose the debugger offers a view of CIA 1. We would like to know the type of the chip, which instance we selected and what its timers are doing. The answer is assembled in stages. Each class contributes information it understands.
+@Selected contributions to getInfoStructure()|Class¦Field¦Contribution|InfoClass¦CLASSNAME¦The recorded class name|MotherboardElement¦ATTRS¦The descriptive attributes|Chip¦ID, Memory¦Identity and a description of memory|CIA¦CIATimerA, CIATimerB¦The state of the two timers
+Read the last two rows with care. The CIA starts with the structure returned by Chip and then removes the Memory entry. It adds information about its registers, timers, clock and serial port. A missing Memory section in that report tells us what the author chose to display. The chip can still have a perfectly good memory reference.
+There is a cost to that choice. Chip has already asked memory for its information by the time the CIA removes the entry. A short report on screen can require more work than its final size suggests.
+## 6.8. Error Handling
+What happens if the register region found during startup has the wrong type? C64::CIA1::initialize() first asserts that the memory reference exists. It then asks memory for the configured subset and uses dynamic_cast to check whether the result can serve as C64::CIA1Registers.
+If the cast produces a null pointer, the chip records _INIT_ERROR and returns false. The caller collects the results of the chip initialisers in a loop.
+~Source Code   Computer.cpp, chip initialisation|bool resultChips = true;|for (const auto& i : chips ())|    resultChips &= i.second -> initialize ();
+The compound assignment evaluates every call, even after one chip has returned false. The failed group prevents the device stage from starting. A breakpoint after the loop will tell us that a chip failed. A breakpoint on the return inside CIA 1 can tell us why. Do not assume that earlier initialisers have been undone.
+!6.9. Building a Component Hierarchy
+We can now finish the experiment. Our probe inherits the connection records and the observer interface. We need only supply a name, an ID and a way to count deliveries. The example uses names from MCHEmul.
+~Example Program   A minimal observer for the bench test|class Probe final : public MotherboardElement|{|public:|    Probe () : MotherboardElement (42, "Probe") {}|    unsigned int events = 0;|    void processEvent (const Event&, Notifier*) override|        { ++events; }|};
+After connecting the objects as in section 6.5, set the wire high and then low. Disconnect it with wire.disconnectElement (&probe) and set it high again. At each checkpoint ask the probe for connectedToBus (7), connectedToWire (7) and its event count.
+@Observed results with CORED.lib in Debug Win32|Checkpoint¦Bus 7 / Wire 7¦Events received|Before connecting¦No / No¦0|After two changes¦Yes / Yes¦2|After disconnect and rise¦No / Yes¦2
+The count tells us the third change did not reach the probe. The lookup results tell a different story. In Wire.cpp the disconnect operation calls unObserve() and then disconnectFromWire(). Here is the body of the latter in the version tested.
+~Source Code   src/CORE/MBElement.cpp, disconnectFromWire()|{ _buses.erase (w -> id ()); }
+The key comes from the wire. The collection belongs to the buses. With the same ID on both objects, the operation removes the bus entry and leaves the wire entry in place. If no bus had that ID, the bus map would be unchanged, but the stale wire entry would remain.
+A test that counted callbacks alone would have passed. A test that asked only for the list of connections would have missed the successful unsubscribe. The two observations together explain the puzzle that opened the chapter. In Chapter 7 we will follow the other side of the connection and see how a change becomes an event.

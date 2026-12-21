@@ -31,12 +31,14 @@ Source: "Z80Compiler.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "TestZ80.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "MSXEmulator_UserGuide.docx"; DestDir: "{app}"; Flags: ignoreversion
 Source: "MSX.hlp"; DestDir: "{app}"; Flags: ignoreversion
+Source: "MSXRConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "TexasInstruments.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "GeneralInstruments.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Standard.hlp"; DestDir: "{app}"; Flags: ignoreversion
 Source: "console.def"; DestDir: "{app}"; Flags: ignoreversion
 Source: "MSX.fmt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "MSXRConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "TexasInstruments.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "GeneralInstruments.fmt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LocalConsole.fmt"; DestDir: "{app}"; Flags: ignoreversion

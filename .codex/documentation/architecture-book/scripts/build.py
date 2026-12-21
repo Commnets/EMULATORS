@@ -7,9 +7,10 @@ from docx.oxml.ns import qn
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH as Align
 src=Path(__file__).resolve().parents[1]/'sources'
-d=Document(src/'through-ch04.docx')
-d.styles['toc 1'].paragraph_format.space_before=Pt(9)
-d.styles['toc 1'].paragraph_format.space_after=Pt(7)
+d=Document(src/'through-ch11.docx')
+d.styles['toc 2'].paragraph_format.line_spacing=Pt(12.25)
+d.styles['toc 1'].paragraph_format.space_before=Pt(6)
+d.styles['toc 1'].paragraph_format.space_after=Pt(5)
 def element(tag,**attrs):
     e=OxmlElement('w:'+tag)
     for k,v in attrs.items(): e.set(qn('w:'+k),str(v))
@@ -48,12 +49,18 @@ def divider(num,name):
     outline(p,0)
     p.add_run('Part '+num+'\n')
     p.add_run(name).font.size=Pt(25)
+figures=[]
 def caption(label,text):
     p=d.add_paragraph()
     p.paragraph_format.keep_with_next=True
     p.paragraph_format.space_after=Pt(3)
     p.add_run(label+' ').bold=True
+    key='Ch12'+label+str(len(d.paragraphs))
+    num=70000+len(d.paragraphs)
+    p._p.append(element('bookmarkStart',id=num,name=key))
     field(p,'SEQ '+label)
+    p._p.append(element('bookmarkEnd',id=num))
+    if label=='Illustration': figures.append(key)
     p.add_run('    '+text).italic=True
     for r in p.runs:
         r.font.size=Pt(10)
@@ -67,7 +74,7 @@ def grid(line):
     caption('Table',name)
     t=d.add_table(len(rows),3)
     t.autofit=False
-    for col,w in zip(t.columns,[3.9,3.8,7.2]): col.width=Cm(w)
+    for col,w in zip(t.columns,[4.1,4.0,6.8]): col.width=Cm(w)
     for i,row in enumerate(rows):
         for j,(cell,s) in enumerate(zip(t.rows[i].cells,row.split('¦'))):
             cell.width=t.columns[j].width
@@ -84,12 +91,10 @@ def grid(line):
 def hardware_figure(kind):
     from PIL import Image,ImageDraw,ImageFont
     from io import BytesIO
-    name,alt,h={
-      'bits':('Three set bits in control byte $31','Bits 5, 4 and 0 contribute 32, 16 and 1.',291),
-      'index':('Byte order and bit positions in a UBytes pair','Byte zero holds bits 15 to 8. Byte one holds bits 7 to 0.',304),
-      'order':('Reading a little-endian operand','In memory 20 precedes D0. The value is D020.',370),
-      'shift':('A left shift with carry in and carry out','The high bit of 81 leaves as carry and a one enters at the right, giving 03.',348),
-      'block':('Five occupied locations and the exclusive end address','Bytes A9 02 8D 20 D0 occupy C000 through C004. C005 is outside the block.',283)
+    figure_title,alt,h={
+      'read':('Two predictions for a comparison with $32 and the following branch','Equal gives three branch cycles and continuation at 51:4. Unequal gives two and 51:3.',245),
+      'split':('Counting in two intervals from a common origin','Reference ticks 3 through 24 in steps of three generate increments. Tick 5 falls between the first two.',285),
+      'order':('A release opportunity inside one CPU batch','Transaction A ends, release is considered and B starts before chip simulation.',225)
     }[kind]
 
 
@@ -106,59 +111,45 @@ def hardware_figure(kind):
         a=math.atan2(y2-y,x2-x)
         g.line((x,y,x2,y2),green,5)
         g.polygon([(x2,y2)]+[(x2-28*math.cos(a+i),y2-28*math.sin(a+i)) for i in [-.48,.48]],fill=green)
-    if kind=='bits':
-        for i,v in enumerate('00110001'):
-            x=292+i*156
-            label(x,48,str(7-i))
-            box(x,143,74,v,v=='1')
-            label(x,236,str(1<<(7-i)),green if v=='1' else navy,40,v=='1')
-        for s,y in zip(['Bit','Value','Weight'],[48,143,236]):label(101,y,s,navy,40,True)
-    elif kind=='index':
-        for i,v in enumerate('1101000000100000'):
-            x=65+i*90+(20 if i>=8 else 0)
-            label(x,141,str(15-i),navy,34)
-            box(x,226,43,v,i in (0,10))
-        for x,s in [(380,'pair[0]     $D0'),(1120,'pair[1]     $20')]:
-            box(x,53,357,s,True)
+    if kind=='read':
+        for y,a,r,v in [(60,'Read $32','Equal    •    3 cycles','Line 51, cycle 4'),(182,'Read $33','Unequal    •    2 cycles','Line 51, cycle 3')]:
+            box(175,y,170,a,True)
+            arrow(345,y,490,y)
+            box(746,y,245,r)
+            arrow(991,y,1110,y)
+            box(1305,y,190,v)
+    elif kind=='split':
+        for a,b,v in [(60,345,'5 inputs'),(345,1428,'19 inputs')]:
+            g.line((a,75,b,75),navy,4)
+            label((a+b)//2,38,v,navy,38,True)
+        g.line((345,65,345,218),green,6)
+        g.line((60,158,1428,158),navy,4)
+        for i in range(25):
+            x=60+i*57
+            g.line((x,143,x,173),navy,3)
+            if i and i%3==0:
+                g.ellipse((x-16,142,x+16,174),fill=blue)
+                label(x,209,str(i))
+        label(60,209,'0')
+        label(345,250,'Read at 5',green,38,True)
+        label(1000,253,'Reference tick',navy,34)
     elif kind=='order':
-        for i,(address,byte,weight) in enumerate([('$C003','$20','× 1'),('$C004','$D0','× 256')]):
-            y=92+186*i
-            label(123,y,address,navy,43,True)
-            box(406,y,132,byte,True)
-            label(675,y,weight,green,44,True)
-            arrow(790,y,928,y)
-            box(1065,y,132,['$0020','$D000'][i])
-        label(1065,185,'+',navy,52,True)
-        box(1352,185,142,'$D020',True)
-    elif kind=='shift':
-        for i in range(8):
-            x=253+i*142
-            box(x,65,66,'10000001'[i],i==0)
-            box(x,280,66,'00000011'[i],i==7)
-            if i>0:arrow(x,113,x-142,230)
-        arrow(253,113,89,222)
-        arrow(1410,118,1247,232)
-        label(90,278,'C = 1',green,43,True)
-        label(1407,65,'C = 1',green,43,True)
-    elif kind=='block':
-        for i,v in enumerate(['A9','02','8D','20','D0','End']):
-            x=130+i*248
-            label(x,57,f'${0xc000+i:04X}',navy,42)
-            box(x,155,118,v,i<5)
-        g.line((12,225,1239,225),green,6)
-        label(620,256,'5 bytes',green,38,True)
-
-
+        for x,v in [(172,'Finish A'),(557,'Check release'),(942,'Start B'),(1327,'Run chips')]:
+            box(x,139,166,v,x==1327)
+            if x<1300:arrow(x+166,139,x+217,139)
+        g.line((6,78,6,56,1108,56,1108,78),green,4)
+        label(557,25,'CPU batch',green,37,True)
     buf=BytesIO()
     im.save(buf,'PNG')
-    caption('Illustration',name)
+    caption('Illustration',figure_title)
     p=d.add_paragraph()
     p.paragraph_format.keep_together=True
     p.add_run().add_picture(buf,width=Cm(14.9))._inline.docPr.set('descr',alt)
 
 
 
-for line in (src/'chapter-05.txt').read_text(encoding='utf-8-sig').splitlines():
+
+for line in (src/'chapter-12.txt').read_text(encoding='utf-8-sig').splitlines():
     if not line: continue
     tag=line[0]
     if line.startswith('# '): chapter(line[2:])
@@ -175,9 +166,22 @@ for line in (src/'chapter-05.txt').read_text(encoding='utf-8-sig').splitlines():
         r.font.size=Pt(13)
     elif tag=='%':
         hardware_figure(line[1:])
+    elif tag=='=':
+        title,expr=line[1:].split('|')
+        caption('Equation',title)
+        p=para('')
+        p.alignment=Align.CENTER
+        math=OxmlElement('m:oMath')
+        r=OxmlElement('m:r')
+        tx=OxmlElement('m:t')
+        tx.text=expr
+        r.append(tx)
+        math.append(r)
+        p._p.append(math)
     elif tag=='@': grid(line[1:])
     elif tag=='~':
         name,*code=line[1:].split('|')
+        code=[v.replace('¤','|') for v in code]
         caption('Listing',name)
         p=d.add_paragraph()
         p.paragraph_format.space_after=Pt(0)
@@ -186,8 +190,15 @@ for line in (src/'chapter-05.txt').read_text(encoding='utf-8-sig').splitlines():
         r=p.add_run('\n'.join(code))
         r.font.name="Consolas"
         if name.startswith("Example Program"): p._p.get_or_add_pPr().find(qn("w:shd")).set(qn("w:fill"),"EBF2F9")
-        r.font.size=Pt(9 if max(map(len,code))>62 else 11)
+        r.font.size=Pt(8.35 if max(map(len,code))>84 else 9 if len(code)>5 or max(map(len,code))>62 else 11)
         gap()
+    elif '{fig}' in line:
+        left,right=line.split('{fig}')
+        p=para(left)
+        field(p,'REF '+figures[-1]+' '+chr(92)+'h')
+        p.add_run(right)
     else: para(line)
 
 d.save(sys.argv[1])
+
+
