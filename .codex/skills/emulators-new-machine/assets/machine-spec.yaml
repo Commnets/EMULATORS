@@ -1,3 +1,16 @@
+schema_version: "2.0"
+profile: null
+scope: null
+acceptance_scenario: null
+artifacts:
+  components: component-inventory.yaml
+  models: model-matrix.yaml
+  interfaces: interface-matrix.yaml
+  resources: resource-manifest.yaml
+  validation: validation-matrix.yaml
+  delivery: delivery-matrix.yaml
+  state: development-state.yaml
+
 machine:
   name: "TODO"
   manufacturer: "TODO"
@@ -20,7 +33,7 @@ clocks:
 cpu:
   family: "TODO"
   variant: "TODO"
-  decision: "new"
+  decision: null
   existing_candidate: null
   interrupt_model: "TODO"
 
@@ -40,4 +53,19 @@ interrupt_routes: []
 model_differences: []
 acceptance_tests: []
 known_limitations: []
+ownership_graph: []
+bus_routes: []
+reset_sequence: []
+debugging:
+  trace_categories: []
+  observation_points: []
+documentation:
+  canonical_guide: null
+  configure_review: pending
+  qt_captures: []
+  command_reference: pending
+distribution:
+  solution_projects: []
+  sdl_backends: []
+  working_directories: {}
 

@@ -4,11 +4,18 @@
 
 #define MyAppName "ZX81Emulator"
 #define MyAppExeName "ZX81Emulator.exe"
-#define MyShortcutName "ZX80-ZX81 Emulator"
+#define MyShortcutName "ZX81 Emulator"
 #define MyAppConsoleExeName "ZX81EmulatorC.exe"
 #define MyAppQtExeName "ZX81EmulatorQt.exe"
 #define MyProductName "Community Networks ZX81Emulator"
 #define MyProductInfo "Community Networks ZX81Emulator"
+#define MyAppParameters "/mZX813 /w1 /g"
+#define MyAppConsoleParameters MyAppParameters + " /p10,101"
+#define MyAppQtParameters MyAppParameters
+#define MyAlternativeShortcutName "ZX80 Emulator"
+#define MyAlternativeAppParameters "/mZX80 /g"
+#define MyAlternativeAppConsoleParameters MyAlternativeAppParameters + " /p10,101"
+#define MyAlternativeAppQtParameters MyAlternativeAppParameters
 #include "..\Commons\CommonsSDL2.iss"
 
 [Setup]

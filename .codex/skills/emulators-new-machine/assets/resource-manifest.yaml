@@ -1,0 +1,14 @@
+schema_version: "2.0"
+resources:
+  - id: null
+    kind: null
+    canonical_source: null
+    revision_or_hash: null
+    model_ids: []
+    required: null
+    redistribution: unknown
+    redistribution_basis: null
+    provisioning: null
+    destinations: {development: [], standalone: [], local: [], remote: [], qt: [], installed: []}
+    copy_rules: []
+    validation_ids: []

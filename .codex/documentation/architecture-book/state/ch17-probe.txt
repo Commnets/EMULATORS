@@ -1,0 +1,11 @@
+**********************************************************************
+** Visual Studio 2026 Developer Command Prompt v18.13.1
+** Copyright (c) 2026 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x86'
+chapter-17-probe.cpp
+CORED.lib(global.obj) : warning LNK4075: se omite '/EDITANDCONTINUE' debido a la especificación '/OPT:ICF'
+Page: FD FB F8 FB FD; IRQ C840; RTS C103
+Wrap 0100 01FF FE; guard 0201 C1 0200 03 overflow -1 pull 0000
+Restored C103; patched low FF returns C200
+Flat 9000 8FFE 9000; RET C103; after reset 8FFE pull 0000 RAM 03 PASS

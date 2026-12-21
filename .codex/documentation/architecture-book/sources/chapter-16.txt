@@ -1,0 +1,81 @@
+# Chapter 16. Dynamic Memory Configurations
+In Chapter 15 we read $F2 from the border register. Leave the border alone. Write to address zero, read $D020 again and find $78. What did a write at the opposite end of the address space change?
+## 16.1. Address Decoding
+An address identifies a position in a view. To discover which component will answer, we also need the direction of the transfer and the signals that enable the candidates at that position. On the Commodore 64 those signals can change while a program is running.
+Our experiment holds the address constant and changes the low three lines of the 6510 port. We use the C64 memory and programmable logic array (PLA) classes with the English ROM images and no cartridge. Each of the three possible readers has a recognisable answer.
+%decode
+Illustration {fig} shows the three routes for a CPU read. The RAM marker is a byte we planted. The character generator supplies a byte from offset $20 in its image. The VIC-II supplies the border colour with its upper four bits set. Another character image could change the middle answer without changing the decoding.
+A useful trace therefore includes both the returned byte and the intended source. If the character image happened to contain $F2, a comparison of values alone could make a failed switch look successful. Before running the test, choose markers that distinguish the routes you want to examine.
+!16.2. Bank Switching
+The 6510 exposes a data direction register at $0000 and a data register at $0001. Start with $2F in the direction register. The low three bits are ones, so the program drives all three mapping signals. Bit zero supplies LORAM, bit one HIRAM and bit two CHAREN.
+We shall call the value of those three effective bits the mode. In binary, read each group from left to right as CHAREN, HIRAM and LORAM. The example keeps the upper five output bits constant by combining each mode with $E0.
+~Example Program   chapter-16-probe.cpp, selecting a mode inside the loop|mem.set (port, UByte (0xE0 ¤ m));|CHECK (pla.simulate (nullptr));
+The second line gives the PLA a chance to act on a port change. The probe calls the simulator explicitly so that we can inspect both sides of that call. It does not execute a 6510 instruction stream.
+@Three settings with no cartridge and all three lines driven|Port data¦Low bits¦CPU reader at $D020|$E7¦111¦VIC-II|$E3¦011¦Character ROM|$E0¦000¦Main RAM
++What actually moved?
+Nothing in the 64 KiB RAM store had to move. The machine already had the relevant windows. The switch changed their participation in future accesses. This also explains why code that changes its own mapping deserves special attention. If the instruction following the switch lies in a newly hidden window, its fetch may come from an entirely different program.
+For a first machine-level test, place the switching code in a region that remains available in all the modes under examination.
+!16.3. ROM Selection
+At $A000 we can prepare a byte for a program that has yet to become visible. Begin in mode zero and write $41 to RAM. Select mode seven to expose BASIC, then write $42 at the same address. Which of the two bytes will be there when BASIC disappears?
+The PLA model selects BASIC when both low control lines are high and the cartridge configuration permits it. The source calls the latter condition _noneOrC8k.
+~Source Code   src/C64/PLA.cpp, PLA::simulate() · c606e4e2|_basicActive = _LORAM && _HIRAM && _noneOrC8k;
+With no cartridge attached, BASIC answers reads in modes three and seven. Its first byte was $94 in our image. The RAM subset remains eligible for ordinary writes. The probe checked the physical destination immediately after the second write.
+~Example Program   chapter-16-probe.cpp, writing beneath BASIC|mem.set (basic, UByte (0x42));|CHECK (ram->value (0xA000) == UByte (0x42));
+@Two ROM windows observed with CHAREN high, no cartridge|Mode¦Read $A000¦Read $E000|4¦$42 in RAM¦$45 in RAM|5¦$42 in RAM¦$45 in RAM|6¦$42 in RAM¦$85 in KERNAL|7¦$94 in BASIC¦$85 in KERNAL
+Modes six and seven differ only in LORAM. The KERNAL byte stays put while the BASIC window changes. Comparing just those two rows isolates the effect of one line. Comparing modes five and seven instead changes HIRAM and brings both ROMs into view. A single control line can affect several regions at once.
+!16.4. I/O Selection
+Return to STA $D020. Suppose the accumulator contains $02 and the current border colour is different. With I/O visible the write reaches the VIC-II. A later mapped read returns $F2. In the probe, the main RAM byte at offset $D020 retained the marker $44 throughout that write.
+Now clear CHAREN while leaving HIRAM and LORAM high. The character ROM takes over the read path. Where does a store go? The two assignments for the RAM beneath the character generator answer that question.
+~Source Code   src/C64/Memory.cpp, configureMemoryStructure() · c606e4e2|_charRAM -> setActive (!uM && !io);|_charRAM -> setActiveForReading (!uM && !chrRomCPU && !io);
+Outside Ultimax, turning off I/O makes this RAM active. A visible character ROM still prevents it from answering reads. We wrote $55 and checked both the hidden RAM and the colour field.
+~Example Program   chapter-16-probe.cpp, checking independent destinations|mem.set (border, UByte (0x55));|CHECK (ram->value (0xD020) == UByte (0x55));|CHECK (mem.vicIIRegisters ()->foregroundColor () == 2);
+%io
+Illustration {fig} compares three modes after the write of $55 to RAM. Switching between these modes changes the answer while all three sources keep their contents. An emulator that copied the incoming region over the outgoing one would need a way to recover the hidden data at every transition. Separate stores and selective access already provide it.
+!16.5. Cartridge Memory
+A cartridge adds two inputs to the decoding problem. Consider a program that leaves all three processor lines high and reads $A000. BASIC was a safe prediction in the preceding experiment. Connect a 16 KiB cartridge and the upper cartridge ROM can answer instead.
+The table uses the electrical levels represented by the PLA’s Boolean fields. A zero denotes a low line. The final column lists selected cartridge windows for CPU reads in mode seven. These are predictions from the decoding code, with the corresponding cartridge storage present.
+@Cartridge selection in C64::PLA::simulate(), processor mode seven|GAME¦EXROM¦Cartridge windows|1¦1¦None|1¦0¦$8000–$9FFF|0¦0¦$8000–$9FFF and $A000–$BFFF|0¦1¦$8000–$9FFF and $E000–$FFFF
+~Source Code   src/C64/PLA.cpp, PLA::simulate() · c606e4e2|_noneOrC8k = _GAME;|_c16k = !_EXROM && !_GAME;|_c8Or16k = !_EXROM;|_ultimax = _EXROM && !_GAME;
+In the last row, Ultimax also disconnects large regions of ordinary RAM from the processor. A debugger that simply adds two ROM rectangles to the standard map would still show RAM where the model has selected a disconnected region.
++Follow the signal into the cartridge
+C64::Memory passes the low ROM selection and the high ROM selections to the attached cartridge. In src/C64/Cartridge.cpp, configureMemoryStructure() enables the corresponding cartridge subsets. Separating the selection signal from the object supplying the bytes lets us ask two different diagnostic questions. Was ROMH selected? Did the cartridge provide a window at the expected address?
+!16.6. Separate CPU and Video Address Spaces
+A program switches out the character ROM and writes a new glyph into RAM. The text on screen stubbornly retains its old shape. Before debugging the pixel generator, establish which character data the VIC-II can fetch.
+The VIC-II addresses a 16 KiB bank. The low two bits of CIA2 port A select the bank with inverted encoding. The C64 implementation computes the number as follows.
+~Source Code   src/C64/CIA2Registers.cpp, VIC bank calculation · c606e4e2|_VICBank = 0x03 - (portA ().value () & 0x03);
+@A VIC-II bank-local address of $1020 with no cartridge|PA1 and PA0¦Bank and address¦Source in the VIC-II view|11¦0 at $1020¦Character ROM, offset $20|10¦1 at $5020¦RAM|01¦2 at $9020¦Character ROM, offset $20|00¦3 at $D020¦RAM
+The last row is particularly useful. A video fetch at that position in bank three does not read the VIC-II’s own border register. The familiar register name belongs to a CPU configuration. The video view has its own candidates.
++One address, two simultaneous answers
+The probe wrote $51 to RAM at $1020. For every processor mode we asked the CPU view and the VIC-II view for the byte at that address. The CPU returned $51 throughout. The video view returned $78 throughout, matching the character image at offset $20.
+Only the bank-zero position was read in this experiment. We called the view directly. The other rows follow from the bank calculation and the map in src/C64/Memory.cpp. A full video test would also have to establish the bank and the fetch address generated by the chip.
+!16.7. The Commodore 64 PLA
+How soon does a write to $0001 change the map? The port subset disables buffering of its own writes. When one of the three effective control bits changes, notifyPortChanges() reports the low three bits to observers. The PLA records the inputs and marks the configuration as affected.
+%pla
+Illustration {fig} separates event delivery from the call that updates the windows. The probe reproduces the observer connection in src/C64/C64.cpp and starts in mode seven for this transition.
+~Example Program   chapter-16-probe.cpp, observing the transition to mode three|mem.set (port, UByte (0xE3));|CHECK (read (border) == 0xF2);|CHECK (pla.simulate (nullptr));|CHECK (mem.value (border) == chars->value (0x20));
+The intermediate read still reached the VIC-II. The next one reached character ROM. The probe deliberately inserts a read between two C++ calls. That establishes their order in this fixture. It does not establish that a real 6510 can fit another bus access into that interval.
++The other way to change CHAREN
+Leave $E3 in the data register. Change the direction register from $2F to $2B, then back to $2F, simulating the PLA after each change. The C64 port model takes bit two high when it becomes an input and restores the latched low output when it becomes an output again. We observed $78, $F2 and $78. This is the write to address zero that opened the chapter.
+!16.8. The ZX Spectrum Memory Map
+Move the same test to a Spectrum. Would writing a different byte to $0001 change the meaning of $D020? In the 16K and 48K configurations considered here, $0001 lies in the BASIC ROM region. To find the relevant switch in the framework, follow the machine configuration.
+In src/ZXSpectrum/Memory.cpp the constructor builds the candidate subsets. The 16K configuration enables a RAM window at $4000 and an empty upper region. The 48K configuration replaces that combination with one larger RAM window.
+~Source Code   src/ZXSpectrum/Memory.cpp, setConfiguration(), 48K branch · c606e4e2|_RAM32k_E -> setActive (false);|_RAM32k_E -> setActiveForReading (false);|_RAM48k -> setActive (true);|_RAM48k -> setActiveForReading (true);
+@CPU windows in the two Spectrum configurations examined|Range¦16K model¦48K model|$0000–$3FFF¦BASIC ROM¦BASIC ROM|$4000–$7FFF¦RAM¦RAM|$8000–$FFFF¦Empty subset¦RAM
+A good boundary test writes distinct non-zero markers to $7FFF and $8000 and reads them back. The lower marker should survive in both configurations. The upper one should survive only in the 48K model. The empty subset in this implementation is constructed with a fixed zero response.
+The display provides a second comparison. The ULA window starts at its own address zero and refers to RAM at physical offset $4000. Its length is $1B00 bytes, covering bitmap and attribute data. Two clients can share screen storage even on a machine whose CPU map stays fixed throughout the test. This example concerns the 16K and 48K models only.
+!16.9. The MSX Slot Architecture
+An MSX program can keep its code in one part of the address space while changing the source of data in another. Divide the 64 KiB CPU space into four pages of 16 KiB. Each page has a two-bit primary slot selection. A single byte therefore describes four choices.
+%slots
+Illustration {fig} decodes a worked example. Read $E4 from the least significant pair upwards. Page zero selects slot zero, page one selects slot one, page two selects slot two and page three selects slot three. Changing $E4 to $D4 changes only the pair for page two. Addresses $8000 through $BFFF now select primary slot one.
+The event handler in src/MSX/MSX.cpp separates the four pairs. Memory::activateSlotsPerPage() then resolves each page against the secondary selection of its chosen primary slot. For page two, the relevant mask is $30.
+~Source Code   src/MSX/Memory.cpp, activateSlotsPerPage(), page two · c606e4e2|(MSX::SubSlotRegisters::instance () -> justSubSlotRegister (spage2).value ()|    & 0x30) >> 4, 2);
+For an expanded primary slot, the secondary selection adds another coordinate. If the newly selected slot has $20 in its secondary register, the pair for page two selects subslot two. A trace saying only “slot one” would still leave the backing storage uncertain.
+The implementation walks the candidates for that page and enables the selected elements. It suppresses an empty placeholder when another element covers the selected page. The values above illustrate the calculation. They do not assume that a particular MSX installation has RAM or a cartridge in those slots.
+!16.10. Comparing Memory Architectures
+A C64 port write changes several windows together. The Spectrum configuration selects the installed RAM layout. The MSX selects a source for each page. All three eventually answer the same question. Which subset may respond to this access, through this view, with the current controls?
+Here are the CPU read results from the C64 experiment. Each row follows a call to PLA::simulate(). The three digits are CHAREN, HIRAM and LORAM. All bytes are hexadecimal.
+@Debug Win32, English C64 images, no cartridge, direction register $2F|Mode¦$A000¦$D020¦$E000|000¦42¦55¦45|001¦42¦78¦45|010¦42¦78¦85|011¦94¦78¦85|100¦42¦55¦45|101¦42¦F2¦45|110¦42¦F2¦85|111¦94¦F2¦85
++Try It Yourself
+Build chapter-16-probe.cpp against the Debug Win32 C64 libraries. Run it with the English BASIC, character and KERNAL images in the working directory’s bios folder. Compare rows 000 and 100. CHAREN changes, yet all three answers agree. With both other lines low there is no ROM or I/O selection for CHAREN to distinguish.
+Now compare 001 and 101. Only the middle address changes its answer. The same bit has become decisive because LORAM is high. This pair of comparisons is a compact regression test for any proposed simplification of the decoder.
+One last address is worth watching during a bank switch. When a subroutine returns, where will the processor find the saved return address? Chapter 17 follows that question to the stack.

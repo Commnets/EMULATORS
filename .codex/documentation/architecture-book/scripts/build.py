@@ -7,8 +7,9 @@ from docx.oxml.ns import qn
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH as Align
 src=Path(__file__).resolve().parents[1]/'sources'
-d=Document(src/'through-ch11.docx')
-d.styles['toc 2'].paragraph_format.line_spacing=Pt(12.25)
+d=Document(src/'through-ch18.docx')
+d.styles['toc 2'].paragraph_format.line_spacing=Pt(14)
+d.styles['toc 1'].paragraph_format.keep_with_next=True
 d.styles['toc 1'].paragraph_format.space_before=Pt(6)
 d.styles['toc 1'].paragraph_format.space_after=Pt(5)
 def element(tag,**attrs):
@@ -55,8 +56,8 @@ def caption(label,text):
     p.paragraph_format.keep_with_next=True
     p.paragraph_format.space_after=Pt(3)
     p.add_run(label+' ').bold=True
-    key='Ch12'+label+str(len(d.paragraphs))
-    num=70000+len(d.paragraphs)
+    key='Ch19'+label+str(len(d.paragraphs))
+    num=140000+len(d.paragraphs)
     p._p.append(element('bookmarkStart',id=num,name=key))
     field(p,'SEQ '+label)
     p._p.append(element('bookmarkEnd',id=num))
@@ -72,9 +73,10 @@ def gap():
 def grid(line):
     name,*rows=line.split('|')
     caption('Table',name)
-    t=d.add_table(len(rows),3)
+    widths=[3.7,3.7,3.7,3.8] if rows[0].count('¦')==3 else [4.1,4.0,6.8]
+    t=d.add_table(len(rows),len(widths))
     t.autofit=False
-    for col,w in zip(t.columns,[4.1,4.0,6.8]): col.width=Cm(w)
+    for col,w in zip(t.columns,widths): col.width=Cm(w)
     for i,row in enumerate(rows):
         for j,(cell,s) in enumerate(zip(t.rows[i].cells,row.split('¦'))):
             cell.width=t.columns[j].width
@@ -92,9 +94,9 @@ def hardware_figure(kind):
     from PIL import Image,ImageDraw,ImageFont
     from io import BytesIO
     figure_title,alt,h={
-      'read':('Two predictions for a comparison with $32 and the following branch','Equal gives three branch cycles and continuation at 51:4. Unequal gives two and 51:3.',245),
-      'split':('Counting in two intervals from a common origin','Reference ticks 3 through 24 in steps of three generate increments. Tick 5 falls between the first two.',285),
-      'order':('A release opportunity inside one CPU batch','Transaction A ends, release is considered and B starts before chip simulation.',225)
+      'bytes':('Two instructions in five consecutive memory locations','A9 selects LDA and 02 supplies the value. 8D selects STA and 20 D0 supplies the address.',249),
+      'family':('UML generalisation diagram for three forms of LDA','LDA_Inmediate, LDA_ZeroPage and LDA_Absolute derive from LDA_General.',280),
+      'inspect':('Inspection of the store at $C102, with a successful lookup','Address C102 leads to code 8D, the STA_Absolute object and the three bytes 8D 20 D0.',213)
     }[kind]
 
 
@@ -111,34 +113,23 @@ def hardware_figure(kind):
         a=math.atan2(y2-y,x2-x)
         g.line((x,y,x2,y2),green,5)
         g.polygon([(x2,y2)]+[(x2-28*math.cos(a+i),y2-28*math.sin(a+i)) for i in [-.48,.48]],fill=green)
-    if kind=='read':
-        for y,a,r,v in [(60,'Read $32','Equal    •    3 cycles','Line 51, cycle 4'),(182,'Read $33','Unequal    •    2 cycles','Line 51, cycle 3')]:
-            box(175,y,170,a,True)
-            arrow(345,y,490,y)
-            box(746,y,245,r)
-            arrow(991,y,1110,y)
-            box(1305,y,190,v)
-    elif kind=='split':
-        for a,b,v in [(60,345,'5 inputs'),(345,1428,'19 inputs')]:
-            g.line((a,75,b,75),navy,4)
-            label((a+b)//2,38,v,navy,38,True)
-        g.line((345,65,345,218),green,6)
-        g.line((60,158,1428,158),navy,4)
-        for i in range(25):
-            x=60+i*57
-            g.line((x,143,x,173),navy,3)
-            if i and i%3==0:
-                g.ellipse((x-16,142,x+16,174),fill=blue)
-                label(x,209,str(i))
-        label(60,209,'0')
-        label(345,250,'Read at 5',green,38,True)
-        label(1000,253,'Reference tick',navy,34)
-    elif kind=='order':
-        for x,v in [(172,'Finish A'),(557,'Check release'),(942,'Start B'),(1327,'Run chips')]:
-            box(x,139,166,v,x==1327)
-            if x<1300:arrow(x+166,139,x+217,139)
-        g.line((6,78,6,56,1108,56,1108,78),green,4)
-        label(557,25,'CPU batch',green,37,True)
+    if kind=='bytes':
+        for i,(v,r) in enumerate(zip(['A9','02','8D','20','D0'],['Opcode','Data','Opcode','Low byte','High byte'])):
+            x=140+282*i+90*(i>1)
+            label(x,39,'$C10'+str(i),navy,40,True)
+            box(x,119,130,v,i in (0,2))
+            label(x,208,r,navy,39,True)
+    elif kind=='family':
+        box(750,54,215,'LDA_General',True)
+        for x,t in [(250,'LDA_Inmediate'),(750,'LDA_ZeroPage'),(1250,'LDA_Absolute')]:
+            box(x,220,232,t)
+            g.line((x,175,x,148,750,148,750,124),navy,4)
+        g.polygon([(750,99),(734,126),(766,126)],fill='white',outline=navy,width=4)
+    elif kind=='inspect':
+        for x,w,t,v in [(140,130,'Address','$C102'),(485,130,'Index','$8D'),(910,215,'Definition','STA_Absolute'),(1340,154,'Parameters','8D 20 D0')]:
+            label(x,42,t,navy,40,True)
+            box(x,133,w,v,x==910)
+        for a,b in [(270,355),(615,695),(1125,1186)]:arrow(a,133,b,133)
     buf=BytesIO()
     im.save(buf,'PNG')
     caption('Illustration',figure_title)
@@ -149,7 +140,9 @@ def hardware_figure(kind):
 
 
 
-for line in (src/'chapter-12.txt').read_text(encoding='utf-8-sig').splitlines():
+
+
+for line in (src/'chapter-19.txt').read_text(encoding='utf-8-sig').splitlines():
     if not line: continue
     tag=line[0]
     if line.startswith('# '): chapter(line[2:])

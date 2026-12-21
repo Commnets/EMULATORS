@@ -1,0 +1,40 @@
+schema_version: "2.0"
+# Repeat rows for differing model or entry point behavior.
+entry_points:
+  - id: null # standalone | local | remote | qt
+    executable: null
+    working_directory: null
+    startup_help: null
+    host_or_client_settings: {}
+    resource_ids: []
+    validation_ids: []
+options:
+  - syntax: null
+    entry_point_ids: []
+    model_ids: []
+    defined_by: null
+    allowed_values: []
+    default: null
+    constraints: []
+    invalid_input: null
+    effect: null
+    guide_section: null
+    validation_ids: []
+commands:
+  - name: null
+    aliases: []
+    entry_point_ids: []
+    service: null
+    builder: null
+    info_fields: []
+    formatter: null
+    help: null
+    qt_action: null
+    guide_section: null
+    validation_ids: []
+qt:
+  external_window: null
+  geometry: {}
+  input_mapping: []
+  media_formats: []
+  lifecycle_checks: []

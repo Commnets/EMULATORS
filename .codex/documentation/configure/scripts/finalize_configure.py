@@ -46,6 +46,8 @@ report = {
     'pages_including_cover': len(pages),
     'visually_reviewed_pages': list(range(1, len(pages) + 1)),
     'template_sha256': hashlib.sha256(template.read_bytes()).hexdigest(),
+    'source_sha256': hashlib.sha256((state.parent / 'sources/guide.md').read_bytes()).hexdigest(),
+    'generator_sha256': hashlib.sha256((state.parent / 'scripts/build_configure.py').read_bytes()).hexdigest(),
     'document_sha256': hashlib.sha256(output.read_bytes()).hexdigest(),
     'fields_updated_with': 'Microsoft Word',
     'rendered_with': 'Microsoft Word PDF export and Poppler',

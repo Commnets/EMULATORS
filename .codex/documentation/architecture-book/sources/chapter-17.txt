@@ -1,0 +1,74 @@
+# Chapter 17. The Stack
+A subroutine switches out the ROM that called it. Its last instruction is RTS. Can the processor still find its way back?
+## 17.1. Hardware Stacks
+On the Commodore 64, ask two questions. Can the 6510 recover the saved address? Which memory will answer the instruction fetch at that address? A program can get the first answer right and still disappear into the wrong code.
+Imagine a call at $A000 in BASIC ROM. The routine runs in RAM at $C800 and hides BASIC. The saved bytes remain in page one, at $0100–$01FF. If the routine returns without restoring the map, the processor can resume at precisely $A003 and fetch a byte of RAM. Chapter 16 showed how that RAM could already contain a different program.
+%return
+Illustration {fig} separates the two accesses in this hypothetical example. A debugger that reports only the program counter after RTS will show $A003 in both cases. Add the source of the next opcode to the trace and the two executions become easy to distinguish.
+A hardware stack gives successive callers a way to leave information for their return. The most recent caller gets its information back first. Its bytes occupy memory that other instructions may also reach. A stray store to page one can therefore change the course of a program long after the store itself.
+We shall follow one return address through two stack implementations, then interrupt a subroutine while its return address is still on the stack.
+!17.2. Stack Organization
+Where should the stack live in an emulator? A private C++ container would give us the right retrieval order. Now imagine a machine instruction that reads the saved address through an ordinary memory operand. How would it find the bytes in that container?
+EMULATORS separates the rule for moving the pointer from the operations that store and retrieve a byte. Stack supplies push() and pull(). Its implementations supply keep() and recover(). The two classes in include/CORE/StackTypes.hpp differ in the memory interface that receives those calls.
+%classes
+Illustration {fig} shows the direct base classes. The hollow triangles point to the bases. A PhysicalStorageStackSubset is itself a window onto storage. A MemoryStack can route its accesses through the current view of the entire memory system.
+~Source Code   include/CORE/StackTypes.hpp, PhysicalStorageStackSubset · c606e4e2|virtual void keep (const Address& a, const UByte& dt) override|    { set (a, dt); }|virtual const UByte& recover (const Address& a) const override|    { return (value (a)); }
+The same method bodies occur in MemoryStack. The enclosing class changes which set() and value() are available. In the first case an access already has a subset. In the second the active view still has to find one.
+That distinction matters for the access tracker in Chapter 15. A write made through the subset can alter RAM without entering Memory::set(). Look at the actual route before concluding that a missing tracker entry means a push never happened.
+!17.3. Stack Pointers
+A debugger stops with the stack pointer at $FD. Does that tell us where to read the next saved byte? First establish the base address. Then find out whether the pointer identifies a free position or an occupied one.
+Stack stores a relative position. In the C64 window, a base of $0100 and a position of $FD give a current address of $01FD. The two forms of setPosition() below are equivalent for this window.
+~Example Program   Equivalent ways to locate the C64 stack pointer|page.setPosition (0xFD);|page.setPosition (0x01FD, false);
+~Source Code   include/CORE/Stack.hpp, Stack::setPosition() · c606e4e2|{ _position = (r) ? p : p - baseAddress ().value (); }
+The default argument r is true. Passing false requests conversion from an absolute address. The method performs no range check. Supplying $01FD as a relative position would make currentAddress() report $02FD, outside the intended page.
+@Descending stacks at the same current address, considered independently|Pointer denotes¦Next push writes¦Next pull reads|Free position¦$01FD¦$01FE|Last byte stored¦$01FC¦$01FD
+The table assumes a valid item is available for the pull. The C64 configuration uses the first row. The Spectrum configuration uses the second. Both move towards lower addresses on a push.
++Reading a snapshot
+Save the pointer convention with the machine description. A memory dump and a bare number cannot tell a reader whether to include the byte under the pointer. The framework also keeps a flag recording whether the stack has been used. We shall see why restoring the number alone can leave a perfectly good return address unread.
+!17.4. Push and Pull Operations
+Consider a three-byte call at $C100. The following instruction begins at $C103. For the 6502 example, the instruction handler supplies $C102 to the stack. For the moment, take that choice as given and follow the bytes.
+~Example Program   chapter-17-probe.cpp, preparing the outer call|page.setPosition (0xFD);|Address resume (2, 0xC103);|page.push (resume.previous (1).values ());
+The input sequence is $C1 followed by $02. Stack::push() walks the supplied bytes in order. With _pointToEmpty set, it stores each byte and then moves the pointer. Stack::pull() reverses those steps. It moves to the occupied position first and then retrieves the byte.
+@Isolated two-byte round trip in the page-one configuration|Operation¦Address and byte¦Position afterwards|Push high¦$01FD ← $C1¦$FC|Push low¦$01FC ← $02¦$FB|Pull low¦$01FC → $02¦$FC|Pull high¦$01FD → $C1¦$FD
+Read the memory dump in increasing address order and it contains $02, $C1. Watch the writes in time order and they appear as $C1, $02. Both accounts describe the same operation. The distinction becomes important when comparing a bus trace with a debugger’s word display.
+The returned sequence begins with the low byte. The Address constructor takes false here to interpret that order as little-endian. The final increment belongs to the return instruction.
+~Example Program   chapter-17-probe.cpp, checking the reconstructed address|CHECK (Address (page.pull (2), false).next (1) == resume);
+Pulling the bytes moves the pointer. It does not erase the old contents. A later dump can still show the return address of a call that finished some time ago.
+!17.5. Stack Direction and Boundaries
+Move the starting position from $FD to zero. A descending stack with a free-position pointer can still write one byte at its base. Where should the next byte go?
+The C64 configuration disables overflow detection. When decrementing takes the relative position below zero, the helper adds the effective stack size. In this case the size is 256. The pointer goes from zero to $FF and the base remains $0100.
+%wrap
+Illustration {fig} follows the probe across the boundary. The high byte reached $0100 and the low byte reached $01FF. The pointer ended at $FE. Pulling in reverse order recovered the same return address as before. No access to $00FF was required.
++When the boundary is an error
+For contrast, the probe constructs a two-byte subset at $0200 with the default Behaviour. Detection is enabled. Starting at position one, it pushes $C1 and $03. Inspect the bytes before interpreting the error.
+@Observed state in the two-byte diagnostic subset|After¦Memory change¦Pointer and status|First byte¦$0201 holds $C1¦0, valid|Second byte¦$0200 holds $03¦−1, overflow|Attempted pull¦No change¦−1, two zeros returned
+The second store succeeded. The subsequent attempt to move beyond the base set the error flag. This explains how the complete word could be present in RAM while pull (2) returned two zeros. Stack::push() does not roll back earlier stores on overflow.
+In a wrapping stack the danger is different. Push far enough and the next byte can overwrite a live return address without setting an error flag. Test both the boundary transition and the fate of the oldest frame.
+!17.6. The 6502 Stack
+The 6510 in the C64 uses the 6502 family’s page-one stack. In src/C64/Memory.cpp the machine supplies a physical offset of $0100, a logical base of $0100 and a length of $0100 bytes. The last of those three identical numbers is a size. It gives the pointer eight bits of range.
+~Example Program   chapter-17-probe.cpp, reproducing the C64 window|PhysicalStorageStackSubset page (1, &ram, 0x100, Address (2, 0x100),|    256, Stack::Behaviour (true, true, false, -1));
+Read the four arguments as descending, pointing to the next free byte, wrapping on overflow and using the full window. The probe resets this object and explicitly selects $FD. That is a chosen starting position for the experiment.
++Why save $C102?
+By the time the JSR handler runs, the framework’s program counter already points beyond the three-byte instruction. The handler backs up one position to obtain the address of the last operand byte.
+~Source Code   src/F6500/JUMPS.cpp, JSR_Absolute · c606e4e2|stack () -> push (pc.asAddress ().previous (1).values ());
+RTS restores the word and advances it once. Saving $C103 directly while leaving that increment in place would skip the opcode at $C103. A program with a one-byte instruction there might appear simply to have missed an operation.
++Try It Yourself
+After pushing $C102 with the initial pointer at $FD, change RAM at $01FC to $FF. Predict the next fetch before looking at the result. The altered word is $C1FF. The increment carries into the high byte, yielding $C200. The probe verified this result by writing through PhysicalStorage. An ordinary memory write can have the same consequence when it reaches that byte.
+!17.7. The Z80 Stack
+On the Z80 the stack pointer can name a location anywhere in the 16-bit address space. The Spectrum builder uses MemoryStack with a descending pointer that identifies the last stored byte. Set SP to $9000 and the first push decrements it before storing anything.
+For a CALL at $C100, the address to resume is again $C103. This time the instruction handler passes that address directly to the stack.
+~Source Code   include/FZ80/CALL.hpp, CALL_General::executeBranch() · c606e4e2|stack () -> push (pc.asAddress ().values ());
+@Two ways to resume at $C103, verified with the CORE stack classes|Observation¦6502 convention¦Z80 convention|Initial pointer¦$FD¦$9000|First write¦$C1 at $01FD¦$C1 at $8FFF|Second write¦$02 at $01FC¦$03 at $8FFE|Final pointer¦$FB¦$8FFE|Return calculation¦$C102 plus one¦$C103 directly
+The probe uses a single writable 64 KiB view to isolate the Z80 convention. A real machine configuration can place a ROM or a device in the path. MemoryStack routes the access through that mapping.
++Restoring an existing stack
+We reset the stack bookkeeping after the round trip, left RAM untouched and restored SP to $8FFE. The first pull returned two zeros and left SP unchanged. Stack::reset() had set _notUsed. Changing the position alone did not clear it.
+~Source Code   src/ZXSpectrum/Memory.cpp, Memory::initialize() · c606e4e2|setNotUsed (false);
+Applying the same setting in the probe allowed the next pull to recover $C103. When restoring a snapshot, check whether the stack can consume the pre-existing bytes as well as whether those bytes reached RAM.
+!17.8. Subroutines and Interrupts
+The subroutine has saved its caller’s return address. Before it can finish, an interrupt arrives. Suppose execution should resume inside the routine at $C840 and the saved status is $24. Where can the interrupt handler leave those three bytes without damaging the caller’s two?
+The F6500 IRQ path saves the current program counter, high byte first, and a status byte with the break bit clear. The probe supplies those bytes explicitly. The table shows the resulting layout before the handler saves any additional registers.
+@Nested frames in page one, with the most recent byte first|Address¦Byte¦Purpose|$01F9¦$24¦Saved processor status|$01FA¦$40¦Interrupted PC, low|$01FB¦$C8¦Interrupted PC, high|$01FC¦$02¦Outer JSR, low|$01FD¦$C1¦Outer JSR, high
+RTI consumes the status first, then restores the program counter without adding one. The pointer is back at $FB. When the routine eventually executes RTS, the original pair is waiting at $01FC and $01FD. The probe checked both destinations.
+~Example Program   chapter-17-probe.cpp, unwinding the two frames|CHECK (page.pull (1).bytes () [0] == UByte (0x24));|CHECK (Address (page.pull (2), false).value () == 0xC840);|CHECK (page.position () == 0xFB);|CHECK (Address (page.pull (2), false).next (1) == resume);
+Build chapter-17-probe.cpp in Debug Win32 with the CORE headers and CORED.lib. It exercises the storage and pointer operations directly. Interrupt recognition, vector fetches and bus timing lie outside this test.
+Part IV began with a byte in a physical store. We can now follow that byte through a mapping and into the program counter. The next question is how a processor decides which operations to perform. Part V begins with the CPU architecture.

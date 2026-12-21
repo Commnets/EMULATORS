@@ -1,0 +1,78 @@
+# Chapter 19. Modelling Instructions
+What does $02 mean? In the first line of our opening program it is the colour we want. Place the same byte after a different opcode and the processor will go to address $0002 to find the value. A disassembler that gets this distinction wrong can still find the next instruction perfectly well.
+## 19.1. Anatomy of an Instruction
+Return to the five bytes that began this book. This time we shall stop at the processor’s side of the memory interface. Load them at $C100 in the 6510 fixture from Chapter 18.
+~Example Program   The opening pair in chapter-19-probe.cpp|$C100   A9 02      LDA #$02|$C102   8D 20 D0   STA $D020
+%bytes
+Illustration {fig} groups the bytes by the question each answers. The first byte of each group selects a definition. That definition tells us how many more bytes belong to the instruction and what to do with them. Only the load carries the value. The store gets its data from A.
+On a Commodore 64 with I/O visible, $D020 selects the VIC-II border colour register. In this experiment we deliberately put ordinary RAM there and initialise it to $06. This lets us observe the write without confusing three separate events, namely decoding the address, changing a register and displaying a pixel.
+!19.2. Opcodes and Operands
+Imagine starting at $C101. A hex dump gives us no warning that $02 belongs to the preceding load. We know where the program begins because our fixture supplies a reset vector. From that starting point each definition gives us the next boundary along a straight path.
+@Reading the first five bytes from the reset address|Address¦Byte¦Role in this program|$C100¦$A9¦Select immediate LDA|$C101¦$02¦Supply the value of A|$C102¦$8D¦Select absolute STA|$C103¦$20¦Low byte of the destination|$C104¦$D0¦High byte of the destination
+The destination is $D0 times 256 plus $20. The order of the bytes in memory stays the same when a debugger prints the more familiar $D020. Reversing the bytes in the program as well would send the write to $20D0.
++Two independent checks
+After the load, check both A and the program counter. A correct value in A tells us that the processor found the operand. A PC of $C102 tells us where it will look next. A decoder that consumes three bytes for every load could pass the first check and begin its next instruction at $C103.
+For the store, ask a third question. Which object can supply the data? There is no $02 anywhere in the three bytes of STA. To predict the write we need the state left behind by the load.
+!19.3. Instruction Descriptions
+Open include/F6500/Instructions.hpp and look for the spelling LDA_Inmediate. Keeping that spelling in a search matters. The macro invocation brings together the facts that a reader of the hex dump had to supply from memory.
+~Source Code   include/F6500/Instructions.hpp, LDA_Inmediate · c606e4e2|_INST6500_FROM (0xa9, 2, 2, _6500R(2),|    "LDA#[#1]", LDA_Inmediate, LDA_General);
+@Reading the arguments of the immediate load declaration|Argument¦Value¦Question answered|Code¦0xa9¦Which entry selects it?|Length¦2¦How many bytes in memory?|Cycle count¦2¦How many nominal cycles?|Cycle structure¦_6500R(2)¦Which cycles read?|Template¦LDA#[#1]¦How is the operand written?|Class¦LDA_Inmediate¦Which form handles it?|Base¦LDA_General¦Where is the load shared?
+The two adjacent twos conceal a distinction. Look up the zero-page form one line below the absolute form. Its length is still two, but its cycle count is three. A debugger advancing through a listing needs the former. A timing model needs the latter and the structure of those cycles.
+The template has two levels of punctuation. The hash immediately after LDA survives in assembly text. The bracketed field describes the single data byte that goes there. In STA[$2] the field describes a two-byte address. A template can describe the spelling of an operand without specifying what an execution will do to memory.
+!19.4. Instruction Parameters
+A trace window has two rows for the same opcode. The first should read LDA #$02 and the second LDA #$80. After a refresh both rows show $80. Before looking for a write to program memory, inspect what the window saved.
+~Source Code   include/CORE/Instruction.hpp, Instruction::parameters() · c606e4e2|const UBytes& parameters () const|    { return (_lastExecutionData._parameters); }
+The returned sequence includes the opcode. In the first row, element zero is $A9 and element one is $02. For the store the sequence has three elements, $8D, $20 and $D0. Counting only the operand bytes would put every index one place out.
+~Example Program   chapter-19-probe.cpp, retaining the first encoding|const Instruction* first = cpu.nextInstruction ();|CHECK (first && first->code () == 0xA9);|const UBytes saved = first->parameters ();
+The probe executes the opening pair and inspects a second immediate load at $C105. It checks the following conditions before executing that load.
+~Example Program   chapter-19-probe.cpp, inspecting the second load|CHECK (first == def);|CHECK (saved[1].value () == 2 && first->parameters ()[1].value () == 0x80);
+A pointer identifies the definition. A copy of the sequence preserves this particular use of it. A reference to the sequence would still lead back to the same mutable data. For a permanent trace, save the starting address too. Two occurrences can have identical bytes and still belong to different places in a program.
+!19.5. Addressing Modes
+Keep $02 fixed. Put $35 at address $0002 and try three ways of loading A. The fixture uses RAM throughout, so even the two lowest addresses behave like ordinary storage here. On a C64 those addresses have processor port functions. Transplanting this test unchanged would introduce another variable.
+@Three loads from the same Debug Win32 run, with cycle deltas|Bytes¦Assembly¦A afterwards¦Cycles used|A9 02¦LDA #$02¦$02¦2|A5 02¦LDA $02¦$35¦3|AD 02 00¦LDA $0002¦$35¦4
+The first two rows occupy the same space and produce different values. The last two reach the same location and produce the same value at different costs. An assembler choosing the shorter form could therefore move a later branch and change its timing even when every register looks right.
+~Source Code   include/F6500/Instructions.hpp, Instruction::value_inmediate() · c606e4e2|assert (parameters ().size () == 2);||return (parameters ()[1]);
+The immediate helper already has everything it needs. In the zero-page form, value_zeroPage() asks address_zeroPage() for an address and reads through memory(). The absolute form uses address_absolute() to account for the second address byte.
++From the Debugger
+Suppose the first row unexpectedly loads $35. Check the bytes in the trace before stepping through the load. If they are A5 02, investigate the source spelling or the assembler’s choice. If they are A9 02, check the selected class and the helper that produced the operand. The same symptom points to different layers.
+!19.6. Instruction Families
+Once a byte reaches the accumulator, does it matter whether it came from the instruction stream or a data read? For the change to A and the two flags we examined in Chapter 18, the answer is no. That gives the family a precise place to share code.
+%family
+Illustration {fig} follows three of the eight LDA forms registered by C6500. Each inherits executeWith() from LDA_General. The immediate form supplies its argument in a single expression.
+~Source Code   src/F6500/LDA.cpp, LDA_Inmediate · c606e4e2|_INST_IMPL (F6500::LDA_Inmediate)|{|    return (executeWith (value_inmediate ()));|}
+The absolute form substitutes value_absolute(). By the time executeWith() runs, its argument is a byte in either case. The distinction between fetching the operand and applying the operation keeps the flag calculation in one place.
++Where sharing stops
+Consider STA $D020. It needs the effective address for a write. Reusing the whole absolute load helper would first read the destination. Chapter 15 showed why an extra read can matter on a device. Share the address calculation only when the access sequence also makes sense for the instruction.
+!19.7. Instruction Registration
+A declaration can compile and still be unreachable. Follow the three classes back to createInstructions() in src/F6500/C6500.cpp. The keys tell us how a byte in memory reaches a C++ object.
+~Source Code   src/F6500/C6500.cpp, C6500::createInstructions() · c606e4e2|result [0xA9] = new F6500::LDA_Inmediate;|result [0xAD] = new F6500::LDA_Absolute;|result [0xA5] = new F6500::LDA_ZeroPage;
+The CPU keeps the map and builds a second structure at construction. It sizes the latter to the largest key plus one and initially fills it with null pointers.
+~Source Code   src/CORE/CPU.cpp, CPU constructor · c606e4e2|for (const auto& i : _instructions)|    _rowInstructions [i.first] = i.second;
+Both structures now refer to the same objects. An indexed lookup costs one slot per possible key up to the maximum, including holes. For a one-byte key the upper bound is 256 slots. Flattening a sparse set of longer codes into a single array could make those holes expensive.
+@Checks for a new entry, using the immediate load as a model|Check¦Expected¦Fault it can expose|existsInstruction(0xA9)¦True¦Missing map entry|code() of the entry¦$A9¦Wrong class under this key|Bytes at $C100¦A9 02¦Wrong length or test input|A after the step¦$02¦Incorrect operand selection
+Check membership before calling instruction(i). The accessor dereferences the iterator returned by find(). Passing an absent key to that accessor is unsafe. Even a successful lookup leaves the remaining checks to the caller.
+!19.8. Instruction Decoding
+How can a monitor display the next instruction without advancing the PC? In include/CORE/CPU.hpp, nextInstruction() passes the current address, the attached memory and the CPU to instructionAt(). Follow the inspection path separately from execution.
+%inspect
+Illustration {fig} shows the successful path. The helper saves the previous memory access context and selects _INSPECTION. After reading the code it checks the index against the array size. The following lines handle a valid index.
+~Source Code   src/CORE/CPU.cpp, CPU::instructionAt() · c606e4e2|inst = c -> _rowInstructions [nInst];|if (inst != nullptr && !inst -> defineInstructionFrom (m, addr))|    inst = nullptr;
+For an ordinary defined instruction, the operation that refreshes our trace row is easy to miss.
+~Source Code   src/CORE/Instruction.cpp, InstructionDefined::defineInstructionFrom() · c606e4e2|m -> fillValuesIn (addr, _lastExecutionData._parameters);
+The helper restores the previous context and returns the pointer, which can be null. In the probe, inspecting $C102 gave the text STA$d020. The PC was still $C102 and A still held $02. Only after executing the store did the PC reach $C105.
+Inspection has already touched memory and filled a reusable buffer. A monitor can keep the PC stationary and still change what an earlier pointer displays. That is the mechanism behind the two identical trace rows in our earlier example.
+!19.9. Variable-Length Instructions
+The 6510 examples vary in length, yet their first byte always settles which form we have. A Z80 decoder faces a different question. How many bytes must it examine before it even knows which operation to describe?
+@Selected entries in src/FZ80/CZ80.cpp, shown in memory order|Bytes¦Lookup key¦Selected operation|CB 00¦$CB00¦RLC B|DD CB 05 46¦$DDCB46¦BIT 0 at IX plus 5|DD CB 06 46¦$DDCB46¦BIT 0 at IX plus 6|DD CB 05 00¦$DDCB00¦Rotate at IX plus 5 and copy to B
+Read down the middle two rows. Changing the third byte changes the displacement while leaving the operation intact. Now compare the second and last rows. The displacement stays fixed and the final byte selects a different operation. Treating all bytes after the first operand as data would lose that choice.
+In the Z80 implementation used by the ZX Spectrum and MSX, a prefix can lead to another table. InstructionUndefined provides the framework interface for a choice that still needs resolving. The name can be misleading. A perfectly valid instruction may pass through such a selector.
+~Source Code   include/FZ80/Instruction.hpp, Byte4InstructionCode::selectInstruction() · c606e4e2|return (_rawInstructions|    [(size_t) m -> value (addr.next (3)).value ()]); }
+The offset is three because the address denotes the first byte. The selector looks past the displacement. A disassembler must nevertheless preserve that displacement to print the operand and advance by all four bytes to stay aligned.
+These rows come from the Z80 registration and selection code. The measurements in this chapter use the 6510. The order in which a selector inspects bytes does not establish a hardware bus trace.
+!19.10. Undocumented Instructions
+The last Z80 entry in the preceding table carries an Undocumented comment in the factory. It has a key and an implementation. The term describes the operation’s status in the instruction set. It tells us nothing about whether the decoder has finished selecting a definition.
+For a runnable example, finish our 6510 program with A7 02. The C6500 factory maps $A7 to LAX_ZeroPage. This undocumented form loads both A and X from the addressed byte. We deliberately run it just after an ordinary load from the same location.
+@Debug Win32, inspected text before each step and state afterwards|Start¦asString()¦A and X (hex)¦Total cycles|C100¦LDA#$02¦02 and 00¦8|C102¦STA$d020¦02 and 00¦12|C105¦LDA#$80¦80 and 00¦14|C107¦LDA$02¦35 and 00¦17|C109¦LDA$0002¦35 and 00¦21|C10C¦LAX$02¦35 and 35¦24
+Watching A alone, we could mistake the final instruction for another LDA. Even the three-cycle increment would agree with the zero-page load. X gives us the discriminating observation. The run started at six cycles and ended with the PC at $C10E.
+The store has its own useful check. RAM at $D020 still held $06 after STA. It held $02 after the next load, even though A had become $80. The buffered write retained the value supplied by the store.
++Try It Yourself
+Build chapter-19-probe.cpp in Debug Win32 with the Chapter 18 libraries. Replace $A7 with $A5 and predict which check will fail. Keep the final PC and cycle count in view as you examine X. Chapter 20 follows the execution that turns a selected definition into these changes of state.

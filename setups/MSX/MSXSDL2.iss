@@ -9,6 +9,9 @@
 #define MyAppQtExeName "MSXEmulatorQt.exe"
 #define MyProductName "Community Networks MSXEmulator"
 #define MyProductInfo "Community Networks MSXEmulator"
+#define MyAppParameters "/mSVI728 /w0 /g"
+#define MyAppConsoleParameters MyAppParameters + " /p10,101"
+#define MyAppQtParameters MyAppParameters
 #include "..\Commons\CommonsSDL2.iss"
 
 [Setup]

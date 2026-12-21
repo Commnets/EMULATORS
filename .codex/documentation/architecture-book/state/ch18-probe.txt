@@ -1,0 +1,23 @@
+**********************************************************************
+** Visual Studio 2026 Developer Command Prompt v18.13.1
+** Copyright (c) 2026 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x86'
+chapter-18-probe.cpp
+F6500D.lib(C6500.obj) : warning LNK4075: se omite '/EDITANDCONTINUE' debido a la especificación '/OPT:ICF'
+PC A S P RAM0400 RAM01FD RAM01FC cycles
+c100 0 fd 20 0 0 0 6
+c800 0 fb 20 0 0 0 12
+Bus 6 4 2 indices 3 4
+c802 80 fb a0 0 c1 2 14
+Bus 2 2 0 indices
+c103 80 fd a0 0 c1 2 20
+Bus 6 6 0 indices
+c106 80 fd a0 0 c1 2 24
+Bus 4 3 1 indices 3
+c107 80 fd a0 80 c1 2 26
+Bus 2 2 0 indices
+c100 80 fd a0 80 c1 2 26
+c100 0 fd 20 80 c1 2 6
+PASS
+Exit: 0

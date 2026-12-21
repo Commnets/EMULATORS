@@ -1,0 +1,22 @@
+schema_version: "2.0"
+family: null
+baseline_id: null
+default_id: null
+models:
+  - id: null
+    machine: null
+    board_revision: null
+    rom_revision: null
+    firmware_ids: []
+    selector: null
+    ram_kib: null
+    language: null
+    region: null
+    video_standard: null
+    clock_domains: []
+    devices: []
+    differences: []
+    constraints: []
+    fallback_or_error: null
+    displayed_identity: null
+    validation_ids: []

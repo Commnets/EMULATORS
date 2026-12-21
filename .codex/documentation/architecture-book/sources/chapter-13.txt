@@ -1,0 +1,59 @@
+# Chapter 13. Physical Memory
+Imagine pausing a Commodore 64 and lifting the BASIC ROM out of its socket. You can read the chip on a workbench, starting at offset zero. Where did the address $A000 go?
+## 13.1. Memory as Physical Storage
+The first byte of BASIC acquired its familiar address when the computer selected that ROM for a read at $A000. The chip still has a first byte on the bench. To identify it we need two pieces of information, the particular chip we picked up and a position within it.
+The C64 implementation offers a useful way to see the distinction. In src/C64/Memory.cpp, BasicROM and BasicRAM both start at CPU address $A000. Follow their constructor arguments back to the underlying stores. One starts at offset zero in an 8 KiB image. The other starts 40 KiB into the main RAM.
+%bench
+Illustration {fig} shows the two candidates for a read three bytes into that region. The displacement is the same on both paths. Adding it to the respective starting offsets gives two different locations. Changing which path is visible need never move a byte.
+@Two locations in the C64 model, before any choice of mapping|Store¦First offset¦Last offset in this region|BASIC ROM¦$0000¦$1FFF|Main RAM¦$A000¦$BFFF
+A dump labelled simply “$A003” leaves a reader guessing. A dump labelled “BASIC ROM, offset $0003” identifies a particular byte even if the CPU is currently reading RAM. We can now test the contents of the ROM independently of the circuitry that selects it.
+!13.2. The PhysicalStorage Class
+The C++ equivalent of putting a chip on the bench is to work directly with MCHEmul::PhysicalStorage. The constructor asks for an integer identifier, a type and a capacity in bytes. Try to find the start address in its argument list.
+~Source Code   include/CORE/Memory.hpp, PhysicalStorage constructor · c606e4e2|PhysicalStorage (int id, Type t, size_t s)|    : _id (id), _type (t),|      _data (s, UByte::_0)|                    { }
+The identifier lets the machine distinguish two stores of identical size and type. The vector owns the byte values. Its size supplies the capacity, so there is no separate length field to keep in step with the allocation. A machine can collect pointers to these objects in PhysicalStorages, a map indexed by integer keys.
+%uml
+Illustration {fig} shows the association that gives a store a place in a machine. Each subset refers to one store. Several subsets can refer to the same store, and the store can exist before any subset does. The arrow shows which object holds the pointer. The subset does not own its target.
++Design Decision
+Suppose two windows must show the same RAM. Giving each window a private vector makes loading easy but creates a permanent obligation to propagate every write. With two references to one store, a change to the same physical offset is already present for the next reader. The price is a lifetime constraint. Keep the store alive until the last window has finished using it.
+!13.3. RAM and ROM
+Read-only memory presents a small puzzle for an emulator. When the machine starts, somebody has to write the firmware into the host computer’s memory. Once the program is running, a store instruction must respect the machine’s rules. Both operations may concern the very same byte.
+EMULATORS uses the same class for both kinds of storage. The C64 builder allocates separate objects for the main RAM and the BASIC image.
+~Source Code   src/C64/Memory.cpp, BASIC ROM allocation · c606e4e2|MCHEmul::PhysicalStorage* BASICROM =|    new MCHEmul::PhysicalStorage (_BASICROM,|        MCHEmul::PhysicalStorage::Type::_ROM, 0x2000);
+@Storage objects created by the C64 builder in src/C64/Memory.cpp|Identifier¦Type¦Capacity and role|_RAM¦RAM¦64 KiB of main memory|_BASICROM¦ROM¦8 KiB of BASIC|_CHARROM¦ROM¦4 KiB of character data|_KERNELROM¦ROM¦8 KiB of KERNAL firmware|_IORAM¦RAM¦4 KiB of I/O backing storage
+The five capacities add up to 88 KiB. That figure describes storage allocated by this part of the model. It would be misleading to advertise an 88 KiB C64 on that evidence. The table counts firmware and the space used to support I/O as well as main RAM. It also says nothing about which bytes the processor can reach simultaneously.
++Inside the Framework
+The spelling _KERNELROM belongs to the source code. KERNAL is the familiar name of the firmware. Keeping both names in the table helps when moving between a machine description and a search through the repository.
+!13.4. Loading Binary Data
+Return to the first program in this book. Its five bytes are A9 02 8D 20 D0. Put them in a binary file in that order, with no header. We shall use them as a recognisable pattern in an eight-byte ROM. The experiment never asks a processor to execute them.
+~Example Program   chapter-13-probe.cpp, preparing the image · Debug Win32|std::ofstream file ("sample.bin", std::ios::binary);|file.write ("\xA9\x02\x8D\x20\xD0", 5);|file.close ();|assert (rom.loadInto ("sample.bin", 3));
+%load
+Illustration {fig} shows the exact fit. The first file byte lands at offset three. The two bytes that encode $D020 occupy offsets six and seven. The loader has no reason to interpret them as an address or to reverse them.
+In src/CORE/Memory.cpp, loadInto() rejects a starting position at or beyond the end before reading the file. It then asks UBytes::loadBytesFrom() for the bytes and an error flag.
+~Source Code   src/CORE/Memory.cpp, PhysicalStorage::loadInto() · c606e4e2|if (e ¤¤ by.size () > (size () - pB))|    return (false); // It can not be loaded...||set (pB, by);
+Move the start to four. Only four places remain. In the Debug Win32 run the second load returned false and all eight positions matched a copy taken before the attempt. Checking the destination as well as the return value rules out a partial overwrite in this case.
+A short file poses the opposite problem. It can fit perfectly well and still be incomplete firmware. Check the expected image length separately when the machine requires an exact size.
+!13.5. Storage Initialization
+There are three useful moments at which to inspect a ROM. Look just after allocation, after the file has been read and after the machine has initialised its memory again. If BASIC disappears at the third stop, repeating the file search may tell us very little.
+The constructor fills the vector with UByte::_0. In our experiment all eight bytes were zero before loading. This is a property of the C++ object. It gives us no evidence about the electrical state of a RAM chip at power-up.
+The C64 loader takes a second step immediately after loading BASIC.
+~Source Code   src/C64/Memory.cpp, recording the BASIC image · c606e4e2|ok &= physicalStorage (_BASICROM) -> loadInto (ROMFILE);|subset (_BASICROM_SUBSET) -> fixDefaultValues ();
+The subset keeps a copy of the range it covers. Its base implementation of initialize() later walks that copy, passing each saved byte to setValue(). This explains why recording the defaults before loading would be a mistake. A perfectly good image could be replaced by the original zeros.
+@Where to look when a ROM changes during initialisation|Checkpoint¦Inspect¦Question|Allocation¦Store size¦Is there space for the image?|File load¦Result and bytes¦Did the right file arrive?|Default capture¦Subset range¦Which bytes were copied?|Reinitialisation¦Restored bytes¦Which defaults survived?
+The character ROM makes this especially clear. The C64 code loads one file and calls fixDefaultValues() on three subsets, including the character windows for banks 0 and 2. They share the live storage but each keeps its own defaults. The loader accumulates success in ok and records an initialisation error if any required load failed.
+!13.6. Reading and Writing Data
+A debugger displays $A9. You step over a write and the supposedly saved value changes to $EA. Did the debugger read memory twice? In C++ a single read can be enough.
+~Example Program   chapter-13-probe.cpp, observing the same byte two ways|const auto& live = rom.value (3);|auto copy = rom.bytes (3, 5);|rom.set (3, UByte (0xEA));|assert (live == UByte (0xEA) && copy [0] == UByte (0xA9));
+The first variable refers to the element itself. The write assigns a new value to that element, so the reference now shows $EA. The second variable owns five copied bytes. Its first byte remains $A9. For a trace of a single read, taking a UByte by value is enough. A full copy of the range costs time and space proportional to its length.
++Under the Microscope
+Before changing the byte, the probe asked saveFrom() to write five bytes starting at offset three. The call returned true. The output contained A9 02 8D 20. The missing $D0 is the high byte of the address in our original instruction.
+~Source Code   src/CORE/Memory.cpp, PhysicalStorage::saveFrom() · c606e4e2|return (MCHEmul::UBytes::saveBytesTo|    (fN, std::vector <MCHEmul::UByte> (_data.begin () + p, _data.begin () + p + nB - 1)));
+A vector range excludes its second iterator. With p equal to three and nB equal to five, the expression supplies seven as the excluded offset. Only offsets three through six are copied. At revision c606e4e2 a test that checked only the Boolean result would have missed this discrepancy. Compare the length and the bytes whenever an image makes a round trip.
+!13.7. Protecting Memory Contents
+Our probe changed a byte in a ROM. Does that mean a C64 program can patch BASIC with a store instruction? Look at the question the framework asks before routing an ordinary write.
+~Source Code   include/CORE/Memory.hpp, PhysicalStorage::canBeWriten() · c606e4e2|return (_type == Type::_RAM ¤¤ (_type == Type::_ROM && f));
+The spelling canBeWriten is the one to use in C++. The flag f defaults to false. The probe checked the three decisions below before calling the raw setter.
+@Write permission reported by the two eight-byte stores|Target¦Force flag¦Result|RAM¦Default¦Allowed|ROM¦Default¦Denied|ROM¦True¦Allowed
+In src/CORE/Memory.cpp, the single-byte PhysicalStorageSubset::set() checks the policy and the address range before notifying the write and either queuing it or calling setValue(). The raw PhysicalStorage::set() goes straight to the vector. It leaves permission and bounds to its caller. Use the machine’s normal access path when modelling a CPU write.
++Try It Yourself
+Build chapter-13-probe.cpp in Debug Win32 with the CORE headers and CORED.lib. Run it in a scratch directory with assertions enabled. It creates sample.bin and output.bin. Check their lengths, then compare the reported live byte, the copy and the independent RAM byte. The observed values were EA, A9 and 00 respectively.
+Now move the load to offset two and predict which byte will occupy position three. Recalculate the expected values before running the assertions. The byte at position three should be 02. The processor address of that byte is still an open question. Chapter 14 gives the storage a place in an address space.

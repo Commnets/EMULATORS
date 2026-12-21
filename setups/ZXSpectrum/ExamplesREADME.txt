@@ -1,16 +1,20 @@
 ZX Spectrum  /  11 installed examples
 =====================================
 
-Open Command Prompt in the installation folder, one level above Examples.
 Start a fresh session for each exercise. Copy files to a writable folder
 before editing or saving changes.
 
 First exercise
 --------------
-In Command Prompt:
+Open ZX Spectrum Emulator Console from the desktop or Start menu. The
+shortcut connects the Typewriter (10) and the program injection device (101)
+with /p10,101.
+
+Alternatively, open Command Prompt in the installation folder, one level
+above Examples, and run this command for the exercise.
   ZXSpectrumEmulatorC.exe /w1 /p101
 
-When BASIC is ready, enter in the local console:
+Once BASIC is ready, enter the following in the local console.
   LOADPERDATA 101 Examples\TAP\3DShow.tap
 
 In Spectrum BASIC enter LOAD "" with J, right Ctrl+P twice and Return.

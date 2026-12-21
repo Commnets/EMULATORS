@@ -37,9 +37,8 @@ def add_table(doc, lines):
     table.autofit = False
     widths = {
         2: [5.0, 10.0],
-        3: [3.3, 5.85, 5.85],
-        4: ([3.2, 3.8, 3.9, 4.1] if rows[0][0] == 'Start menu name'
-            else [2.1, 3.95, 4.45, 4.5]),
+        3: [5.5, 4.65, 4.85] if rows[0][0] == 'Shortcut' else [3.3, 5.85, 5.85],
+        4: [2.1, 3.95, 4.45, 4.5],
     }[len(rows[0])]
     if any(len(row) != len(widths) for row in rows):
         raise ValueError(f'Inconsistent table columns: {rows[0]}')
@@ -61,8 +60,9 @@ def add_table(doc, lines):
         for cell, value, width in zip(row.cells, cells, widths):
             cell.width = Cm(width)
             p = cell.paragraphs[0]
-            p.paragraph_format.space_after = Pt(4)
-            p.paragraph_format.space_before = Pt(4)
+            padding = Pt(2.5 if rows[0][0] == 'Shortcut' else 4)
+            p.paragraph_format.space_after = padding
+            p.paragraph_format.space_before = padding
             p.paragraph_format.line_spacing = 1.0
             add_text(p, value)
             for run in p.runs:
@@ -103,7 +103,8 @@ def add_markdown(doc, source):
             doc.add_paragraph(line[3:], style='Heading 1')
         elif line.startswith('### '):
             heading = doc.add_paragraph(line[4:], style='Heading 2')
-            if heading.text == 'Remote console executables and resource files':
+            if heading.text in ('Installed applications and shortcuts',
+                                'Remote console executables and resource files'):
                 heading.paragraph_format.page_break_before = True
         elif line.strip():
             previous = doc.element.body[-2]

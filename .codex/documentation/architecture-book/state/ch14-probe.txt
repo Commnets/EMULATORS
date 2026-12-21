@@ -1,0 +1,16 @@
+**********************************************************************
+** Visual Studio 2026 Developer Command Prompt v18.13.1
+** Copyright (c) 2026 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x86'
+chapter-14-probe.cpp
+CORED.lib(Memory.obj) : warning LNK4075: se omite '/EDITANDCONTINUE' debido a la especificación '/OPT:ICF'
+PASS: ROM A9, RAM[7] 02 then 55, gap FF then 55
+**********************************************************************
+** Visual Studio 2026 Developer Command Prompt v18.13.1
+** Copyright (c) 2026 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x86'
+alt.cpp
+CORED.lib(Memory.obj) : warning LNK4075: se omite '/EDITANDCONTINUE' debido a la especificación '/OPT:ICF'
+Key 5: first read 00 PASS

@@ -1,16 +1,20 @@
 Commodore 264 series  /  21 installed examples
 ==============================================
 
-Open Command Prompt in the installation folder, one level above Examples.
 Start a fresh session for each exercise. Copy files to a writable folder
 before editing or saving changes.
 
 First exercise
 --------------
-In Command Prompt:
+Open C264 Emulator Console from the desktop or Start menu. The shortcut
+connects the Typewriter (10) and the program injection device (101) with
+/p10,101.
+
+Alternatively, open Command Prompt in the installation folder, one level
+above Examples, and run this command for the exercise.
   C264EmulatorC.exe /mCP4 /p10
 
-When BASIC is ready, enter in the local console:
+Once BASIC is ready, enter the following in the local console.
   LOADPERDATA 10 Examples\KEY\SOUND1.key
   PERCOMMAND 10 8
 

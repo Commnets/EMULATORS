@@ -1,23 +1,36 @@
 ZX80 and ZX81  /  12 installed examples
 =======================================
 
-Open Command Prompt in the installation folder, one level above Examples.
 Start a fresh session for each exercise. Copy files to a writable folder
 before editing or saving changes.
 
 First exercise
 --------------
-In Command Prompt:
+Open ZX81 Emulator Console from the desktop or Start menu. The shortcut
+connects the Typewriter (10) and the program injection device (101) with
+/p10,101.
+This starts a ZX81 with ROM 3 and 16 KiB of RAM.
+
+Alternatively, open Command Prompt in the installation folder, one level
+above Examples, and run this command for the exercise.
   ZX81EmulatorC.exe /mZX813 /w1 /p101
 
-When BASIC is ready, enter in the local console:
+Once BASIC is ready, enter the following in the local console.
   LOADPERDATA 101 Examples\ZX81\P\3DMonsterMaze.p
 
 In ZX81 BASIC enter LOAD "" with J, Shift+P twice and Return.
 
-For a ZX80 session, start ZX81EmulatorC.exe /mZX80 /p101 and mount
-Examples\ZX80\O\Nim.o instead. Enter LOAD with W and Return. Each model has
-its own KEY\HW.key.
+Trying the ZX80
+---------------
+Open ZX80 Emulator Console in a fresh session. For a manual start, run
+the following from the installation folder in Command Prompt.
+  ZX81EmulatorC.exe /mZX80 /p101
+
+When BASIC is ready, enter this command in the local console.
+  LOADPERDATA 101 Examples\ZX80\O\Nim.o
+
+In ZX80 BASIC, enter LOAD with W and Return. Each model has its own
+KEY\HW.key.
 
 Folder guide
 ------------

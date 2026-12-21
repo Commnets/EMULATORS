@@ -1,0 +1,27 @@
+schema_version: "2.0"
+machine: null
+profile: null
+scope: null
+revision: null
+local_changes: []
+environment: {}
+current_phase: 0
+maturity: null
+milestones:
+  scope: pending
+  research: pending
+  reuse: pending
+  architecture: pending
+  boot: pending
+  hardware: pending
+  diagnostics: pending
+  interfaces: pending
+  validation: pending
+  documentation: pending
+  distribution: pending
+checkpoints: [] # Record phase, model, input fingerprints, decisions and evidence IDs.
+verified: []
+invalidated: []
+open_questions: []
+blockers: []
+next_actions: []

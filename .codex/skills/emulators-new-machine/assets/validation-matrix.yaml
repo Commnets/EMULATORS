@@ -1,0 +1,29 @@
+schema_version: "2.0"
+claims:
+  - id: null
+    model_id: null
+    subsystem: null
+    behavior: null
+    coverage: pending
+    fidelity_target: null
+    fidelity_verified: F0
+    independent_source: null
+    preconditions: []
+    stimulus: null
+    seed: null
+    time_base: null
+    sampling_points: []
+    expected: null
+    tolerance: null
+    limitations: []
+    status: pending
+    runs: [] # Append a copy of run_template for every attempt.
+run_template:
+  revision: null
+  environment: {}
+  working_directory: null
+  commands: []
+  actual: null
+  evidence: []
+  status: pending
+  reason: null

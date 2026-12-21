@@ -9,6 +9,9 @@
 #define MyAppQtExeName "ZXSpectrumEmulatorQt.exe"
 #define MyProductName "Community Networks ZXSpectrumEmulator"
 #define MyProductInfo "Community Networks ZXSpectrumEmulator"
+#define MyAppParameters "/w1 /g"
+#define MyAppConsoleParameters MyAppParameters + " /p10,101"
+#define MyAppQtParameters MyAppParameters
 #include "..\Commons\CommonsSDL3.iss"
 
 [Setup]

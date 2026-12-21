@@ -1,0 +1,14 @@
+**********************************************************************
+** Visual Studio 2026 Developer Command Prompt v18.13.1
+** Copyright (c) 2026 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x86'
+chapter-15-probe.cpp
+COMMODORED.lib(VICIIRegisters.obj) : warning LNK4075: se omite '/EDITANDCONTINUE' debido a la especificación '/OPT:ICF'
+D01E peek peek read read: 12 12 12 00; direct peek: 02 00
+D020: 06 pending 02; put 05; execute 02; read F2
+Disable: 02; re-enable and drain: 03
+0 0 1 2 0 PASS
+6.4309 6.4399 6.4599 6.5605 6.8617 7.0789 7.1405 7.606 7.6062 ms
+7.7566 7.8165 7.8176 8.0448 8.1275 8.72 8.8697 8.9186 9.2264 ms
+38.4909 39.7787 41.0548 41.1869 41.7594 43.2948 44.4125 45.1636 45.9688 ms

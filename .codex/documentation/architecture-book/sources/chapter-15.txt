@@ -1,0 +1,79 @@
+# Chapter 15. Memory Access and Side Effects
+Two sprites collide. The debugger shows $12 at $D01E. The program reads the same address a moment later and finds zero. Did the emulator lose a collision, or did the debugger take it?
+## 15.1. Reading Memory
+Chapter 14 ended when the view selected a destination. Now watch what the destination does. A read has two results worth recording. One is the byte delivered to the caller. The other is the state in which the operation leaves the device.
+The experiments in this chapter use the framework’s VICIIRegisters object in a small Memory subclass. One view covers $D000 to $D3FF. We supply the collision flags ourselves. This lets us isolate a register read without waiting for two moving sprites to meet on a particular raster line.
+%read
+Illustration {fig} follows a successful single-byte read. Memory records the request and its active view chooses the subset. The view announces the read at the machine address before asking the handler for the value at a relative position.
+~Source Code   src/CORE/Memory.cpp, MemoryView::value() · c606e4e2|fS -> whenReading (a, 1);|result = fS -> readValue ((size_t) (a - fS -> initialAddress ()));
+For $D01E the subtraction yields $1E. The handler can construct a byte from eight flags and then clear them. By the time the caller receives the byte, the device may already be ready to report a different value. Repeating the read to verify the first answer changes the experiment.
+!15.2. Writing Memory
+Suppose a monitor offers two commands, one to reproduce a processor write and one to deposit a byte immediately. Both accept the same address and value. It is tempting to implement the second by calling the first with the force flag set. That flag answers a different question.
+For a single byte, Memory::set() records a write and delegates to the view. Once the view finds an eligible subset it calls whenWriting(). Only then does it decide whether to enqueue a command or call setValue() now. Forcing a write changes which stores are eligible. It does not settle when the handler runs.
+~Source Code   include/CORE/Memory.hpp, Memory::put() · c606e4e2|{ _activeView -> put (a, d, f); }
+The view’s put() still looks for an active, writable destination. It calls the selected setter directly. The write can change the state of a chip even though it bypasses the normal notification and the command queue.
+@Single-byte writes to an eligible mapped register in this revision|Entry point¦Memory tracker¦Path to the setter|Memory::set¦Write request¦Notify, then queue or apply|Memory::put¦No new entry¦Apply through the view|setRegister¦No new entry¦Use a register index directly
++Which operation belongs in a test?
+We use put() to establish an initial border colour of six. We then use set() for the operation under study. If we used put() for both, a test of deferred writes could pass every final colour check without ever creating a pending command. Inspect the interval between the request and its application.
+!15.3. Memory-Mapped Registers
+Return to the first two instructions in the book. LDA #$02 puts two in the accumulator. With I/O visible, STA $D020 directs that byte to the VIC-II. If we immediately examine the register after the write has taken effect, should we expect to read $02?
+The register handler reduces the position modulo $40 and writes the byte to its backing storage. Case $20 then selects the low four bits for the field returned by foregroundColor(). Despite its name, this is the field to follow for the border in this example.
+~Source Code   src/COMMODORE/VICII/VICIIRegisters.cpp, setValue() · c606e4e2|_foregroundColor = v.value () & 0x0f;
+%colour
+Illustration {fig} separates three observations made after applying the command. The probe found $02 in the backing store and colour index two in the device. Reading $D020 through Memory returned $F2. The colour register read handler preserves the low nibble and sets the upper four bits.
++Inside the Framework
+A comparison with the original accumulator byte would report a mismatch. A comparison of the two low nibbles would pass. Neither comparison establishes which pixel first acquired the new colour. The experiment contains a register block and a memory view, with no raster advancing behind them.
+If a screenshot shows the old colour, first check whether the write reached the setter. Then check which colour the video logic sampled for the position in question. Those observations divide a display problem into two smaller investigations.
+!15.4. Read and Write Side Effects
+Set the sprite collision flags for sprites 1 and 4, numbering from zero. The corresponding masks are $02 and $10. A single read should report their union, $12. We can make that prediction before looking at a byte of backing memory.
+~Example Program   chapter-15-probe.cpp, preparing two collision flags|vic->setSpriteCollision (1);|vic->setSpriteCollision (4);
+The handler for $D01E assembles the response bit by bit. The last statement below changes the state from which the next response will be built.
+~Source Code   src/COMMODORE/VICII/VICIIRegisters.cpp, readValue() · c606e4e2|for (size_t i = 0; i < 8; i++)|    result.setBit (i, _spriteCollisionHappened [i]);|_spriteCollisionHappened = std::vector <bool> (8, false);
+@Observed sequence with no new collisions between calls|Operation¦Returned byte¦Flags left for the next call|First peek¦$12¦1 and 4|Second peek¦$12¦1 and 4|First mapped read¦$12¦None|Second mapped read¦$00¦None
+The first three operations returned identical bytes. Only one consumed the flags. This is why a register test needs a second observation chosen to reveal the state left behind.
+The neighbouring register at $D01F uses a separate collection for collisions with graphics data. Its read handler clears that collection. Keep the two sources separate when interpreting a trace. The experiment above establishes what happened to the sprite collision bits. It makes no claim about acknowledgement of an interrupt or the voltage on an interrupt line.
+!15.5. Buffered Memory Operations
+At the beginning of the write experiment the border colour is six. We want to stop at a point that is hard to see from a running program, after the view has accepted $02 and before the VIC-II has applied it.
+~Example Program   chapter-15-probe.cpp, issuing the write · Debug Win32|vic->setBufferMemorySetCommands (true);|cfg.setBufferMemorySetCommands (true);|mem.set (border, UByte (2));|CHECK (vic->foregroundColor () == 6);|CHECK (mem.value (border) == UByte (0xF6));
+Here cfg refers to Memory::configuration(). The shared policy and the subset must both allow buffering. The read still sees the old register contents. In this experiment there is no forwarding of the queued byte to the reader.
+%pending
+Illustration {fig} shows the next steps. We extract the pending command for the VIC-II and hold it locally. An immediate put() changes the colour to five. Executing the older command then changes it to two. The most recently issued write did not supply the final colour.
++Does disabling buffering drain the queue?
+We tried a separate write of three. Disabling buffering left the colour at two. In include/CORE/Memory.hpp the configuration setter first assigns false and calls executeMemorySetCommandsBuffered(). That method guards its loop with the very flag just cleared.
+Re-enabling buffering and explicitly executing the queue produced three. At this revision, if a test requires the pending work to run before a policy change, drain it while buffering is enabled. Keep the target objects alive until their commands have finished.
+!15.6. The SetMemoryCommand Class
+What must survive the interval between accepting a write and applying it? We might store the machine address and look it up again. But a bank switch could change what the address means. EMULATORS keeps the destination selected when the request was accepted.
+~Source Code   include/CORE/Memory.hpp, SetMemoryCommand members · c606e4e2|PhysicalStorageSubset* _subset;|size_t _position;|UByte _value;
+For our write the pointer identifies the VIC-II registers, the position is $20 and the byte is $02. The command carries no execution time. Its caller decides when to run it. After optional diagnostic output, execute() makes the following call.
+~Source Code   src/CORE/Memory.cpp, SetMemoryCommand::execute() · c606e4e2|_subset -> setValue (_position, _value);
+The pointer is non-owning. Executing the command does not ask the current view to select a destination again. Removing a window from a view and destroying the subset are therefore quite different operations when a command is outstanding.
++Timing Matters
+In src/COMMODORE/VICII/VICII.cpp the chip extracts writes for its register subset. Extraction preserves the relative order of both the selected commands and those left behind. The caller takes responsibility for the selected commands.
+In executePendingRegisterWriteAt(), the VIC-II derives the next write index from the transaction’s write count and the number still pending. It checks the current cycle against the transaction start plus the predicted displacement. At the matching cycle it records the previous and incoming values and executes the command.
+Our probe performs that final call by hand. It verifies the destination, the byte and the ordering of effects. Testing the displacement itself would require a CPU transaction and a clocked VIC-II.
+!15.7. Memory Access Tracking
+A trace says that a write occurred. Which trace? Memory records the address, direction and length before the view searches for a responder. A SetMemoryCommand identifies a selected destination. A change to foregroundColor() is a third observation. Each answers a different question.
+~Source Code   include/CORE/Memory.hpp, Memory::AccessTrack::addAccess() · c606e4e2|if (_pointer >= _trackSize) _pointer = 0;|_accesses [_pointer] = a;|_pointer++;
+The probe gives Memory a tracker capacity of three instead of the default ten. After resetting the cursor we read $D020 four times and ask for lastMemoryAccesses() at every boundary. The result is a copy. We record its size immediately.
+@Observed history sizes for a tracker with three slots|Reads so far¦Next slot index¦Entries returned|0¦0¦0|1¦1¦0|2¦2¦1|3¦3, before wrap¦2|4¦1¦0
+The first read really did reach the device. Why is its record missing? For a non-zero cursor, lastAccesses() constructs a vector with this pair of iterators.
+~Source Code   include/CORE/Memory.hpp, AccessTrack::lastAccesses() · c606e4e2|(_accesses.begin (), _accesses.begin () + _pointer - 1));
+The end iterator is exclusive. With a cursor of one both iterators name the beginning. With a cursor of three the copy includes only slots zero and one. The fourth insertion wraps to slot zero and leaves the cursor at one again.
+At revision c606e4e2 this accessor cannot reconstruct a complete chronological history across the wrap. An empty result alone is insufficient evidence that the processor made no access.
+!15.8. Inspecting Memory Without Disturbing the Machine
+A debugger pauses just before the program reads $D01E. We would like to display the collision flags and still let the program consume them. The word “direct” in an API name is a poor guide to whether that will work.
+After the earlier experiment cleared the flags, we set just bit one. This time we went straight to the subset.
+~Example Program   chapter-15-probe.cpp, a direct read followed by a peek|vic->setSpriteCollision (1);|CHECK (vic->valueDirect (collision) == UByte (2));|CHECK (vic->peekRegister (0x1E) == UByte (0));
+The direct path skipped the ordinary read notification but still dispatched to readValue(). The subsequent peek found no pending collision. A debugger using that path could produce precisely the symptom at the start of this chapter.
+@Choosing an observation for the VIC-II collision register|Question¦Interface¦Consequence|What will software read?¦Memory::value¦Consumes the flags|Which flags are pending?¦peekRegister¦Preserves these flags|What is stored in RAM?¦Raw storage¦Omits flag synthesis
++Check the override
+ChipRegisters::peekRegister() accepts a register index. The default peekValue() calls readValue(). The VIC-II override supplies special cases for $1E and $1F that reconstruct the masks without clearing them. Other positions fall through to the ordinary handler. Verify the implementation for the particular register before adding it to a watch window.
+Copy the returned byte before inspecting another register. The VIC-II uses a reusable result member. A non-destructive inspection of the latch can still replace the value referred to by a previous inspection.
+!15.9. Memory Access Performance
+How much does a watch window cost if it requests a history after every access? We held the register and the address constant, then changed the route taken by the caller. With colour three selected, every read of $D020 should produce $F3. Each run checked that 30,000 reads summed to 7,290,000.
+~Example Program   chapter-15-probe.cpp, inside the timed loop|sum += (m == 0 ? view->value (border) : mem.value (border)).value ();|if (m == 2) entries += mem.lastMemoryAccesses ().size ();
+@Host milliseconds per 30,000 reads in MSVC Debug Win32, tracker capacity three|Read path¦Median¦Minimum to maximum|View directly¦6.86¦6.43 to 7.61|Memory¦8.13¦7.76 to 9.23|Memory and history copy¦41.76¦38.49 to 45.97
+The probe used steady_clock, one warm-up per path and nine measured rounds with rotating order. All paths read the same register. Only the last copied the history at every step. Its time includes constructing and destroying the returned vectors and accumulating their sizes. These measurements describe this debug build and this loop.
++Try It Yourself
+Build chapter-15-probe.cpp with the project’s SDL 3 headers, COMMODORED.lib and CORED.lib in Debug Win32. Replace the first peek with readRegister (0x1E). The first check should still pass. Predict which check will fail next and explain why before running the modified probe.
+A useful optimisation begins with a precise statement of what must survive. Here the register value, the collision flags and the access history are separate observations. Chapter 16 changes another assumption we have held fixed throughout the experiment. What if the machine changes the map between two accesses?

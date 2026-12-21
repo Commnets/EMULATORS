@@ -8,6 +8,8 @@
 #define MyAppConsoleExeName "VIC20EmulatorC.exe"
 #define MyProductName "Community Networks VIC20Emulator"
 #define MyProductInfo "Community Networks VIC20Emulator"
+#define MyAppParameters "/w0 /g"
+#define MyAppConsoleParameters MyAppParameters + " /p10,101"
 #include "..\Commons\CommonsSDL2.iss"
 
 [Setup]

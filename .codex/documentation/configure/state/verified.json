@@ -1,7 +1,7 @@
 {
   "document": "Configure.docx",
   "language": "English",
-  "pages_including_cover": 29,
+  "pages_including_cover": 30,
   "visually_reviewed_pages": [
     1,
     2,
@@ -31,14 +31,15 @@
     26,
     27,
     28,
-    29
+    29,
+    30
   ],
   "template_sha256": "5e17d131537a43c7f893b3e9cb064ee4049fc3bf498828e9ace3163d486b822d",
-  "document_sha256": "7ac6bc8f5c8d84dd8a9acbce683af32e2b6b2429de56d38f1d142b604cb5f1b0",
+  "source_sha256": "d530903d07c230d56b9d1c6cb449f1f83c2e81d83ba2fecbeaf317d929325943",
+  "generator_sha256": "3d14b009a4654e94ba9b1d24c618212324e13c64f7e90a077d2241160d140769",
+  "document_sha256": "66f698892168bf717a26ed4602dcf273f89bddfb6df106ba32f273c399f31e14",
   "fields_updated_with": "Microsoft Word",
-  "rendered_with": "Microsoft Word PDF export and PDFium",
+  "rendered_with": "Microsoft Word PDF export and Poppler",
   "compile_or_runtime_test_performed": false,
-  "scope": "Checked application shortcuts, remote consoles, resource files, system variables and troubleshooting against the six machine guides and both SDL installer variants. Regenerated the guide and compared its 269 content blocks, including 10 tables, and page-by-page text.",
-  "source_sha256": "63f91829a91a9fb4800637c4c5424b6de5b17eefdbe7a2581276a8928307aa71",
-  "generator_sha256": "aec1e5eb3bdcb3b43e8ecb482e7ea75d892d3d8300c57cd85f4e7861db692ee3"
+  "scope": "Verified all 19 shortcut names, executable targets and arguments for SDL2 and SDL3, both Sinclair models, remote startup commands and installer checks."
 }

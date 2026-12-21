@@ -1,0 +1,18 @@
+schema_version: "2.0"
+components:
+  - id: null
+    role: null
+    part_revision: null
+    model_ids: []
+    hardware_sources: []
+    candidates: []
+    compatibility: {registers: null, signals: null, addressing: null, timing: null, bus: null, interrupts: null, reset: null}
+    decision: null # reuse | configure | derive | adapt | new
+    rationale: null
+    boundary: null
+    namespace: null
+    owner: null
+    dependencies: []
+    affected_consumers: []
+    validation_ids: []
+    coverage: pending

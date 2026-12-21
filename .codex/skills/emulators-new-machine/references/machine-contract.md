@@ -28,7 +28,15 @@ Use the contract to keep subsystem decisions consistent. Keep unknown values exp
 
 For each CPU, chip, memory device, interface, and peripheral record role, exact variant, existing candidate, decision (`reuse`, `configure`, `derive`, `adapt`, or `new`), evidence, owning namespace, validation method, and status.
 
-## Delivery Gates
+## Working records
+
+Use stable IDs across the [machine specification](../assets/machine-spec.yaml) and its companion files. Keep only applicable artifact links. Replace sample rows with real records, using null for unresolved facts and recording uncertainty in sources.unknowns. Preserve legacy inline components, model_differences and acceptance_tests when resuming older specifications. Reconcile them with the current tree before moving detail into companion records. Use IDs in the overview to avoid maintaining conflicting copies.
+
+Link the [component inventory](../assets/component-inventory.yaml) and [models](../assets/model-matrix.yaml) to [interfaces](../assets/interface-matrix.yaml) and [resources](../assets/resource-manifest.yaml). Reference [validation claims](../assets/validation-matrix.yaml) by ID from those records and [delivery results](../assets/delivery-matrix.yaml). Record checkpoints in [development state](../assets/development-state.yaml).
+
+## Engineering checks within the workflow
+
+Use these checks for the relevant slices of the [development workflow](development-workflow.md). Apply [completion criteria](completion-criteria.md) separately for the requested profile.
 
 1. Architecture: every component, clock, address region, and interrupt route is classified.
 2. Reset slice: the executable builds, resets deterministically, and performs documented first accesses.
@@ -36,5 +44,5 @@ For each CPU, chip, memory device, interface, and peripheral record role, exact 
 4. Board slice: memory, ports, clocks, and mandatory chips interact through documented wiring.
 5. I/O slice: required user input and boot media work without host-time leakage.
 6. Observable slice: required video, sound, console, or peripheral output is testable.
-7. Release candidate: builds and tests pass; unsupported behavior and fidelity limits are documented.
+7. Release candidate: applicable builds and tests pass, unsupported behavior and fidelity limits are documented, and all required interface, guide and installed-product checks have evidence.
 

@@ -1,0 +1,82 @@
+# Chapter 14. Building an Address Space
+Write $02 to $4003. Read it back and get $A9. Now read $4013 and find the missing $02. Before investigating the processor, ask the person who built the machine for a map. Make sure it shows where writes go.
+## 14.1. Physical Storage Subsets
+Chapter 13 left us with two coordinates for a byte, the store and the offset within it. A PhysicalStorageSubset adds a window through which a device can reach a range of those bytes. The window has its own identity, a starting address and a length.
+Our test machine has just sixteen bytes of RAM and eight bytes of ROM. The following two windows occupy the same eight addresses. The first starts at the beginning of ROM. The second skips four bytes of RAM.
+~Example Program   chapter-14-probe.cpp, two windows · Debug Win32|PhysicalStorageSubset top (10, &rom, 0, base, 8);|PhysicalStorageSubset under (20, &ram, 4, base, 8);
+%windows
+Illustration {fig} shows the ranges with base set to $4000. The numbers 10 and 20 identify the subsets. Neither number enters the arithmetic that locates a byte. A later choice of view will determine which windows participate in an access.
+This small machine is a teaching example. Its overlap reproduces a question that arises on the Commodore 64 when BASIC is visible. Can a program prepare data in RAM while continuing to read firmware at the same address? We shall answer it with one write and two independent ways of inspecting the result.
+!14.2. Mapping Storage into Addresses
+Put a finger on address $4003 in the RAM window. Count from the left edge, starting at zero. The displacement is three. Now put a finger on the first byte of RAM covered by the window, at offset four. Move three places to the right. The requested byte is at offset seven.
+@Boundary checks for the eight-byte RAM window in chapter-14-probe.cpp|Address¦Displacement¦Physical RAM offset|$4000¦0¦4|$4003¦3¦7|$4007¦7¦11|$4008¦Outside¦No byte in this subset
+For an active subset, isIn() checks the lower bound and compares the distance from the initial address with the length. The probe checked the middle address, the last included address and the first address beyond it. Use the output distance only when the test succeeds.
+~Source Code   include/CORE/Memory.hpp, PhysicalStorageSubset::readValue() · c606e4e2|return (_physicalStorage -> value (nB + _initialPhisicalPosition));
+By the time this code runs, nB is relative to the window. Passing $4003 would add the physical base to an address that still contains the logical base. The spelling _initialPhisicalPosition is the one used in the implementation.
++An unexpected change of size
+What if we request eight bytes starting at offset twelve in a sixteen-byte store? The constructor in src/CORE/Memory.cpp detects that the requested range runs past the end. It resets the physical start to zero and uses the entire store. The logical start stays put. A window intended to end at $4007 would now reach $400F. Check the resulting size when an apparently unrelated neighbour disappears from a map.
+!14.3. Mirrored Memory
+Add a third window at $4010. This time we want any change made through one RAM window to appear immediately in the other, provided the write has taken effect. Copying eight bytes at construction would pass an initial comparison and fail on the first change.
+~Example Program   chapter-14-probe.cpp, a second address for the same RAM|MirrorPhysicalStorageSubset alias (30, &under, Address (2, 0x4010));
+The constructor takes the original store and physical starting position from under. Its optional displacement advances that starting position. With the default length it covers the remainder of the source range. Our displacement is zero, so the two windows reach exactly the same bytes.
+%alias
+Illustration {fig} follows a write through the mirror. Both paths arrive at RAM offset seven. Each window has its own activation flags. Turning off under leaves alias available. The mirror also has its own methods, so constructing one over a specialised register subset would not automatically reproduce the register’s behaviour.
++Inside the Framework
+Recall STA $D020. With I/O visible, the C64 model places the VIC-II register subset at $D000 and gives it $0400 positions. The register handler reduces the displacement before dispatching the write.
+~Source Code   src/COMMODORE/VICII/VICIIRegisters.cpp, VICIIRegisters::setValue() · c606e4e2|size_t pp = p % 0x40;
+Both $D020 and $D060 therefore reach case $20. The handler keeps the low four bits for the border colour. Here one device decodes a repeated register number. Our RAM example reaches the same storage through two separate objects. The distinction matters whenever a write does more than replace a byte.
+!14.4. Empty and Random Memory Regions
+What should a read return when no RAM or ROM responds? The first decision is whether the emulator should supply a deliberate response at that address. An explicit empty subset and a gap in a view can give different answers.
+Our probe installs an EmptyPhysicalStorageSubset from $4020 to $4027, backed by the first eight bytes of RAM. Its fixed value is $FF. Writing $AA to $4027 leaves RAM offset seven untouched. The read handler returns the configured byte and the write handler does nothing.
+A RandomPhysicalStorageSubset also ignores writes. It computes a byte on each read and retains it in a member so the method can return a reference.
+~Source Code   include/CORE/Memory.hpp, RandomPhysicalStorageSubset::readValue() · c606e4e2|return (_lastValueRead = UByte ((unsigned char) (std::rand () % 256)));
+Two successive samples can agree. If a failure depends on the sequence, record the seed and the order of reads, including any extra inspections performed by a debugger.
+@Four consecutive reads from the CPU view at the end of the probe|Address¦Result¦Selected response|$4027¦$FF¦Fixed empty subset|$4008¦$FF¦No candidate|$4013¦$55¦RAM mirror|$4008¦$55¦No candidate
+The two reads of $4008 took place inside the span of the view, in a gap between windows. Each returned the value left by the preceding read. Section 14.7 traces the C++ reference responsible for this result.
+An electrical explanation would need more evidence. For example, a model of a floating bus might need to know which device last drove the lines and when. A repeated byte in a software test cannot establish either fact.
+!14.5. Overlapping Memory Regions
+We can now assemble the CPU view. Notice that the RAM pair appears first in the initializer. Predict the result of reading $4003 with both windows enabled and $A9 already in ROM at offset three.
+~Example Program   chapter-14-probe.cpp, the candidate windows|MemoryView cpu (1, {{20, &under}, {10, &top}, {30, &alias}, {40, &hole}});
+PhysicalStorageSubsets is a std::map with integer keys. MemoryView::plainMemory() visits the map in key order and appends each subset to the lists for the positions it covers. At $4003 the resulting order is 10, 20. The order in which the pairs were written in C++ has disappeared.
+%choice
+Illustration {fig} shows two searches over that list. A single-byte read selects the first active candidate enabled for reading. A normal write selects the first active candidate that accepts an unforced write. ROM qualifies for the read. The write passes over it and reaches RAM.
+~Source Code   src/CORE/Memory.cpp, MemoryView::set(), candidate test · c606e4e2|if (pL [i] -> active () && pL [i] -> canBeWriten (f)) fS = pL [i];
+The probe read $A9 with both subsets readable. It then disabled reading through under and wrote $02 at $4003 with buffering off. ROM still supplied $A9 and the mirror supplied $02. Checking just the first read would have made a successful write look like a failure.
+A forced write changes the eligibility test. In this example the first candidate would then accept the write. A debugger patch made with force enabled can therefore alter a different store from the one a program would reach.
+!14.6. Activating and Deactivating Subsets
+A map that changes while a program runs need not be rebuilt on every switch. If all the possible windows are already present, the machine can change which of them respond. Two flags let it control the read path separately.
+@Participation of an ordinary RAM subset in single-byte view accesses|Active¦Read enabled¦Eligible operations|Yes¦Yes¦Read and write|Yes¦No¦Write only|No¦Yes¦Neither|No¦No¦Neither
+Eligibility still leaves the question of priority. A preceding candidate may already have answered the request. To see the distinction in the C64 implementation, look at the two assignments that govern RAM beneath BASIC.
+~Source Code   src/C64/Memory.cpp, BASIC RAM selection · c606e4e2|_basicRAM -> setActive (!uM);|_basicRAM -> setActiveForReading (!uM && !basic && !romH1);
+Take the ordinary case with uM and romH1 false. While basic is true, the RAM remains active but cannot answer reads. Clear basic and the RAM becomes readable. Setting romH1 would prevent that conclusion. The state of the BASIC switch alone is insufficient to identify the reader.
++From the Debugger
+In the test machine we first restore reading through under and then deactivate top. A read of $4003 now produces $02. No copy took place during the switch. We write $55 through the mirror, deactivate under and attempt to write $77 through $4003. The physical byte stays at $55.
+When debugging a bank switch, record the flags on each candidate before and after the change. Include the operation and the selected subset ID. A dump of the physical bytes alone can look identical on both sides of a perfectly successful switch.
+!14.7. The MemoryView Class
+Think of a view as a set of answers prepared in two stages. At construction, which subsets cover each address? At access time, which of those candidates can respond to this operation? The first question depends on the layout. The second can change between consecutive instructions.
+The implementation takes the distance from the lowest address in the view to locate a position. While building the table, mA is the distance to the start of a subset and j advances through that subset.
+~Source Code   src/CORE/Memory.cpp, MemoryView::plainMemory() · c606e4e2|_memPositions [mA + j]._number++;|_memPositions [mA + j]._storages.push_back (i.second);
+Our CPU view spans forty positions from $4000 through $4027. Four eight-byte subsets contribute thirty-two list entries. Eight positions have two candidates, sixteen have one and sixteen have none. This layout trades space for a short search at each access. A pair of small windows very far apart can make the intervening span expensive.
++Why did the gap change?
+The single-byte read starts by binding a reference to a static byte.
+~Source Code   src/CORE/Memory.cpp, MemoryView::value() · c606e4e2|UByte& result = MCHEmul::PhysicalStorage::_DEFAULTVALUE;
+A successful lookup assigns the selected byte to result. When no candidate answers, the assignment never happens. The method returns a reference to the same object either way. That accounts for both readings at $4008. It also means a successful read through another view can change a result that a caller has retained by reference.
+For a trace, copy the byte before making a second call. Otherwise a trace that appears to show two matching reads may merely have printed the same result object twice.
+!14.8. The Memory Class
+A processor should be able to request a byte without knowing the identifiers of the C64 windows. Memory provides this entry point. Its single-byte read records the request with the access tracker and delegates to the current view.
+~Source Code   include/CORE/Memory.hpp, Memory::value() · c606e4e2|_tracker.addAccess (MemoryAccess { a, MemoryAccess::Type::_READ, 1 });|return (_activeView -> value (a));
+%sequence
+Illustration {fig} follows a successful single-byte read through an ordinary RAM subset. The view selects the subset, calls its read notification and invokes readValue() with a relative position. The base implementation adds the physical offset. The diagram omits the candidate search and the return of the byte for clarity.
+The tracker sees a request before the view has selected a responder. A recorded write therefore establishes that the caller asked to write. To establish that storage changed, inspect the selected destination after any pending command has been released.
++Choosing a view
+Memory::setActiveView() changes the active pointer only if the requested identifier exists. A miss can leave the preceding selection in place. The separate setCPUView() method obtains the CPU view through lookForCPUView() and caches it for reuse.
+The example program calls two MemoryView objects directly to isolate their behaviour. Those calls bypass the tracker shown here. A machine-level test of a watchpoint should enter through the same interface as the processor and verify which view was active at the time of the request.
+!14.9. Multiple Views of the Same Physical Memory
+Imagine the processor writing a character code while the display chip fetches the pattern for a row of pixels. The two clients share parts of the machine. They need not agree on the meaning of every address.
+In src/C64/Memory.cpp the VIC-II view includes a character ROM window in bank 0 beginning at $1000. When that window is selected, $1003 reaches character ROM offset three. A CPU reading ordinary RAM there reaches RAM offset $1003. Neither client has to switch the other client’s window to obtain its own byte.
+Our test reduces this arrangement to two views and one shared RAM subset. The video view contains only under. With reading restored on under and top still active, the following checks pass.
+~Example Program   chapter-14-probe.cpp, retaining a read across views|const auto& live = cpu.value (a);|auto copy = live;|CHECK (video.value (a) == UByte (0x02));|CHECK (live == UByte (0x02) && copy == UByte (0xA9));
+@Two views of $4003, with each result copied immediately|State¦CPU¦Video|ROM visible, RAM readable¦$A9¦$02|ROM disabled¦$02¦$02|After writing $55 at $4013¦$55¦$55
++Try It Yourself
+Build chapter-14-probe.cpp in Debug Win32 with the CORE headers and CORED.lib. Run the original checks first. Then give the RAM pair key 5 in the CPU map. Which check fails first? With both windows readable, RAM now precedes ROM. Its byte is still zero at the first read.
+Return to STA $D020. We can now locate the responding register when I/O is visible. What remains is to follow the write beyond address selection. Chapter 15 examines what a device can do when the byte arrives.

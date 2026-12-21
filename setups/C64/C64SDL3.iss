@@ -9,6 +9,9 @@
 #define MyAppQtExeName "C64EmulatorQt.exe"
 #define MyProductName "Community Networks C64Emulator"
 #define MyProductInfo "Community Networks C64Emulator"
+#define MyAppParameters "/wSID /g"
+#define MyAppConsoleParameters MyAppParameters + " /p10,101"
+#define MyAppQtParameters MyAppParameters
 #include "..\Commons\CommonsSDL3.iss"
 
 [Setup]

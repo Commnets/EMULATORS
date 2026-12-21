@@ -58,24 +58,45 @@ Name: "consoleicon"; Description: "{cm:DesktopShortcut,{#MyShortcutName} Console
 #ifdef MyAppQtExeName
 Name: "qticon"; Description: "{cm:DesktopShortcut,{#MyShortcutName} Qt}"; GroupDescription: "{cm:AdditionalIcons}"
 #endif
+#ifdef MyAlternativeShortcutName
+Name: "alternativedesktopicon"; Description: "{cm:DesktopShortcut,{#MyAlternativeShortcutName}}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "alternativeconsoleicon"; Description: "{cm:DesktopShortcut,{#MyAlternativeShortcutName} Console}"; GroupDescription: "{cm:AdditionalIcons}"
+#ifdef MyAppQtExeName
+Name: "alternativeqticon"; Description: "{cm:DesktopShortcut,{#MyAlternativeShortcutName} Qt}"; GroupDescription: "{cm:AdditionalIcons}"
+#endif
+#endif
 Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Icons]
-Name: "{group}\{#MyShortcutName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
-Name: "{group}\{#MyShortcutName} Console"; Filename: "{app}\{#MyAppConsoleExeName}"; WorkingDir: "{app}"
+Name: "{group}\{#MyShortcutName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "{#MyAppParameters}"; WorkingDir: "{app}"
+Name: "{group}\{#MyShortcutName} Console"; Filename: "{app}\{#MyAppConsoleExeName}"; Parameters: "{#MyAppConsoleParameters}"; WorkingDir: "{app}"
 #ifdef MyAppQtExeName
-Name: "{group}\{#MyShortcutName} Qt"; Filename: "{app}\{#MyAppQtExeName}"; WorkingDir: "{app}"
+Name: "{group}\{#MyShortcutName} Qt"; Filename: "{app}\{#MyAppQtExeName}"; Parameters: "{#MyAppQtParameters}"; WorkingDir: "{app}"
+#endif
+#ifdef MyAlternativeShortcutName
+Name: "{group}\{#MyAlternativeShortcutName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "{#MyAlternativeAppParameters}"; WorkingDir: "{app}"
+Name: "{group}\{#MyAlternativeShortcutName} Console"; Filename: "{app}\{#MyAppConsoleExeName}"; Parameters: "{#MyAlternativeAppConsoleParameters}"; WorkingDir: "{app}"
+#ifdef MyAppQtExeName
+Name: "{group}\{#MyAlternativeShortcutName} Qt"; Filename: "{app}\{#MyAppQtExeName}"; Parameters: "{#MyAlternativeAppQtParameters}"; WorkingDir: "{app}"
+#endif
 #endif
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\{#MyShortcutName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
-Name: "{commondesktop}\{#MyShortcutName} Console"; Filename: "{app}\{#MyAppConsoleExeName}"; WorkingDir: "{app}"; Tasks: consoleicon
+Name: "{commondesktop}\{#MyShortcutName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "{#MyAppParameters}"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{commondesktop}\{#MyShortcutName} Console"; Filename: "{app}\{#MyAppConsoleExeName}"; Parameters: "{#MyAppConsoleParameters}"; WorkingDir: "{app}"; Tasks: consoleicon
 #ifdef MyAppQtExeName
-Name: "{commondesktop}\{#MyShortcutName} Qt"; Filename: "{app}\{#MyAppQtExeName}"; WorkingDir: "{app}"; Tasks: qticon
+Name: "{commondesktop}\{#MyShortcutName} Qt"; Filename: "{app}\{#MyAppQtExeName}"; Parameters: "{#MyAppQtParameters}"; WorkingDir: "{app}"; Tasks: qticon
 #endif
-Name: "{userappdata}\Microsoft\Internet Explorer\Quick Launch\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: quicklaunchicon
+#ifdef MyAlternativeShortcutName
+Name: "{commondesktop}\{#MyAlternativeShortcutName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "{#MyAlternativeAppParameters}"; WorkingDir: "{app}"; Tasks: alternativedesktopicon
+Name: "{commondesktop}\{#MyAlternativeShortcutName} Console"; Filename: "{app}\{#MyAppConsoleExeName}"; Parameters: "{#MyAlternativeAppConsoleParameters}"; WorkingDir: "{app}"; Tasks: alternativeconsoleicon
+#ifdef MyAppQtExeName
+Name: "{commondesktop}\{#MyAlternativeShortcutName} Qt"; Filename: "{app}\{#MyAppQtExeName}"; Parameters: "{#MyAlternativeAppQtParameters}"; WorkingDir: "{app}"; Tasks: alternativeqticon
+#endif
+#endif
+Name: "{userappdata}\Microsoft\Internet Explorer\Quick Launch\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "{#MyAppParameters}"; WorkingDir: "{app}"; Tasks: quicklaunchicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait postinstall skipifsilent; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"
+Filename: "{app}\{#MyAppExeName}"; Parameters: "{#MyAppParameters}"; Flags: nowait postinstall skipifsilent; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"
 Filename: "{app}\vc_redist.x86.exe"; WorkingDir: "{app}"; Flags: postinstall skipifsilent nowait; Description: "VS2022 C++ Redistribuible Package"
 
 [Dirs]

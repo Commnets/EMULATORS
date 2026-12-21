@@ -63,13 +63,13 @@ The debugger uses emulators/C64EmulatorQt as the working directory for the BIOS,
 
 The C64 section of all.bat copies C64EmulatorQt.exe from exe/x86 into emulators/C64EmulatorQt and stages another copy in setups/C64. Build C64EmulatorQt in Release x86 with the same EmulatorsSDLVersion before running all.bat. The application folder receives the BIOS, formatter, command reference, user guide and printer files, the selected SDL runtime, RakNet and Qt. Prepare Qt5Core.dll, Qt5Gui.dll, Qt5Widgets.dll and platforms/qwindows.dll in ../commonlibs/Qt5Win32 using the Release x86 Qt 5.15.2 kit. The script copies qt.conf from setups/C64 and makes vc_redist.x86.exe available in the application folder. Start the staged executable with emulators/C64EmulatorQt as its working directory.
 
-The SDL2 and SDL3 C64 installers both install C64EmulatorQt.exe, qt.conf and the matching Qt 5 runtime. The C64 Emulator Qt Start menu shortcut uses the shared installation directory as its working directory, where the BIOS, formatters, help files, user guide and printer files are installed.
+The SDL2 and SDL3 C64 installers both install C64EmulatorQt.exe, qt.conf and the matching Qt 5 runtime. C64 Emulator Qt starts in the installation folder with /wSID /g for reSID sound and the CRT effect. Running C64EmulatorQt.exe without options selects ICF sound and leaves the CRT effect off.
 
 ZXSpectrumEmulatorQt and ZX81EmulatorQt use the same Qt kits and SDL selector as C64EmulatorQt. In Configuration Manager, enable the project for the selected configuration to include it in a solution build. For local testing, build Debug x86 and start the project from Visual Studio. The debugger uses emulators/ZXSpectrumEmulatorC or emulators/ZX81EmulatorC for the existing runtime resources, with the selected Qt, SDL and RakNet paths. If command-line Qt/MSBuild cannot resolve the registered kit, pass QtInstallDir and QtToolsPath for the Qt 5.15.2 Win32 installation and its bin directory.
 
 For distribution, prepare the matching Release Win32 executables and use the same Qt runtime supply as C64EmulatorQt. Run all.bat with the EmulatorsSDLVersion used to build the binaries. The individual Spectrum and ZX81 sections copy their executables, ROMs, system-variable tables, help, formatters, guides, printer templates and runtime files to emulators/ZXSpectrumEmulatorQt and emulators/ZX81EmulatorQt. Start each application with that folder as its working directory. The ZX81 executable defaults to ZX80. Select a ROM with /mZX80, /mZX811, /mZX812 or /mZX813.
 
-The packaging phase copies the Qt executables to setups/ZXSpectrum and setups/ZX81 and invokes Inno Setup for the selected SDL backend. It writes one ZX80/ZX81 installer to setups/ZX81/output/ZX81Emulator.exe. SDL2 and SDL3 use that same path and filename. The installers place qt.conf next to the executable and qwindows.dll under platforms. The ZX Spectrum Emulator Qt and ZX80-ZX81 Emulator Qt shortcuts use the shared installation directory as their working directory.
+The packaging phase copies the Qt executables to setups/ZXSpectrum and setups/ZX81 and invokes Inno Setup for the selected SDL backend. It writes one ZX80/ZX81 installer to setups/ZX81/output/ZX81Emulator.exe. SDL2 and SDL3 use that same path and filename. The installers place qt.conf next to the executable and qwindows.dll under platforms. ZX Spectrum Emulator Qt uses /w1 /g for 48 KiB. ZX80 Emulator Qt uses /mZX80 /g for 1 KiB. ZX81 Emulator Qt uses /mZX813 /w1 /g for ROM 3 and 16 KiB. Both Sinclair models in the combined package run ZX81EmulatorQt.exe.
 
 # External dependencies
 
@@ -400,7 +400,7 @@ Keep the nine ROM files in emulators/MSXCommons/bios. The MSX section of all.bat
 
 Prepare the Win32 Release runtime in ../commonlibs, including Qt5Core.dll, Qt5Gui.dll, Qt5Widgets.dll and platforms/qwindows.dll under Qt5Win32. The script copies these files and setups/MSX/qt.conf into the Qt distribution. Run MSXEmulatorQt.exe /mCANONV20 from emulators/MSXEmulatorQt to check that the model title and BASIC appear without a Qt SDK on PATH.
 
-The selected MSX installer in setups/MSX/output includes all three applications. Its MSX Emulator Qt shortcut starts in the installation directory. The default shortcut still launches MSXEmulator.exe.
+The selected MSX installer in setups/MSX/output includes all three applications. MSX Emulator Qt starts MSXEmulatorQt.exe with /mSVI728 /w0 /g for a Spectravideo SVI-728 with 64 KiB of internal RAM. Running the executable without arguments starts the Standard model with 16 KiB.
 
 # Distribution and setup
 
@@ -434,20 +434,45 @@ Changing EmulatorsSDLVersion does not rewrite the Inno Setup scripts or replace 
 
 Where SDL3 Debug and Release share an execution folder, replace the runtime set when changing configuration: both use filenames such as SDL3.dll. The latest copied DLLs determine what is available, independently of the D suffix on an EMULATORS executable.
 
+**Shortcut definitions.** Check the machine’s SDL2 and SDL3 scripts before the common include. MyAppParameters sets the standalone arguments. MyAppConsoleParameters adds /p10,101. MyAppQtParameters reuses the standalone settings when Qt is available.
+
+**Two Sinclair models.** MyAlternativeShortcutName adds the ZX80 entries. MyAlternativeAppParameters, MyAlternativeAppConsoleParameters and MyAlternativeAppQtParameters select the ZX80 settings for the same three executables. The primary entries select the ZX81.
+
+**Common scripts.** In both Commons scripts, check the desktop tasks and the Parameters and WorkingDir fields in the Start menu and desktop entries. Quick Launch and the optional launch at the end of setup use MyAppParameters. For the combined installer this starts the ZX81.
+
 ### Installed applications and shortcuts
 
-SDL2 and SDL3 use the same shortcut names. In the default Commnets Games group, the base name opens the standalone emulator. Choose the entry ending in Console for the local command prompt or Qt for the graphical interface. A dash means the package has no Qt application.
+The six installers offer 19 launch shortcuts for seven machines. Open the Commnets Games group in the Start menu or select individual desktop shortcuts during setup. The ZX80/ZX81 installer offers six independent choices.
 
-| Start menu name | Standalone | Console | Qt |
-| --- | --- | --- | --- |
-| C64 Emulator | C64Emulator.exe | C64EmulatorC.exe | C64EmulatorQt.exe |
-| C264 Emulator | C264Emulator.exe | C264EmulatorC.exe | — |
-| VIC20 Emulator | VIC20Emulator.exe | VIC20EmulatorC.exe | — |
-| ZX80-ZX81 Emulator | ZX81Emulator.exe | ZX81EmulatorC.exe | ZX81EmulatorQt.exe |
-| ZX Spectrum Emulator | ZXSpectrumEmulator.exe | ZXSpectrumEmulatorC.exe | ZXSpectrumEmulatorQt.exe |
-| MSX Emulator | MSXEmulator.exe | MSXEmulatorC.exe | MSXEmulatorQt.exe |
+| Shortcut | Executable | Arguments |
+| --- | --- | --- |
+| C64 Emulator | C64Emulator.exe | /wSID /g |
+| C64 Emulator Console | C64EmulatorC.exe | /wSID /g /p10,101 |
+| C64 Emulator Qt | C64EmulatorQt.exe | /wSID /g |
+| C264 Emulator | C264Emulator.exe | /mCP4 /g |
+| C264 Emulator Console | C264EmulatorC.exe | /mCP4 /g /p10,101 |
+| VIC20 Emulator | VIC20Emulator.exe | /w0 /g |
+| VIC20 Emulator Console | VIC20EmulatorC.exe | /w0 /g /p10,101 |
+| ZX80 Emulator | ZX81Emulator.exe | /mZX80 /g |
+| ZX80 Emulator Console | ZX81EmulatorC.exe | /mZX80 /g /p10,101 |
+| ZX80 Emulator Qt | ZX81EmulatorQt.exe | /mZX80 /g |
+| ZX81 Emulator | ZX81Emulator.exe | /mZX813 /w1 /g |
+| ZX81 Emulator Console | ZX81EmulatorC.exe | /mZX813 /w1 /g /p10,101 |
+| ZX81 Emulator Qt | ZX81EmulatorQt.exe | /mZX813 /w1 /g |
+| ZX Spectrum Emulator | ZXSpectrumEmulator.exe | /w1 /g |
+| ZX Spectrum Emulator Console | ZXSpectrumEmulatorC.exe | /w1 /g /p10,101 |
+| ZX Spectrum Emulator Qt | ZXSpectrumEmulatorQt.exe | /w1 /g |
+| MSX Emulator | MSXEmulator.exe | /mSVI728 /w0 /g |
+| MSX Emulator Console | MSXEmulatorC.exe | /mSVI728 /w0 /g /p10,101 |
+| MSX Emulator Qt | MSXEmulatorQt.exe | /mSVI728 /w0 /g |
 
-Select desktop shortcuts independently during setup. Each shortcut uses the installation folder as its working directory. Launch each one and check its target and “Start in” folder. The remote client is a separate executable in that folder.
+**Display and sound.** All shortcuts enable the CRT effect with /g. On C64, /wSID also selects reSID. Omit the options for the executable defaults.
+
+**Machine and memory.** /mCP4 selects the Plus/4 with 64 KiB. /w0 keeps the VIC20 unexpanded at 5 KiB. On ZX81, /w1 selects 16 KiB. On Spectrum it selects 48 KiB. The MSX shortcuts select the SVI-728 with 64 KiB.
+
+**Local console.** Console shortcuts connect the Typewriter (10) and the program injection device (101). Open Examples\README.txt for the first exercise. Qt shortcuts leave peripheral selection to the user.
+
+**Customize a shortcut.** Right-click it and open Properties. Edit the arguments after the path in Target. Keep Start in set to the installation folder.
 
 ### Remote console executables and resource files
 
@@ -462,15 +487,27 @@ The standalone emulator accepts remote commands when started with /o. Its client
 | ZXSpectrum | RZXSpectrumConsole.exe | ZXSpectrumRConsole.fmt | ZXSpectrumRConsole.hlp |
 | MSX | RMSXConsole.exe | MSXRConsole.fmt | MSXRConsole.hlp |
 
-**Development folders.** Phase 1 of all.bat copies the executables from exe/x86 and refreshes the resources in each working folder. For C64, start the standalone emulator in emulators/C64Emulator, the local console in emulators/C64EmulatorC and the remote client in monitors/R64Console. For other machines, use the corresponding executable name without .exe as the folder name.
+**Development folders.** Phase 1 of all.bat copies the executables from exe/x86 and refreshes the resources in each working folder. For C64, use emulators/C64Emulator, emulators/C64EmulatorC and monitors/R64Console. Each folder takes its name from the executable without .exe.
 
-**Installer inputs.** Phase 3 stages the client and both sets of resources in setups/<machine> for Inno Setup. For example, C64.fmt and C64.hlp serve the local console, while C64RConsole.fmt and C64RConsole.hlp serve the client. Check the matching .iss file for all four entries.
+**Installer inputs.** Phase 3 stages the client and both sets of resources in setups/<machine> for Inno Setup. Check the .iss file for both pairs, such as C64.fmt and C64.hlp for local use and C64RConsole.fmt and C64RConsole.hlp for remote use.
 
 **Shared files.** Keep the files referenced by the ?./ lines with the client. These include Standard.hlp, Standard.fmt and Default.fmt, plus Commodore or SINCLAIR files as appropriate. MSX also uses TexasInstruments.hlp, TexasInstruments.fmt and GeneralInstruments.fmt.
 
 **System variables.** Check the emulator folder for ZX80SysVars.txt and ZX81SysVars.txt in the combined ZX80/ZX81 package, ZXSpectrumSysVars.txt for Spectrum and MSXSysVars.txt for MSX. Keep the files with their emulator when copying a runtime folder.
 
-**Test an installation.** Open two command prompts in the installation folder. Run C64Emulator.exe /o in the first and R64Console.exe in the second. The client sends commands to 127.0.0.1 on port 60000 and listens on 60001. Enter HELP VICII for a local description, then REGISTERS to verify a formatted reply from the emulator.
+**Test an installation.** The installed shortcuts omit /o. Open two command prompts in the installation folder. In the first, run one of these commands to enable remote access with the corresponding shortcut settings.
+
+```text
+C64Emulator.exe /wSID /g /o
+C264Emulator.exe /mCP4 /g /o
+VIC20Emulator.exe /w0 /g /o
+ZX81Emulator.exe /mZX80 /g /o
+ZX81Emulator.exe /mZX813 /w1 /g /o
+ZXSpectrumEmulator.exe /w1 /g /o
+MSXEmulator.exe /mSVI728 /w0 /g /o
+```
+
+In the second window, run the matching client from the table. Both ZX80 and ZX81 use RZX81Console.exe. For C64, run R64Console.exe and enter HELP VICII for a local description, then REGISTERS for a reply from the emulator. The client sends commands to 127.0.0.1 on port 60000 and listens on 60001.
 
 # Troubleshooting
 
@@ -501,7 +538,9 @@ For missing C64.fmt or BIOS files, check the working directory, formatter includ
 
 ## Remote console and system variables
 
-**No reply.** Check /o and the ports. For a different port pair, start C64Emulator.exe /o /u61000 and R64Console.exe /i127.0.0.1:61000 /p61001. HELP runs in the client, so use REGISTERS to test the connection.
+**Unexpected startup settings.** Compare Target and Start in with the shortcut table and the installation folder. For example, ZX81Emulator.exe alone starts a ZX80. The ZX81 shortcut supplies /mZX813 /w1 /g. If you launch a program directly, pass the same arguments to reproduce the shortcut settings.
+
+**No reply.** Check /o and the ports. For a different port pair, start C64Emulator.exe /wSID /g /o /u61000 and R64Console.exe /i127.0.0.1:61000 /p61001. HELP runs in the client, so use REGISTERS to test the connection.
 
 **Missing help or incorrect formatting.** Check the client’s working directory and restore the matching .hlp or .fmt files and their includes. Restart the client. For an oversized memory reply, request a smaller range.
 
@@ -521,7 +560,8 @@ For missing C64.fmt or BIOS files, check the working directory, formatter includ
 - ValidateEmulatorsSDL succeeds for the selected executable profile.
 - The whole solution has been rebuilt after an SDL version change.
 - The executable, DLLs, working directory, BIOS and formatter chain match.
-- Each installed shortcut launches the intended executable. The remote client displays HELP and receives a reply to REGISTERS.
+- Each shortcut has the expected executable, arguments and working folder. Confirm the model, RAM and CRT effect. Check both sets of Sinclair shortcuts.
+- In the local console, confirm that devices 10 and 101 are connected. With /o on the standalone emulator, verify HELP and a remote reply to REGISTERS.
 
 ## Sources and verification scope
 
