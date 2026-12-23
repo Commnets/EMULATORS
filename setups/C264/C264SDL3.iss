@@ -6,10 +6,12 @@
 #define MyAppExeName "C264Emulator.exe"
 #define MyShortcutName "C264 Emulator"
 #define MyAppConsoleExeName "C264EmulatorC.exe"
-#define MyProductName "Community Networks VIC20Emulator"
-#define MyProductInfo "Community Networks VIC20Emulator"
+#define MyAppQtExeName "C264EmulatorQt.exe"
+#define MyProductName "Community Networks C264Emulator"
+#define MyProductInfo "Community Networks C264Emulator"
 #define MyAppParameters "/mCP4 /g"
 #define MyAppConsoleParameters MyAppParameters + " /p10,101"
+#define MyAppQtParameters MyAppParameters
 #include "..\Commons\CommonsSDL3.iss"
 
 [Setup]
@@ -20,6 +22,12 @@ UninstallDisplayIcon={app}\C264Logo.ico
 [Files]
 Source: "C264EmulatorC.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "C264Emulator.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "C264EmulatorQt.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\emulators\C264EmulatorQt\qt.conf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Gui.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Widgets.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\platforms\qwindows.dll"; DestDir: "{app}\platforms"; Flags: ignoreversion
 Source: "R264Console.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "6500Compiler.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Test6500.exe"; DestDir: "{app}"; Flags: ignoreversion

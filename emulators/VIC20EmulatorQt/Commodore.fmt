@@ -1,0 +1,476 @@
+#Formats Associated to Commodore Commands
+#(C) 2022 Ignacio Cea Fornies
+?./Standard.fmt
+#---
+;IRQInterrupt
+Type:IRQ, Id:@ID{length=2}@, Active:@ACTIVE{length=3}@, In Execution:@EXECUTION{length=3}@, At Address:$@ADDRESS{length=5}@ (Requested:@REQCLOCK{length=10}@, Executed:@EXECCLOCK{length=10}@)
+#---
+#---
+;NMIInterrupt
+Type:NMI, Id:@ID{length=2}@, Active:@ACTIVE{length=3}@, In Execution:@EXECUTION{length=3}@, At Address:$@ADDRESS{length=5}@ (Requested:@REQCLOCK{length=10}@, Executed:@EXECCLOCK{length=10}@)
+#---
+#---
+;Registers
+@BYTES{blocksize=16,listsep=\,,tablesep=\ ,minsize=2}@
+#---
+#---
+;RasterX
+Position:@POSITION@(@POSITION0@)
+First:@FIRST@, Last:@LAST@
+#---
+#---
+;RasterY
+Position:@POSITION@(@POSITION0@)
+First:@FIRST@, Last:@LAST@
+#---
+#---
+;Raster
+->Raster Horizontal:
+@RasterX>@
+->Raster Vertical:
+@RasterY>@
+#---
+#---
+;BorderColor
+(@COLOR@,@LUMINANCE@)
+#---
+#---
+;BkColor1
+(@COLOR@,@LUMINANCE@)
+#---
+#---
+;BkColor2
+(@COLOR@,@LUMINANCE@)
+#---
+#---
+;BkColor3
+(@COLOR@,@LUMINANCE@)
+#---
+#---
+;BkColor4
+(@COLOR@,@LUMINANCE@)
+#---
+#---
+;GraphicalInfo
+Published Raster Copy:Y=@RASTERY@, X=@RASTERX@
+Character Reload:@CHARPOS@, Character Row:@CHARROW@
+#---
+#---
+;TEDTimer1
+Run Mode:@RUN@, IRQ:@IRQ@, Value:@VALUE@(@RELOADVALUE@)
+#---
+#---
+;TEDTimer2
+Run Mode:@RUN@, IRQ:@IRQ@, Value:@VALUE@(@RELOADVALUE@)
+#---
+#---
+;TEDTimer3
+Run Mode:@RUN@, IRQ:@IRQ@, Value:@VALUE@(@RELOADVALUE@)
+#---
+#---
+;TEDRegisters
+@BYTES{blocksize=16,listsep=\,,tablesep=\ ,minsize=2}@
+Graphic Mode:@MODE@
+40 Columns:@40C@, 25 Rows:@25R@
+Cursor Position:@CURSOR@
+ScrollX:@SCROLLX@, ScrollY:@SCROLLY@
+Single Clock Forced:@SINGLECLK@
+PAL Requested:@PAL@, FREEZE Requested:@FREEZE@
+FLASH Counter:@FLASHCOUNTER@, Phase Bit4:@FLASHPHASE@
+Border Color:@BorderColor>@
+Colors:@BkColor1>@, @BkColor2>@, @BkColor3>@, @BkColor4>@
+Memory:Screen($@SCREENADDRESS@), Chars($@CHARADDRESS@, ROM=@CHARSINROM@), Attributes($@ATTRIBUTEADDRESS@), Bitmap($@BITMAPADDRESS@)
+Raster IRQ Enabled:@IRQ@, Pending:@RASTERIRQPENDING@, Compare:@IRQLINE@
+TED IRQ Request:@IRQREQUEST@, Internal Reason:@IRQREASON@
+->Graphics counters and published raster copy:
+@GraphicalInfo>@
+#---
+#---
+;Sound
+@SoundLibWrapper>@
+#---
+#---
+;TEDPulseSoundWave
+Active:@ACTIVE@, Register:@REGISTER@, Frequency:@FREQUENCY@
+Reload:@RELOAD@, Counter:@COUNTER@, HalfLength:@HALFLENGTH@
+Prescaler:@PRESCALER@, Level:@LEVEL@, DC:@DC@, Overflow:@OVERFLOW@
+#---
+#---
+;TEDNoiseSoundWave
+Active:@ACTIVE@, LFSR:@LFSR@, Level:@LEVEL@
+Clock source:@CLOCKSOURCE@
+#---
+#---
+;TEDVoice
+Id:@ID@, Active:@ACTIVE@
+->Waves:
+@WAVES?{fmter=.CLASS,empty=no waves}\n@
+#---
+#---
+;Execution
+Effective Counters:Y=@COUNTERY@, X=@COUNTERX@, VideoLine=@VIDEOLINE@
+Derived Raster Cycle:@RASTERCYCLE@, Working VC:@VC@
+PAL Profile:Selected=@SELECTEDPAL@, Presentation=@PRESENTATIONPAL@
+Presentation Change Pending:@PRESENTATIONPENDING@
+Selected Divider:@CLOCKDIVIDER@, Current Single Clock Decision:@SINGLECLOCK@
+Retained Graphics Cycle Active:@GRAPHICSCYCLEACTIVE@
+Pending:Vertical=@VERTICALCLOCKPENDING@, FLASH=@FLASHCLOCKPENDING@
+Horizontal Write Pending:@HORIZONTALWRITEPENDING@
+#---
+#---
+;TED
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->TED execution:
+@Execution>@
+->TEDRegisters:
+@TEDRegisters>@
+@Raster>@
+->Timer 1:
+@TEDTimer1>@
+->Timer 2:
+@TEDTimer2>@
+->Timer 3:
+@TEDTimer3>@
+->Sound:
+@Sound>@
+#---
+#---
+;VICIVoice
+Id:@ID@, Active:@ACTIVE@
+@WAVES?{fmter=.CLASS,empty=no waves}\n@
+#---
+#---
+;VICISoundFunction
+@SoundLibWrapper>@
+#---
+#---
+;VICIRegisters
+@BYTES{blocksize=16,listsep=\,,tablesep=\ ,minsize=2}@
+LIGHTPEN:@LIGHTPENX@,@LIGHTPENY@
+Colors:@AUXCOLOR@(@BKCOLOR@,@BRDCOLOR@)
+Memory:Chars($@CHARADDRESS@), Screen($@SCREENADDRESS@), Colour($@COLOURADDRESS@)
+#---
+#---
+;VICI
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->VICIRegisters:
+@VICIRegisters>@
+@Raster>@
+->Sound:
+@VICISoundFunction>@
+#---
+#---
+;SpriteInfo
+(@ID@):\tEnabled:@ENABLED@\tX:@X@,Y:@Y@\tWidth:@DOUBLEW@,Height:@DOUBLEW@\tColor:@COLOR@(@MULTICOLOR@)\tPriority:@PRIORITY@
+#---
+#---
+;VICIIRegisters
+@BYTES{blocksize=16,listsep=\,,tablesep=\ ,minsize=2}@
+Active:@ACTIVE@
+Blank:@BLANK@
+Graphic Mode:@MODE@
+40 Columns:@40C@, 25 Rows:@25R@
+ScrollX:@SCROLLX@, ScrollY:@SCROLLY@
+LIGHTPEN:@LIGHTPENX@,@LIGHTPENY@
+Colors:@FORECOLOR@(@BKCOLOR1@,@BKCOLOR2@,@BKCOLOR3@,@BKCOLOR4@)
+Bank:@BANK@
+Memory:Chars($@CHARADDRESS@), Screen($@SCREENADDRESS@), Bitmap($@BITMAPADDRESS@), Sprites($@SPRITEADDRESS@)
+IRQ:@IRQ@(@IRQLINE@)
+->Sprites:
+@SPRITES?{fmter=.CLASS,empty=no sprites}\n@
+#---
+#---
+;VICIIInternal
+VCBASE:@VCBASE@, VC:@VC@, RC:@RC@, ROW:@ROW@, IDLE:@IDLE@
+#---
+#---
+;VICII
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->VICIIRegisters:
+@VICIIRegisters>@
+@Raster>@
+->Badline:
+Current Cycle:@Cycle@
+DEN:@DENSeenAtLine30@
+Condition:@BadlineCondition@ 
+Detected:@BadlineDetected@
+BA Requested:@BadlineBARequested@
+BA Cycle:@BadlineBARequestCycle@
+BA Prefetch Cycles:@BAPrefetchCycles@
+C Access Data Valid:@CAccessDataValid@
+First CAccess:@BadlineFirstCAccessCycle@
+CAccess:@BadlineCAccess@
+CAccess Started From Idle:@BadlineCAccessStartedFromIdle@
+CAccess Cycle:@BadlineCAccessStartCycle@
+@VICIIInternal>@
+#---
+#---
+;VIACtrlA1
+Mode:@MODE@, Value:@VALUE@ (PE:@POSEDGE@, NE:@NEGEDGE@)
+#---
+#---
+;VIACtrlA2
+Mode:@MODE@, Value:@VALUE@ (PE:@POSEDGE@, NE:@NEGEDGE@)
+#---
+#---
+;VIACtrlB1
+Mode:@MODE@, Value:@VALUE@ (PE:@POSEDGE@, NE:@NEGEDGE@)
+#---
+#---
+;VIACtrlB2
+Mode:@MODE@, Value:@VALUE@ (PE:@POSEDGE@, NE:@NEGEDGE@)
+#---
+#---
+;VIATimer1
+Run Mode:@RUN@, Count Mode:@COUNT@
+IRQ:@IRQ@
+Value:@VALUE@(@INITIALVALUE@)
+#---
+#---
+;VIATimer2
+Run Mode:@RUN@, Count Mode:@COUNT@
+IRQ:@IRQ@
+Value:@VALUE@(@INITIALVALUE@)
+#---
+#---
+;VIAShiftReg
+Mode:@MODE@
+Value:@VALUE@ (@NUMBERBITS@)
+#---
+#---
+;VIAPort
+Output Register:@OR@
+Input Register:@IR@
+Direction Register:@DDR@
+Pins:@Port@
+#---
+#---
+;PortA
+@.CLASS>@
+#---
+#---
+;PortB
+@.CLASS>@
+#---
+#---
+;VIA
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->Registers:
+@Registers>@
+->Control lines:
+@VIACtrlA1>@
+@VIACtrlA2>@
+@VIACtrlB1>@
+@VIACtrlB2>@
+->Timer 1:
+@VIATimer1>@
+->Timer 2:
+@VIATimer2>@
+->ShiftRegister:
+@VIAShiftReg>@
+->Port A:
+@PortA>@
+->Port B:
+@PortB>@
+#---
+#---
+;CIAClock
+IRQ:@Interrupt@
+@HOURS@:@MINUTES@:@SECONDS@:@TENTHSECONDS@ (@AHOURS@:@AMINUTES@:@ASECONDS@:@ATENTHSECONDS@)
+#---
+;CIATimerA
+Run Mode:@RUN@, Count Mode:@COUNT@
+Active:@STATUS@, IRQ:@IRQ@
+Value:@VALUE@(@INITIALVALUE@)
+#---
+#---
+;CIATimerB
+Run Mode:@RUN@, Count Mode:@COUNT@
+Active:@STATUS@, IRQ:@IRQ@
+Value:@VALUE@(@INITIALVALUE@)
+#---
+#---
+;CIASerialPort
+Status:@Status@
+Buffer:@Buffer@
+#---
+#---
+;CIA
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->Registers:
+@Registers>@
+->Timer A:
+@CIATimerA>@
+->Timer B:
+@CIATimerB>@
+->Clock:
+@CIAClock>@
+->Ports:
+A:@PortA@, B:@PortB@
+Dir A:@CIDDRA@, Dir B:@CIDDRB@
+->SerialPort:
+@CIASerialPort>@
+#---
+#---
+;SIDVoice
+Id:@ID@, Active:@ACTIVE@
+ADSR:@ATTACK@/@DECAY@/@SUSTAIN@/@RELEASE@(@ADSR@)
+Linked:@VOICERELATED@, Ring:@RINGMODULATION@, Sync:@SYNC@
+->Filters:
+@FILTERS?{fmter=.CLASS,empty=no filters}\n@
+->Waves:
+@WAVES?{fmter=.CLASS,empty=no waves}\n@
+#---
+#---
+;SIDNoiseSoundWave
+Active:@ACTIVE@, Type:@TYPE@, Frequency:@FREQUENCY@
+#---
+#---
+;SID
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->Wrapper:
+@SoundLibWrapper>@
+->Registers:
+@Registers>@
+#---
+#---
+;C2N1530
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+COMMANDS:@COMMANDS@
+Keys Pressed:@KEYS@
+Motor on:@MOTOR@
+->Data:
+Name:@DATANAME@ (Size:@DATASIZE@)
+@DATA?{fmter=DatasetteData,empty=no data}\n---\n@
+NOTE: Only the first 256 bytes are shown
+NOTE: Change to FBYTES attribute in DatasetteData structure instead
+Position:@DATACOUNTER@,@ELEMENTCOUNTER@
+#---
+#---
+;D1530InjectionDefinition
+Buffer Address:@BUFFER@
+Status:@STATUS@
+Verifiy Flag:@VERIFYFLAG@
+Start:@STARTPRG@, End:@ENDPRG@
+Keyboad Buffer:@KEYBOARDBUFFER@ (@KEYBOARDPENDING@)
+->Traps:
+@TRAPS?{key=no,equal=,empty=no trap}\n@
+#---
+#---
+;C2N1530Injection
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+COMMANDS:
+@COMMANDS@
+Keys Pressed:@KEYS@
+Motor on:@MOTOR@
+->Data:
+Name:@DATANAME@ (Size:@DATASIZE@)
+@DATA?{fmter=DatasetteData,empty=no data}\n---\n@
+NOTE: Only the first 256 bytes are shown
+NOTE: Change to FBYTES attribute in DatasetteData structure instead
+->Definition:
+@D1530InjectionDefinition>@
+Position:@DATACOUNTER@,@ELEMENTCOUNTER@
+#---
+#---
+;SerialIOSimulationDefinition
+LATTABLE:$@LATTABLE@,FATTABLE:$@FATTABLE@,SATTABLE:$@SATTABLE@
+DFLTN:$@DFLTN@,DFLTO:$@DFLTO@
+->Traps:
+@TRAPS?{key=no,equal=,empty=no trap}\n@
+#---
+#---
+;SerialIONotPresentSimulation
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+->Definition:
+@SerialIOSimulationDefinition>@
+#---
+#---
+;Disk1540Data
+Id:@ID@(Size:@SIZE@)
+@BYTES{blocksize=32,listsep=\,,tablesep=\ ,minsize=2}@
+#@FBYTES{blocksize=32,listsep=\,,tablesep=\ ,minsize=2}@
+#Include the command above to show all data when the size is bigger than 256 bytes...
+#---
+#---
+;Disk1540Simulation
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+Device Number:@DEVICENUMBER@
+->Data:
+Name:@DATANAME@ (Size:@DATASIZE@)
+@DATA?{fmter=Disk1540Data,empty=no data}\n---\n@
+NOTE: Only the first 256 bytes are shown
+NOTE: Change to FBYTES attribute in Disk1540Data structure instead
+->Definition:
+@SerialIOSimulationDefinition>@
+#---
+#---
+;SerialPrinterSimulation
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+Device Number:@DEVICENUMBER@
+COMMANDS:
+@COMMANDS@
+->Definition:
+@SerialIOSimulationDefinition>@
+->Matrix Emulation:
+@MatrixPrinterEmulation>@
+#---
+#---
+;Cartridge
+Id:@ID@
+@ATTRS?{key=YES,equal=:,empty=no attributes}\n@
+Data:@DATA@
+#---
+#---
+;CVICI
+@VICI>@
+#---
+#---
+;CVICII
+@VICII>@
+#---
+#---
+;CVICIIEVENTS
+Legend:
+Light Cyan: BA low cycle; positive edge vertical border (on)
+Light Yellow: Negative edge vertical border (off)
+Light Orange: Positive edge main border (on)
+Light Purple: Negative edge main border (off)
+Light Green: Badline detection point (three pixels in phi2)
+#---
+#---
+;CTED
+@TED>@
+#---
+#---
+;CTEDEVENTS
+Legend:
+Light Yellow: Accepted raster event, full row with captured raster number
+Light Green: Effective badline transfer, two pixels per capture
+Light Cyan: First propagated TED IRQ request, visible emitted pixels only
+Light Purple on Orange: Captured raster number
+Raster row is drawn after its video; point markers are preserved
+#---
+#---
+;CVIA
+@VIA>@
+#---
+#---
+;CCIA
+@CIA>@
+#---
+#---
+;CSID
+@SID>@
+#---

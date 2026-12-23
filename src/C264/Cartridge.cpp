@@ -18,8 +18,9 @@ C264::Cartridge::Cartridge ()
 // ---
 bool C264::Cartridge::connectData (MCHEmul::FileData* dt)
 { 
-	if (dynamic_cast <COMMODORE::CRTFileData*> (dt) == nullptr)
-		return (false); // This type of data can not come from the cartridge...
+	const auto* crt = dynamic_cast <const COMMODORE::CRTFileData*> (dt);
+	if (crt == nullptr || crt -> _signature != "PLUS4 CARTRIDGE ")
+		return (false);
 
 	setData (std::move (dt -> asMemoryBlocks ())); 
 

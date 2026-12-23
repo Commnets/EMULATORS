@@ -1,0 +1,55 @@
+#VIC20 Local Console Commands
+#(C) 2022 Ignacio Cea Fornies
+?./LocalConsole.hlp
+?./Commodore.hlp
+;CONNECTPER ID [ATTRS...]
+Connect a peripheral by its emulator ID.
+10 Typewriter (.key), 100 Datasette (.tap), 101 injection (.prg),
+203 cartridge (.crt), 205 and 206 serial printers, 215 to 218 drives (.d64).
+Use only one Datasette at a time.
+For a 1541 drive, supply one decimal IEC number from 8 to 11.
+The default is 8. Give each drive a different number.
+For a printer, use D:4 or D:5, then F:filename before P:printer-type.
+Types include MPS801, MPS802, MPS801-PS and MPS802-PS.
+PostScript defaults to BLUEBAND, 9.5 by 11 inches with a 0.5 inch border.
+Examples:
+CONNECTPER 101
+CONNECTPER 203
+CONNECTPER 215 8
+CONNECTPER 216 9
+LOADPERDATA 215 disk.d64
+CONNECTPER 205 D:4 F:printer.ps P:MPS801-PS
+Use POSSIBLEPERS to list devices, PERIPHERALS to inspect connections
+and DISCONNECTPERS to release them.
+;VIA1
+Display VIA1 registers, timers, control lines, shift register and ports.
+Check port A for joystick up, down, left, fire and cassette sense.
+Parameters: None.
+;VIA2
+Display VIA2 registers, timers, control lines, shift register and ports.
+Check the keyboard matrix and the joystick right switch on PB7.
+Parameters: None.
+;SCREENDUMP
+Read 506 screen codes from the current VIC-I video memory view.
+The count stays fixed when the display geometry changes.
+Parameters: None.
+;COLORDUMP
+Read 506 four-bit color values from the current VIC-I video memory view.
+Bit 3 selects multicolor mode. Bits 0 to 2 select the foreground color.
+Parameters: None.
+;CHARSDRAW [c1 c2 ...]
+Draw VIC-I character patterns by index (0 to 255).
+Each pattern uses 8 or 16 bytes according to character height.
+Duplicate and out-of-range indices are ignored. If no valid index
+remains, the command draws all 256 patterns.
+Examples:
+CHARSDRAW
+CHARSDRAW 1 2 3
+CHARSDRAW 0 32 65 255
+;LIGHTPEN ON|OFF
+Enable or disable the light pen (off by default).
+Move the mouse over the display and hold the left button.
+Use VICI to inspect the captured coordinates.
+Examples:
+LIGHTPEN ON
+LIGHTPEN OFF

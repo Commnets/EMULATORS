@@ -35,7 +35,7 @@ namespace VIC20
 		CommodoreVIC20 (
 			const MCHEmul::ASCIIToCodeConverter* cnv,
 			Memory::Configuration cfg, 
-			VisualSystem vS, const std::string& lg = MCHEmul::_DEFAULTLANGUAGE);
+			VisualSystem vS, const std::string& lg = MCHEmul::_DEFAULTLANGUAGE, void* nativeWindow = nullptr);
 
 		VisualSystem visualSystem () const
 							{ return (_visualSystem); }
@@ -67,7 +67,7 @@ namespace VIC20
 
 		// Implementation
 		static MCHEmul::Chips standardChips (VisualSystem vS, const std::string& sS);
-		static MCHEmul::IODevices standardDevices (VisualSystem vS);
+		static MCHEmul::IODevices standardDevices (VisualSystem vS, void* nativeWindow);
 
 		protected:
 		/** The video system used by the commodore VIC20. */

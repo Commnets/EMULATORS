@@ -1,8 +1,8 @@
 #include <C264/Screen.hpp>
 
 // ---
-C264::Screen::Screen (const std::string& tt, double hz, int w, int h, const MCHEmul::Attributes& attrs)
-	: MCHEmul::Screen (tt, _ID, w, h, 2.0f, 2.0f, hz, attrs)
+C264::Screen::Screen (const std::string& tt, double hz, int w, int h, const MCHEmul::Attributes& attrs, void* nativeWindow)
+	: MCHEmul::Screen (tt, _ID, w, h, 2.0f, 2.0f, hz, attrs, nativeWindow)
 { 
 	bool e;
 	MCHEmul::DataMemoryBlock dt = MCHEmul::DataMemoryBlock::loadBinaryFile 
@@ -88,25 +88,25 @@ void C264::Screen::drawAdditional ()
 }
 
 // ---
-C264::ScreenNTSC::ScreenNTSC (const std::string& tt)
+C264::ScreenNTSC::ScreenNTSC (const std::string& tt, void* nativeWindow)
 	: C264::Screen (tt, 60.03f, 
 		(int) COMMODORE::TED_NTSC::_HRASTERDATA.visiblePositions (), 
 		(int) COMMODORE::TED_NTSC::_VRASTERDATA.visiblePositions (),
 		{ { "Name", "Screen NTSC" },
 		  { "Type", "Output" },
-		  { "Frequency", "60.0Hz" } })
+		  { "Frequency", "60.0Hz" } }, nativeWindow)
 { 
 	// Nothing else to do...
 }
 
 // ---
-C264::ScreenPAL::ScreenPAL (const std::string& tt)
+C264::ScreenPAL::ScreenPAL (const std::string& tt, void* nativeWindow)
 	: C264::Screen (tt, 50.04f,
 		(int) COMMODORE::TED_PAL::_HRASTERDATA.visiblePositions (), 
 		(int) COMMODORE::TED_PAL::_VRASTERDATA.visiblePositions (),
 		{ { "Name", "Screen PAL" },
 		  { "Type", "Output" },
-		  { "Frequency", "50.0Hz" } })
+		  { "Frequency", "50.0Hz" } }, nativeWindow)
 { 
 	// Nothing else to do...
 }

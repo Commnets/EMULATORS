@@ -1,8 +1,8 @@
 #include <VIC20/Screen.hpp>
 
 // ---
-VIC20::Screen::Screen (double hz, int w, int h, const MCHEmul::Attributes& attrs)
-	: MCHEmul::Screen ("VIC20", _ID, w, h, 2.0f, 2.0f, hz, attrs)
+VIC20::Screen::Screen (double hz, int w, int h, const MCHEmul::Attributes& attrs, void* nativeWindow)
+	: MCHEmul::Screen ("VIC20", _ID, w, h, 2.0f, 2.0f, hz, attrs, nativeWindow)
 {
 	bool e;
 	MCHEmul::DataMemoryBlock dt = MCHEmul::DataMemoryBlock::loadBinaryFile 
@@ -64,24 +64,24 @@ void VIC20::Screen::drawAdditional ()
 }
 
 // ---
-VIC20::ScreenNTSC::ScreenNTSC ()
+VIC20::ScreenNTSC::ScreenNTSC (void* nativeWindow)
 	: VIC20::Screen (60.03f, 
 		(int) COMMODORE::VICI_NTSC::_HRASTERDATA.visiblePositions (), 
 		(int) COMMODORE::VICI_NTSC::_VRASTERDATA.visiblePositions (),
 		{ { "Name", "Screen NTSC" },
 		  { "Type", "Output" },
-		  { "Frequency", "60.03Hz" } })
+		  { "Frequency", "60.03Hz" } }, nativeWindow)
 { 
 	// Nothing else to do...
 }
 
-VIC20::ScreenPAL::ScreenPAL ()
+VIC20::ScreenPAL::ScreenPAL (void* nativeWindow)
 	: VIC20::Screen (50.04f,
 		(int) COMMODORE::VICI_PAL::_HRASTERDATA.visiblePositions (), 
 		(int) COMMODORE::VICI_PAL::_VRASTERDATA.visiblePositions (),
 		{ { "Name", "Screen PAL" },
 		  { "Type", "Output" },
-		  { "Frequency", "50.04Hz" } })
+		  { "Frequency", "50.04Hz" } }, nativeWindow)
 { 
 	// Nothing else to do
 }

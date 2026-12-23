@@ -1,0 +1,89 @@
+# Commands available only from a local console.
+# (C) 2022 Ignacio Cea Fornies
+?./Standard.hlp
+;LOADPRG FILENAME
+Assemble a source program and load the resulting code into memory.
+Parameters:
+=> FILENAME (mandatory): Assembly source filename.
+The assembler uses the CPU architecture of the current machine.
+The console reports assembly errors.
+Use RUN with the appropriate entry address to start execution.
+Example:
+=> LOADPRG Program.asm
+;LOADBINARY FILENAME
+Load a binary program containing its destination address.
+Parameters:
+=> FILENAME (mandatory): Input binary filename.
+The destination address is read from the file header.
+Use LOADBIN when the destination address must be supplied explicitly.
+Example:
+=> LOADBINARY Program.bin
+;LOADBLOCKS FILENAME
+Load a file containing multiple memory blocks.
+Parameters:
+=> FILENAME (mandatory): File containing the memory blocks.
+Each block is loaded at the address specified in the file.
+;DECOMPILE ADDRESS BYTES
+Disassemble instructions from emulated memory.
+Parameters:
+=> ADDRESS (mandatory): Initial memory address.
+=> BYTES (mandatory): Number of bytes to disassemble in decimal.
+The result is displayed as CPU instructions.
+Example:
+=> DECOMPILE $8000 64
+;POSSIBLEPERS
+List the peripherals that can be connected to the current machine.
+Parameters: None.
+Use the identifiers shown here with CONNECTPER.
+Use PERIPHERALS to inspect the peripherals already connected.
+;CONNECTPER ID [ATTRS...]
+Connect a peripheral to the emulated computer.
+Parameters:
+=> ID (mandatory): Peripheral identifier.
+=> ATTRS... (optional): Peripheral-specific connection parameters.
+The peripheral is connected to the first compatible I/O device.
+Use POSSIBLEPERS to inspect the available peripherals.
+Use PERIPHERALS to check the resulting connection.
+;DISCONNECTPERS ID1 [ID2 ...]
+Disconnect one or more peripherals.
+Parameters:
+=> ID1 (mandatory): First peripheral identifier.
+=> ID2 ... (optional): Additional peripheral identifiers.
+Save any required peripheral data before disconnecting.
+Use PERIPHERALS to inspect connected peripherals.
+;LOADPERDATA ID FILENAME [DEBUGFILE]
+Load data from a file into a connected peripheral.
+Parameters:
+=> ID (mandatory): Peripheral identifier.
+=> FILENAME (mandatory): Input data filename.
+=> DEBUGFILE (optional): Output file for deep debugging.
+The peripheral must support the supplied file format.
+When DEBUGFILE is specified, the emulator requests deep debugging
+after successfully connecting the data.
+Use DEBUGOFF to stop debugging.
+Loading data into a peripheral does not necessarily start the program.
+;EMPTYPERDATA ID FILENAME
+Create an empty data file and connect it to a peripheral.
+Parameters:
+=> ID (mandatory): Peripheral identifier.
+=> FILENAME (mandatory): Output data filename.
+The peripheral determines the format of the empty data.
+The file is written to the host filesystem.
+Only peripherals supporting empty data creation can use this command.
+;SAVEPERDATA ID [FILENAME]
+Save data obtained from a connected peripheral.
+Parameters:
+=> ID (mandatory): Peripheral identifier.
+=> FILENAME (optional): Destination filename.
+If FILENAME is omitted, the currently mounted file is used.
+The command fails if neither filename is available.
+The peripheral must support data retrieval and a compatible file format.
+Saving without a filename can overwrite the original file.
+Specify a different filename to preserve the original.
+Saving a copy does not change the mounted file.
+;CLEARPERDATA
+Clear the emulator's in-memory cache of peripheral data files.
+Parameters: None.
+Use this command to force a subsequent load to read the file again.
+The command does not disconnect peripherals.
+An error is reported if no file reader has been created yet.

@@ -234,6 +234,54 @@ COPY .\projects\CORE\*.hlp .\monitors\RVIC20Console\ /Y
 COPY .\projects\CORE\*.ps .\emulators\VIC20EmulatorC\ /Y
 COPY .\projects\CORE\*.ps .\emulators\VIC20Emulator\ /Y
 COPY .\projects\CORE\*.ps .\monitors\RVIC20Console\ /Y
+Echo VIC20EmulatorQt files...
+if not exist ".\emulators\VIC20EmulatorQt\bios\" (
+	MKDIR ".\emulators\VIC20EmulatorQt\bios" || exit /b 1
+)
+if not exist ".\emulators\VIC20EmulatorQt\platforms\" (
+	MKDIR ".\emulators\VIC20EmulatorQt\platforms" || exit /b 1
+)
+COPY .\exe\x86\VIC20EmulatorQt.exe .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\emulators\VIC20Commons\bios\*.* .\emulators\VIC20EmulatorQt\bios\ /Y || exit /b 1
+COPY .\projects\VIC20\VIC20.fmt .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\VIC20\VIC20.hlp .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\docs\VIC20Data\VIC20Emulator_UserGuide.docx .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\VIC20\console.def .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\COMMODORE\*.fmt .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\COMMODORE\*.hlp .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\COMMODORE\*.ps .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.fmt .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.hlp .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.fmt .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.hlp .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.ps .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY .\projects\ASSEMBLER\blkFormatter.fmt .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\RakNet_VS2008_DLL_Release_Win32.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Core.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\VIC20EmulatorQt\platforms\ /Y || exit /b 1
+if not exist ".\emulators\VIC20EmulatorQt\qt.conf" (
+	(
+		echo [Paths]
+		echo Prefix=.
+		echo Plugins=.
+	) > ".\emulators\VIC20EmulatorQt\qt.conf" || exit /b 1
+)
+COPY .\setups\Commons\vc_redist.x86.exe .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+if "%SDLVERSION%"=="2" (
+	COPY ..\commonlibs\SDL2.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_image.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_mixer.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_ttf.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+) else (
+	COPY ..\commonlibs\SDL3.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_gfx.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_image.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_mixer.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_ttf.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
+)
 Echo ********************************************************************
 Echo ********************************************************************
 Echo 1.4: 264 Series
@@ -283,6 +331,55 @@ COPY .\projects\CORE\*.hlp .\monitors\R264Console\ /Y
 COPY .\projects\CORE\*.ps .\emulators\C264EmulatorC\ /Y
 COPY .\projects\CORE\*.ps .\emulators\C264Emulator\ /Y
 COPY .\projects\CORE\*.ps .\monitors\R264Console\ /Y
+Echo C264EmulatorQt files...
+if not exist ".\emulators\C264EmulatorQt\bios\CP4\" (
+	MKDIR ".\emulators\C264EmulatorQt\bios\CP4" || exit /b 1
+)
+if not exist ".\emulators\C264EmulatorQt\platforms\" (
+	MKDIR ".\emulators\C264EmulatorQt\platforms" || exit /b 1
+)
+COPY .\exe\x86\C264EmulatorQt.exe .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\emulators\C264Commons\bios\*.bin .\emulators\C264EmulatorQt\bios\ /Y || exit /b 1
+COPY .\emulators\C264Commons\bios\CP4\*.bin .\emulators\C264EmulatorQt\bios\CP4\ /Y || exit /b 1
+COPY .\projects\C264\C264.fmt .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\C264\C264.hlp .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\docs\C264Data\C264Emulator_UserGuide.docx .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\C264\console.def .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\COMMODORE\*.fmt .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\COMMODORE\*.hlp .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\COMMODORE\*.ps .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.fmt .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CONSOLE\*.hlp .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.fmt .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.hlp .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\CORE\*.ps .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY .\projects\ASSEMBLER\blkFormatter.fmt .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\RakNet_VS2008_DLL_Release_Win32.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Core.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\C264EmulatorQt\platforms\ /Y || exit /b 1
+if not exist ".\emulators\C264EmulatorQt\qt.conf" (
+	(
+		echo [Paths]
+		echo Prefix=.
+		echo Plugins=.
+	) > ".\emulators\C264EmulatorQt\qt.conf" || exit /b 1
+)
+COPY .\setups\Commons\vc_redist.x86.exe .\emulators\C264EmulatorQt\ /Y || exit /b 1
+if "%SDLVERSION%"=="2" (
+	COPY ..\commonlibs\SDL2.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_image.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_mixer.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL2_ttf.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+) else (
+	COPY ..\commonlibs\SDL3.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_gfx.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_image.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_mixer.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+	COPY ..\commonlibs\SDL3_ttf.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
+)
 Echo ********************************************************************
 Echo ********************************************************************
 Echo 1.5: ZX81
@@ -677,6 +774,7 @@ COPY .\projects\CORE\*.hlp .\setups\VIC20\ /Y
 COPY .\projects\CORE\*.ps .\setups\VIC20\ /Y
 COPY .\projects\ASSEMBLER\*.fmt .\setups\VIC20\ /Y
 COPY .\docs\VIC20Data\VIC20Emulator_UserGuide.docx .\setups\VIC20\ /Y
+COPY .\exe\x86\VIC20EmulatorQt.exe .\setups\VIC20\ /Y || exit /b 1
 CALL .\setups\Commons\CopyExamples.bat VIC20 || exit /b 1
 if "%SDLVERSION%"=="2" (
 	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\VIC20\VIC20SDL2.iss"
@@ -692,6 +790,10 @@ COPY .\exe\x86\C264Emulator.exe .\setups\C264\ /Y
 COPY .\exe\x86\R264Console.exe .\setups\C264\ /Y
 COPY .\exe\x86\6500Compiler.exe .\setups\C264\ /Y
 COPY .\exe\x86\Test6500.exe .\setups\C264\ /Y
+if not exist ".\setups\C264\bios\CP4\" (
+	MKDIR ".\setups\C264\bios\CP4" || exit /b 1
+)
+COPY .\emulators\C264Commons\bios\CP4\*.bin .\setups\C264\bios\CP4\ /Y || exit /b 1
 COPY .\emulators\C264Commons\bios\*.* .\setups\C264\bios\ /Y
 COPY .\projects\C264\*.fmt .\setups\C264\ /Y
 COPY .\projects\C264\*.hlp .\setups\C264\ /Y
@@ -706,6 +808,7 @@ COPY .\projects\CORE\*.hlp .\setups\C264\ /Y
 COPY .\projects\CORE\*.ps .\setups\C264\ /Y
 COPY .\projects\ASSEMBLER\*.fmt .\setups\C264\ /Y
 COPY .\docs\C264Data\C264Emulator_UserGuide.docx .\setups\C264\ /Y
+COPY .\exe\x86\C264EmulatorQt.exe .\setups\C264\ /Y || exit /b 1
 CALL .\setups\Commons\CopyExamples.bat C264 || exit /b 1
 if "%SDLVERSION%"=="2" (
 	"C:\Program files (x86)\Inno Setup 6\iscc" ".\setups\C264\C264SDL2.iss"

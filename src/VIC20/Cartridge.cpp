@@ -18,8 +18,10 @@ VIC20::Cartridge::Cartridge ()
 // ---
 bool VIC20::Cartridge::connectData (MCHEmul::FileData* dt)
 { 
-	if (dynamic_cast <COMMODORE::CRTFileData*> (dt) == nullptr)
-		return (false); // This type of data can not come from the cartridge...
+	// Older VIC20CRTGenerator files use a mixed-case, NUL-padded signature.
+	const auto* crt = dynamic_cast <const COMMODORE::CRTFileData*> (dt);
+	if (crt == nullptr || (crt -> _signature != "VIC20 CARTRIDGE " && crt -> _signature != "VIC20 Cartridge"))
+		return (false);
 
 	setData (std::move (dt -> asMemoryBlocks ())); 
 

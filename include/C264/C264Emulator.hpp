@@ -45,8 +45,9 @@ namespace C264
 		  * /w[CONF]		: Select 16, 32 or 64 KiB on C16/C116. CP4 always has 64 KiB. \n
 		  * @param cS		: A reference to the communication system. It can be nullptr if no required.
 		  */
-		C264Emulator (const MCHEmul::CommandLineArguments& args, MCHEmul::CommunicationSystem* cS = nullptr)
-			: COMMODORE::Emulator (args, cS)
+		C264Emulator (const MCHEmul::CommandLineArguments& args,
+			MCHEmul::CommunicationSystem* cS = nullptr, void* nativeWindow = nullptr)
+			: COMMODORE::Emulator (args, cS), _nativeWindow (nativeWindow)
 							{ }
 
 		virtual void printOutParameters (std::ostream& o = std::cout) const override;
@@ -86,6 +87,9 @@ namespace C264
 									  new COMMODORE::D64FileTypeIO /** The most complex. */,
 									  new COMMODORE::KeystrokeTypeIO /** Keystroke data. */,
 									  new MCHEmul::RawFileTypeIO /** Row data. */ }))); }
+
+		private:
+		void* _nativeWindow; // Borrowed from the host, which outlives the emulator.
 	};
 
 	// ---

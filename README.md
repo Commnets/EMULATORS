@@ -16,8 +16,8 @@
   <thead><tr><th>Computer</th><th>Standalone and local console</th><th>Qt</th><th>Remote client</th><th>Guides</th></tr></thead>
   <tbody>
     <tr><td><a href="#c64">Commodore 64</a></td><td><code>C64Emulator</code><br><code>C64EmulatorC</code></td><td><code>C64EmulatorQt</code></td><td><code>R64Console</code></td><td><a href="docs/C64Data/C64Emulator_UserGuide.docx">User guide</a><br><a href="docs/C64Data/C64_DEBUG_File_Format.docx">Trace format</a></td></tr>
-    <tr><td><a href="#vic20">Commodore VIC-20</a></td><td><code>VIC20Emulator</code><br><code>VIC20EmulatorC</code></td><td>—</td><td><code>RVIC20Console</code></td><td><a href="docs/VIC20Data/VIC20Emulator_UserGuide.docx">User guide</a><br><a href="docs/VIC20Data/VIC20_DEBUG_File_Format.docx">Trace format</a></td></tr>
-    <tr><td><a href="#c264">Commodore 264 series</a></td><td><code>C264Emulator</code><br><code>C264EmulatorC</code></td><td>—</td><td><code>R264Console</code></td><td><a href="docs/C264Data/C264Emulator_UserGuide.docx">User guide</a><br><a href="docs/C264Data/C264_DEBUG_File_Format.docx">Trace format</a></td></tr>
+    <tr><td><a href="#vic20">Commodore VIC-20</a></td><td><code>VIC20Emulator</code><br><code>VIC20EmulatorC</code></td><td><code>VIC20EmulatorQt</code></td><td><code>RVIC20Console</code></td><td><a href="docs/VIC20Data/VIC20Emulator_UserGuide.docx">User guide</a><br><a href="docs/VIC20Data/VIC20_DEBUG_File_Format.docx">Trace format</a></td></tr>
+    <tr><td><a href="#c264">Commodore 264 series</a></td><td><code>C264Emulator</code><br><code>C264EmulatorC</code></td><td><code>C264EmulatorQt</code></td><td><code>R264Console</code></td><td><a href="docs/C264Data/C264Emulator_UserGuide.docx">User guide</a><br><a href="docs/C264Data/C264_DEBUG_File_Format.docx">Trace format</a></td></tr>
     <tr><td><a href="#zx81">Sinclair ZX80 and ZX81</a></td><td><code>ZX81Emulator</code><br><code>ZX81EmulatorC</code></td><td><code>ZX81EmulatorQt</code></td><td><code>RZX81Console</code></td><td><a href="docs/ZX81Data/ZX81Emulator_UserGuide.docx">User guide</a><br><a href="docs/ZX81Data/ZX80_ZX81_DEBUG_File_Format.docx">Trace format</a></td></tr>
     <tr><td><a href="#spectrum">Sinclair ZX Spectrum</a></td><td><code>ZXSpectrumEmulator</code><br><code>ZXSpectrumEmulatorC</code></td><td><code>ZXSpectrumEmulatorQt</code></td><td><code>RZXSpectrumConsole</code></td><td><a href="docs/ZXSpectrumData/ZXSpectrumEmulator_UserGuide.docx">User guide</a><br><a href="docs/ZXSpectrumData/ZXSpectrum_DEBUG_File_Format.docx">Trace format</a></td></tr>
     <tr><td><a href="#msx">MSX1</a></td><td><code>MSXEmulator</code><br><code>MSXEmulatorC</code></td><td><code>MSXEmulatorQt</code></td><td><code>RMSXConsole</code></td><td><a href="docs/MSXData/MSXEmulator_UserGuide.docx">User guide</a><br><a href="docs/MSXData/MSX_DEBUG_File_Format.docx">Trace format</a></td></tr>
@@ -162,8 +162,12 @@ C64EmulatorC.exe /n /p101</code></pre>
 
 <p>The unexpanded VIC-20 has 5 KiB of installed RAM. Choose the expansion expected by your software before loading a program. Use <code>VICI</code> in the console to inspect the VIC-I chip.</p>
 
-<pre><code>VIC20EmulatorC.exe /w0
+<pre><code>VIC20EmulatorQt.exe /w0 /g
+VIC20EmulatorQt.exe /h
+VIC20EmulatorC.exe /w0
 VIC20EmulatorC.exe /w3 /p101</code></pre>
+
+<p>In Qt, open <strong>VIC20 &gt; RAM Expansion</strong> to check or change the expansion. Save your program before confirming the restart. A loaded cartridge controls the memory map and disables this menu. Use <strong>VIC20 &gt; VIC-I...</strong> to inspect the video chip or <strong>Help &gt; User Guide</strong> to open the manual.</p>
 
 <table>
   <thead><tr><th>Option</th><th>Added RAM</th><th>Option</th><th>Added RAM</th></tr></thead>
@@ -200,8 +204,16 @@ VIC20EmulatorC.exe /w3 /p101</code></pre>
   </tbody>
 </table>
 
-<pre><code>C264EmulatorC.exe /mC16 /w2
+<pre><code>C264EmulatorQt.exe /mCP4 /g
+C264EmulatorQt.exe /h
+C264EmulatorC.exe /mC16 /w2
 C264EmulatorC.exe /mCP4</code></pre>
+
+<p>The installed <strong>C264 Emulator Qt</strong> shortcut opens the Plus/4. Click the display to type in BASIC. Open <strong>Plus/4 &gt; TED...</strong> to inspect the chip or select <strong>TED Events</strong> to show diagnostic markers. The menu takes the name of the selected model. Open <strong>Help &gt; User Guide</strong> for the keyboard, video memory and debugger procedures.</p>
+
+<p>In <strong>File &gt; Connect...</strong>, select two 1541 drives. In <strong>File &gt; Load...</strong>, choose the drive by its IEC address (8 or 9 by default) and mount a D64 image. Use <strong>Save As...</strong> to save a mounted disk, 1531 TAP recording or Typewriter KEY file. PRG injection and CRT cartridges support loading only.</p>
+
+<p>In <strong>View &gt; Grid...</strong>, choose one of the 16 TED color swatches at luminance 5. Select <strong>Show Raster Interrupt Line</strong> to mark the programmed line. <strong>Devices &gt; Printers...</strong> lists connected printers by IEC address. In <strong>Devices &gt; Input &gt; Assign Joystick...</strong>, select <strong>Port 1</strong> or <strong>Port 2</strong>, or use <strong>Default</strong> to restore the original mapping.</p>
 
 <p>Try <code>TED</code> to inspect the chip or <code>GRIDON 14 ON</code> to mark the programmed raster interrupt line. Use <code>GRIDOFF</code> to hide the grid.</p>
 

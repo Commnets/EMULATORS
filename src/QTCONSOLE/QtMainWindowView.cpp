@@ -82,9 +82,8 @@ void MCHEmul::QtMainWindow::configureGrid ()
 	{
 		const unsigned int color = colors -> currentData ().toUInt ();
 		std::string command = "GRIDON " + std::to_string (color);
-		// The C64 interprets the presence of the parameter as enabling diagnostics.
 		if (extraOption != nullptr && extraOption -> isChecked ())
-			command += " 1";
+			command += " " + gridOptionArgument ();
 
 		if (_resultWindow -> executeAction (command))
 			_preferredGridColor = color;

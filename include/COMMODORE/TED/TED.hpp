@@ -274,6 +274,8 @@ namespace COMMODORE
 							{ _drawRasterInterruptPositions = d; }
 		/** Enables transfer groups, accepted raster lines and TED IRQ request markers. */
 		inline void setDrawOtherEvents (bool d);
+		bool drawOtherEventsEnabled () const
+							{ return (_drawOtherEvents); }
 
 		unsigned short screenFrequency () const
 							{ return (_initialConfiguration -> _screenFrequency); }

@@ -39,8 +39,9 @@ namespace VIC20
 		  * /w[CONF]		: To define the configuration of the machine when starting. 0 (unexpanded), 1 (3k), 2 (8k) ,3 (16k) ,4 or more (24k). \n
 		  * @param cS		: A reference to the communication system. It can be nullptr if no required.
 		  */
-		VIC20Emulator (const MCHEmul::CommandLineArguments& args, MCHEmul::CommunicationSystem* cS = nullptr)
-			: COMMODORE::Emulator (args, cS)
+		VIC20Emulator (const MCHEmul::CommandLineArguments& args,
+			MCHEmul::CommunicationSystem* cS = nullptr, void* nativeWindow = nullptr)
+			: COMMODORE::Emulator (args, cS), _nativeWindow (nativeWindow)
 							{ }
 
 		virtual void printOutParameters (std::ostream& o = std::cout) const override;
@@ -78,6 +79,9 @@ namespace VIC20
 									  new COMMODORE::D64FileTypeIO /** Disk images. */,
 									  new COMMODORE::KeystrokeTypeIO /** Keystroke data. */,
 									  new MCHEmul::RawFileTypeIO /** Row data. */ }))); }
+
+		private:
+		void* _nativeWindow; // Borrowed from the host, which outlives the emulator.
 	};
 
 	// ---

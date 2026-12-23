@@ -63,7 +63,7 @@ MCHEmul::IOPeripheral* VIC20::IOPeripheralBuilder::createPeripheral
 				With TurboLoaders only short and long pulses are used, but still this definition will be useful. */
 			unsigned int cR = (dynamic_cast <VIC20::CommodoreVIC20*> (c) -> visualSystem () == 
 				VIC20::VisualSystem::_PAL) ? 183 : 176;
-			result = new COMMODORE::Datasette1530
+			result = new VIC20::Datasette1530
 				(cR, new COMMODORE::Datasette1530::TAPFileFormatImplementation (cR));
 		}
 	else if (id == COMMODORE::Datasette1530Injection::_ID)

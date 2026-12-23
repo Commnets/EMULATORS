@@ -1,5 +1,16 @@
 #include <VIC20/1530Datasette.hpp>
 
+// ---
+bool VIC20::Datasette1530::connectData (MCHEmul::FileData* dt)
+{
+	const auto* tap = dynamic_cast <const COMMODORE::TAPFileData*> (dt);
+	if (tap == nullptr || tap -> _signature != "C64-TAPE-RAW" ||
+		tap -> _computerVersion != COMMODORE::TAPFileData::_VIC20 || tap -> _version > 1)
+		return (false);
+
+	return (COMMODORE::Datasette1530::connectData (dt));
+}
+
 const COMMODORE::Datasette1530Injection::Definition 
 	VIC20::Datasette1530Injection::_DEFINITION = 
 {	

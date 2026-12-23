@@ -230,6 +230,9 @@ namespace MCHEmul
 		virtual QCheckBox* addGridOption (QFormLayout&) const
 							{ return (nullptr); }
 
+		virtual std::string gridOptionArgument () const
+							{ return ("1"); }
+
 		/** Debug tool handlers. */
 		virtual void showCPUInspector ()
 							{ showCommandResult (tr ("CPU"), "CPUSTATUS"); }

@@ -4,7 +4,7 @@ VIC20::CRTData::Header::Header ()
 	: _signature (""), _name (""),
 	  _length (), _version (), _type ()
 { 
-	setSignature ("VIC20 Cartridge");
+	setSignature ("VIC20 CARTRIDGE ");
 	setName ("");
 	setLength (64),
 	setVersion (MCHEmul::UBytes ({ 2, 0 }, true)),

@@ -92,9 +92,9 @@ namespace C264
 		Commodore16_116 (
 				const MCHEmul::ASCIIToCodeConverter* cnv,
 				VisualSystem vS, 
-				unsigned int cfg, const std::string& lg = MCHEmul::_DEFAULTLANGUAGE)
+				unsigned int cfg, const std::string& lg = MCHEmul::_DEFAULTLANGUAGE, void* nativeWindow = nullptr)
 			: Commodore264 (cnv, standardChips (lg, vS), 
-				new C264::C16_116Memory (cfg, lg), standardDevices (vS), vS, Type::_C16, cfg, lg)
+				new C264::C16_116Memory (cfg, lg), standardDevices (vS, nativeWindow), vS, Type::_C16, cfg, lg)
 							{ }
 
 		virtual bool initialize (bool iM = true) override;
@@ -102,7 +102,7 @@ namespace C264
 		protected:
 		// Implementation
 		static MCHEmul::Chips standardChips (const std::string& sS, VisualSystem vS);
-		static MCHEmul::IODevices standardDevices (VisualSystem vS);
+		static MCHEmul::IODevices standardDevices (VisualSystem vS, void* nativeWindow);
 	};
 
 	/** Initially named C264. \n
@@ -113,9 +113,9 @@ namespace C264
 		CommodorePlus4 (
 				const MCHEmul::ASCIIToCodeConverter* cnv,
 				VisualSystem vS, 
-				unsigned int cfg, const std::string& lg = MCHEmul::_DEFAULTLANGUAGE)
+				unsigned int cfg, const std::string& lg = MCHEmul::_DEFAULTLANGUAGE, void* nativeWindow = nullptr)
 			: Commodore264 (cnv, standardChips (lg, vS), 
-				new C264::CPlus4Memory (cfg, lg), standardDevices (vS), vS, Type::_CPLUS4, cfg, lg)
+				new C264::CPlus4Memory (cfg, lg), standardDevices (vS, nativeWindow), vS, Type::_CPLUS4, cfg, lg)
 							{ }
 
 		virtual bool initialize (bool iM = true) override;
@@ -123,7 +123,7 @@ namespace C264
 		protected:
 		// Implementation
 		static MCHEmul::Chips standardChips (const std::string& sS, VisualSystem vS);
-		static MCHEmul::IODevices standardDevices (VisualSystem vS);
+		static MCHEmul::IODevices standardDevices (VisualSystem vS, void* nativeWindow);
 	};
 }
 

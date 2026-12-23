@@ -18,6 +18,16 @@
 
 namespace VIC20
 {
+	class Datasette1530 final : public COMMODORE::Datasette1530
+	{
+		public:
+		explicit Datasette1530 (unsigned int cR, TAPFileFormatImplementation* dI)
+			: COMMODORE::Datasette1530 (cR, dI)
+							{ }
+
+		virtual bool connectData (MCHEmul::FileData* dt) override;
+	};
+
 	class Datasette1530Injection : public COMMODORE::Datasette1530Injection
 	{
 		public:

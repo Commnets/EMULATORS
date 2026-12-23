@@ -80,7 +80,7 @@ MCHEmul::Computer* C264::C264Emulator::createComputer () const
 					? C264::Commodore264::VisualSystem::_NTSC 
 					: C264::Commodore264::VisualSystem::_PAL,
 				configurationMode (),
-				computerLanguage ());
+				computerLanguage (), _nativeWindow);
 			break;
 
 		case C264::Type::_C16:
@@ -92,7 +92,7 @@ MCHEmul::Computer* C264::C264Emulator::createComputer () const
 					? C264::Commodore264::VisualSystem::_NTSC 
 					: C264::Commodore264::VisualSystem::_PAL,
 				configurationMode (),
-				computerLanguage ());
+				computerLanguage (), _nativeWindow);
 			break;
 	}
 

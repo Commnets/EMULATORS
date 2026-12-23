@@ -76,5 +76,5 @@ MCHEmul::Computer* VIC20::VIC20Emulator::createComputer () const
 			asciiToCodeConverter (),
 			(Memory::Configuration) configurationMode (),
 			NTSCSystem () ? VIC20::VisualSystem::_NTSC : VIC20::VisualSystem::_PAL,
-			lang));
+			lang, _nativeWindow));
 }

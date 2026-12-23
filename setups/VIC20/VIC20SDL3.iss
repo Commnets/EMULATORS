@@ -6,10 +6,12 @@
 #define MyAppExeName "VIC20Emulator.exe"
 #define MyShortcutName "VIC20 Emulator"
 #define MyAppConsoleExeName "VIC20EmulatorC.exe"
+#define MyAppQtExeName "VIC20EmulatorQt.exe"
 #define MyProductName "Community Networks VIC20Emulator"
 #define MyProductInfo "Community Networks VIC20Emulator"
 #define MyAppParameters "/w0 /g"
 #define MyAppConsoleParameters MyAppParameters + " /p10,101"
+#define MyAppQtParameters MyAppParameters
 #include "..\Commons\CommonsSDL3.iss"
 
 [Setup]
@@ -20,6 +22,12 @@ UninstallDisplayIcon={app}\VIC20Logo.ico
 [Files]
 Source: "VIC20EmulatorC.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "VIC20Emulator.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "VIC20EmulatorQt.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "qt.conf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Gui.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\Qt5Widgets.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\commonlibs\Qt5Win32\platforms\qwindows.dll"; DestDir: "{app}\platforms"; Flags: ignoreversion
 Source: "RVIC20Console.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "6500Compiler.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Test6500.exe"; DestDir: "{app}"; Flags: ignoreversion

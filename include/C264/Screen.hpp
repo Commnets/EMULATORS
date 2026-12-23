@@ -25,7 +25,7 @@ namespace C264
 		public:
 		static const int _ID = 200;
 		
-		Screen (const std::string& tt, double hz, int w, int h, const MCHEmul::Attributes& attrs);
+		Screen (const std::string& tt, double hz, int w, int h, const MCHEmul::Attributes& attrs, void* nativeWindow = nullptr);
 
 		virtual bool initialize () override;
 
@@ -42,14 +42,14 @@ namespace C264
 	class ScreenNTSC final : public Screen
 	{
 		public:
-		ScreenNTSC (const std::string& tt);
+		ScreenNTSC (const std::string& tt, void* nativeWindow = nullptr);
 	};
 
 	/** Screen valid for PAL systems. Used in Europe. */
 	class ScreenPAL final : public Screen
 	{
 		public:
-		ScreenPAL (const std::string& tt);
+		ScreenPAL (const std::string& tt, void* nativeWindow = nullptr);
 	};
 }
 

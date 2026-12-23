@@ -285,7 +285,7 @@ MCHEmul::Chips C264::Commodore16_116::standardChips (const std::string& sS, C264
 }
 
 // ---
-MCHEmul::IODevices C264::Commodore16_116::standardDevices (C264::Commodore264::VisualSystem vS)
+MCHEmul::IODevices C264::Commodore16_116::standardDevices (C264::Commodore264::VisualSystem vS, void* nativeWindow)
 {
 	MCHEmul::IODevices result =
 		std::move (C264::Commodore264::standardDevices (vS));
@@ -293,8 +293,8 @@ MCHEmul::IODevices C264::Commodore16_116::standardDevices (C264::Commodore264::V
 	// The screen with the C16/C116 text...
 	result.insert (MCHEmul::IODevices::value_type (C264::Screen::_ID, 
 		(vS == C264::Commodore264::VisualSystem::_PAL) 
-			? (MCHEmul::IODevice*) new C264::ScreenPAL ("C16/116") 
-			: (MCHEmul::IODevice*) new C264::ScreenNTSC ("C16/116")));
+			? (MCHEmul::IODevice*) new C264::ScreenPAL ("C16/116", nativeWindow)
+			: (MCHEmul::IODevice*) new C264::ScreenNTSC ("C16/116", nativeWindow)));
 
 	return (result);
 }
@@ -331,7 +331,7 @@ MCHEmul::Chips C264::CommodorePlus4::standardChips (const std::string& sS, C264:
 }
 
 // ---
-MCHEmul::IODevices C264::CommodorePlus4::standardDevices (C264::Commodore264::VisualSystem vS)
+MCHEmul::IODevices C264::CommodorePlus4::standardDevices (C264::Commodore264::VisualSystem vS, void* nativeWindow)
 {
 	MCHEmul::IODevices result =
 		std::move (C264::Commodore264::standardDevices (vS));
@@ -339,8 +339,8 @@ MCHEmul::IODevices C264::CommodorePlus4::standardDevices (C264::Commodore264::Vi
 	// The screen with the Plus/4 text...
 	result.insert (MCHEmul::IODevices::value_type (C264::Screen::_ID, 
 		(vS == C264::Commodore264::VisualSystem::_PAL) 
-			? (MCHEmul::IODevice*) new C264::ScreenPAL ("Plus/4") 
-			: (MCHEmul::IODevice*) new C264::ScreenNTSC ("Plus/4")));
+			? (MCHEmul::IODevice*) new C264::ScreenPAL ("Plus/4", nativeWindow)
+			: (MCHEmul::IODevice*) new C264::ScreenNTSC ("Plus/4", nativeWindow)));
 
 	return (result);
 }
