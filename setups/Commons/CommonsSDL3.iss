@@ -2,9 +2,9 @@
 ; Copyright 2013 by Community Networks S.L.
 ; Ignacio Cea Forniés
 
-#define MyAppPublisher "Community Networks"
-#define MyAppURL "http://www.commnets.com"
-#define MyCopyright "Copyright 2009 - 2022 by Community Networks"
+#define MyAppPublisher "Argos Framework by Community Networks"
+#define MyAppURL "https://github.com/Commnets/EMULATORS"
+#define MyCopyright "Copyright 2009 - 2026 by Community Networks"
 #define MyAppVersion "2.0.000"
 #define CompilerPath '\'
 
@@ -34,7 +34,7 @@ VersionInfoDescription={#MyProductInfo}
 VersionInfoProductName={#MyProductName}
 WizardImageStretch=False
 AppCopyright={#MyCopyright}
-AppContact=ignacio.cea.fornies@gmail.com
+AppContact=ignacio.cea.fornies@telefonica.com
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
 UninstallDisplaySize=1073741824
 PrivilegesRequired=admin
@@ -205,7 +205,7 @@ Procedure URLLabelOnClick (Sender: TObject);
 Var
   ErrorCode: Integer;
 Begin
-  ShellExecAsOriginalUser ('open', 'https://sourceforge.net/u/igcefo/profile/', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+  ShellExecAsOriginalUser ('open', 'https://github.com/Commnets/EMULATORS', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
 End;
 
 { Procedure to add an about button and a link to community networks' 
@@ -227,7 +227,7 @@ Begin
   _aboutButton.Parent := ParentForm;
 
   _urlLabel := TNewStaticText.Create(ParentForm);
-  _urlLabel.Caption := 'www.commnets.com';
+  _urlLabel.Caption := 'www.github.com';
   _urlLabel.Cursor := crHand;
   _urlLabel.OnClick := @URLLabelOnClick;
   _urlLabel.Parent := ParentForm;
