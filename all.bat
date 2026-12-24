@@ -169,7 +169,6 @@ COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\C64EmulatorQt\ /Y || exit /b 
 COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
 COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\C64EmulatorQt\platforms\ /Y || exit /b 1
 COPY .\setups\C64\qt.conf .\emulators\C64EmulatorQt\ /Y || exit /b 1
-COPY .\setups\Commons\vc_redist.x86.exe .\emulators\C64EmulatorQt\ /Y || exit /b 1
 if "%SDLVERSION%"=="2" (
 	COPY ..\commonlibs\SDL2.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
 	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\C64EmulatorQt\ /Y || exit /b 1
@@ -268,7 +267,6 @@ if not exist ".\emulators\VIC20EmulatorQt\qt.conf" (
 		echo Plugins=.
 	) > ".\emulators\VIC20EmulatorQt\qt.conf" || exit /b 1
 )
-COPY .\setups\Commons\vc_redist.x86.exe .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
 if "%SDLVERSION%"=="2" (
 	COPY ..\commonlibs\SDL2.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
 	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\VIC20EmulatorQt\ /Y || exit /b 1
@@ -366,7 +364,6 @@ if not exist ".\emulators\C264EmulatorQt\qt.conf" (
 		echo Plugins=.
 	) > ".\emulators\C264EmulatorQt\qt.conf" || exit /b 1
 )
-COPY .\setups\Commons\vc_redist.x86.exe .\emulators\C264EmulatorQt\ /Y || exit /b 1
 if "%SDLVERSION%"=="2" (
 	COPY ..\commonlibs\SDL2.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
 	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\C264EmulatorQt\ /Y || exit /b 1
@@ -472,7 +469,6 @@ COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b
 COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
 COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\ZX81EmulatorQt\platforms\ /Y || exit /b 1
 COPY .\setups\ZX81\qt.conf .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
-COPY .\setups\Commons\vc_redist.x86.exe .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
 if "%SDLVERSION%"=="2" (
 	COPY ..\commonlibs\SDL2.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
 	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\ZX81EmulatorQt\ /Y || exit /b 1
@@ -572,7 +568,6 @@ COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || e
 COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
 COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\ZXSpectrumEmulatorQt\platforms\ /Y || exit /b 1
 COPY .\setups\ZXSpectrum\qt.conf .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
-COPY .\setups\Commons\vc_redist.x86.exe .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
 if "%SDLVERSION%"=="2" (
 	COPY ..\commonlibs\SDL2.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
 	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\ZXSpectrumEmulatorQt\ /Y || exit /b 1
@@ -680,7 +675,6 @@ COPY ..\commonlibs\Qt5Win32\Qt5Gui.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 
 COPY ..\commonlibs\Qt5Win32\Qt5Widgets.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
 COPY ..\commonlibs\Qt5Win32\platforms\qwindows.dll .\emulators\MSXEmulatorQt\platforms\ /Y || exit /b 1
 COPY .\setups\MSX\qt.conf .\emulators\MSXEmulatorQt\ /Y || exit /b 1
-COPY .\setups\Commons\vc_redist.x86.exe .\emulators\MSXEmulatorQt\ /Y || exit /b 1
 if "%SDLVERSION%"=="2" (
 	COPY ..\commonlibs\SDL2.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
 	COPY ..\commonlibs\SDL2_gfx.dll .\emulators\MSXEmulatorQt\ /Y || exit /b 1
